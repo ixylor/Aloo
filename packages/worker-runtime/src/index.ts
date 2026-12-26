@@ -1,7 +1,9 @@
 interface TaskPort {
   postMessage(message: unknown, transfer: Transferable[]): void;
   addEventListener(type: "message", listener: (event: MessageEvent) => void): void;
+  addEventListener(type: "error" | "messageerror", listener: () => void): void;
   removeEventListener(type: "message", listener: (event: MessageEvent) => void): void;
+  removeEventListener(type: "error" | "messageerror", listener: () => void): void;
   start?(): void;
 }
 
@@ -26,16 +28,21 @@ type Reply =
   | { kind: "result"; id: string; value: unknown }
   | { kind: "error"; id: string; name: string; message: string };
 
-let nextId = 0;
-
 export function runTask<T = unknown>(port: TaskPort, type: string, payload: unknown, opts: TaskOptions = {}): Promise<T> {
   if (opts.signal?.aborted) return Promise.reject(opts.signal.reason);
-  const id = String(++nextId);
+  const id = crypto.randomUUID();
 
   return new Promise<T>((resolve, reject) => {
     function cleanup() {
       port.removeEventListener("message", onMessage);
+      port.removeEventListener("error", onFailure);
+      port.removeEventListener("messageerror", onFailure);
       opts.signal?.removeEventListener("abort", onAbort);
+    }
+
+    function onFailure() {
+      cleanup();
+      reject(new Error("The tool stopped unexpectedly. Please try again."));
     }
 
     function onAbort() {
@@ -70,6 +77,8 @@ export function runTask<T = unknown>(port: TaskPort, type: string, payload: unkn
     }
 
     port.addEventListener("message", onMessage);
+    port.addEventListener("error", onFailure);
+    port.addEventListener("messageerror", onFailure);
     opts.signal?.addEventListener("abort", onAbort, { once: true });
     try {
       port.start?.();

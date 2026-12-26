@@ -13,8 +13,10 @@ interface BinaryExports extends WebAssembly.Exports {
 const chunkSize = 8 * 1024 * 1024;
 const headerSize = 16;
 
-export async function createBinaryEngine(bytes: ArrayBuffer | Uint8Array) {
-  const source = bytes instanceof ArrayBuffer ? bytes : Uint8Array.from(bytes);
+export async function createBinaryEngine(bytes: ArrayBuffer | ArrayBufferView) {
+  const source = ArrayBuffer.isView(bytes)
+    ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength).slice()
+    : bytes;
   const { instance } = await WebAssembly.instantiate(source);
   const wasm = instance.exports as BinaryExports;
   const decoder = new TextDecoder();
@@ -88,5 +90,5 @@ export async function createBinaryEngine(bytes: ArrayBuffer | Uint8Array) {
     return { equal: diffCount === 0, firstDiff, diffCount };
   }
 
-  return { crc32, detect, compare };
+  return { crc32, detect, compare, memoryBytes: () => wasm.memory.buffer.byteLength };
 }

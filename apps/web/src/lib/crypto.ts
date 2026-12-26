@@ -1,16 +1,18 @@
 const magic = new TextEncoder().encode("ALLOO1");
 const saltLength = 16;
 const ivLength = 12;
-const ivOffset = magic.length + saltLength;
+const iterations = 310_000;
+const saltOffset = magic.length + 4;
+const ivOffset = saltOffset + saltLength;
 const headerLength = ivOffset + ivLength;
 const tagLength = 16;
 
-async function deriveKey(password: string, salt: Uint8Array<ArrayBuffer>, usage: "encrypt" | "decrypt") {
+async function deriveKey(password: string, salt: Uint8Array<ArrayBuffer>, rounds: number, usage: "encrypt" | "decrypt") {
   const baseKey = await crypto.subtle.importKey(
-    "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"],
+    "raw", new TextEncoder().encode(password.normalize("NFC")), "PBKDF2", false, ["deriveKey"],
   );
   return crypto.subtle.deriveKey(
-    { name: "PBKDF2", hash: "SHA-256", salt, iterations: 310_000 },
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations: rounds },
     baseKey, { name: "AES-GCM", length: 256 }, false, [usage],
   );
 }
@@ -19,11 +21,12 @@ export async function encryptBytes(data: Uint8Array, password: string): Promise<
   const plaintext = Uint8Array.from(data);
   const salt = crypto.getRandomValues(new Uint8Array(saltLength));
   const iv = crypto.getRandomValues(new Uint8Array(ivLength));
-  const key = await deriveKey(password, salt, "encrypt");
+  const key = await deriveKey(password, salt, iterations, "encrypt");
   const sealed = await crypto.subtle.encrypt({ name: "AES-GCM", iv, tagLength: tagLength * 8 }, key, plaintext);
   const output = new Uint8Array(headerLength + sealed.byteLength);
   output.set(magic);
-  output.set(salt, magic.length);
+  new DataView(output.buffer).setUint32(magic.length, iterations);
+  output.set(salt, saltOffset);
   output.set(iv, ivOffset);
   output.set(new Uint8Array(sealed), headerLength);
   return output;
@@ -34,9 +37,11 @@ export async function decryptBytes(data: Uint8Array, password: string): Promise<
     throw new Error("This is not an Alloo encrypted file.");
   }
   const sealed = Uint8Array.from(data);
-  const salt = sealed.subarray(magic.length, ivOffset);
+  const rounds = new DataView(sealed.buffer).getUint32(magic.length);
+  if (!rounds || rounds > 10_000_000) throw new Error("This file uses an unsupported password setting.");
+  const salt = sealed.subarray(saltOffset, ivOffset);
   const iv = sealed.subarray(ivOffset, headerLength);
-  const key = await deriveKey(password, salt, "decrypt");
+  const key = await deriveKey(password, salt, rounds, "decrypt");
   try {
     const opened = await crypto.subtle.decrypt(
       { name: "AES-GCM", iv, tagLength: tagLength * 8 }, key, sealed.subarray(headerLength),

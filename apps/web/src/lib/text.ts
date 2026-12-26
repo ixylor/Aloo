@@ -73,7 +73,7 @@ export function formatJson(input: string, spaces = 2): JsonResult {
 
 export const minifyJson = (input: string) => formatJson(input, 0);
 
-export function parseCsv(input: string): string[][] {
+export function parseCsv(input: string, skipBlank = false): string[][] {
   input = input.replace(/^\uFEFF/, "");
   const rows: string[][] = [];
   let row: string[] = [];
@@ -90,8 +90,9 @@ export function parseCsv(input: string): string[][] {
   }
 
   function endRow() {
+    const blank = !row.length && !hasField;
     endField();
-    rows.push(row);
+    if (!skipBlank || !blank) rows.push(row);
     row = [];
   }
 
@@ -126,7 +127,7 @@ export function parseCsv(input: string): string[][] {
 }
 
 export function csvToJson(input: string): string {
-  const [headers = [], ...rows] = parseCsv(input);
+  const [headers = [], ...rows] = parseCsv(input, true);
   if (new Set(headers).size !== headers.length) throw new Error("CSV column names must be unique.");
   return JSON.stringify(rows.map((row) => {
     if (row.length > headers.length) throw new Error("A CSV row has more values than column names.");
