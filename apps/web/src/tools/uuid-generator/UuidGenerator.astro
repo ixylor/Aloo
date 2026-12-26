@@ -1,0 +1,35 @@
+<form id="uuid-form" novalidate>
+  <fieldset>
+    <legend>Options</legend>
+    <div class="options">
+      <label>How many<input id="uuid-count" type="number" min="1" max="1000" value="1" inputmode="numeric" /></label>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="uuid-upper" /> Capital letters</label>
+      <label><input type="checkbox" id="uuid-plain" /> Without hyphens</label>
+    </div>
+  </fieldset>
+  <p class="actions">
+    <button type="button" id="uuid-new" class="primary">New</button>
+    <button type="button" id="uuid-copy">Copy</button>
+    <a id="uuid-download" class="download" href="#" download="uuids.txt">Download .txt</a>
+  </p>
+  <p id="uuid-status" role="status"></p>
+  <pre id="uuids" aria-label="UUIDs" tabindex="0"></pre>
+</form>
+<p class="quiet">Each ID is a random version 4 UUID made on this device with the browser's secure random numbers. Up to 1,000 at a time.</p>
+<style>
+  #uuid-form { margin-block: 1rem }
+  .checks { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin-block-start: .65rem }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem }
+  .download { text-decoration: none }
+  #uuid-status:empty { display: none }
+  #uuids {
+    margin: 0; padding: .75rem 1rem; border-radius: .75rem; background: var(--quiet);
+    font: 1.05rem/1.6 ui-monospace, monospace; white-space: pre-wrap; word-break: break-all;
+    max-block-size: 26rem; overflow: auto;
+  }
+</style>
+<script>
+  import "./client";
+</script>
