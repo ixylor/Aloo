@@ -1,0 +1,20 @@
+---
+import TextTool from "../shared/TextTool.astro";
+---
+<TextTool placeholder="Paste a list, one item on each line">
+  <fieldset id="dedupe-options" slot="options">
+    <legend>Options</legend>
+    <label><input type="checkbox" name="ignoreCase" /> Ignore case (treat "Apple" and "apple" as the same)</label>
+    <label><input type="checkbox" name="trim" /> Trim spaces at the start and end of lines</label>
+    <label><input type="checkbox" name="removeEmpty" /> Remove empty lines</label>
+  </fieldset>
+  <p id="dedupe-summary" slot="before-result"></p>
+  <p class="quiet">The first copy of each line is kept, in its place. Lines are compared exactly as written unless you tick an option.</p>
+</TextTool>
+<style>
+  #dedupe-summary { font-weight: 650 }
+  #dedupe-summary:empty { display: none }
+</style>
+<script>
+  import "./client";
+</script>
