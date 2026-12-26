@@ -16,8 +16,8 @@ test.describe("crop-image", () => {
     await page.goto("/crop-image");
     await page.locator("input[type=file]").first().setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: await makeImage(page, 1200, 800) });
     await page.getByRole("button", { name: /free/i }).click();
-    await page.getByLabel(/^x|left/i).first().fill("100");
-    await page.getByLabel(/^y|top/i).first().fill("50");
+    await page.getByLabel(/^x\b|^left\b/i).first().fill("100");
+    await page.getByLabel(/^y\b|^top\b/i).first().fill("50");
     await page.getByLabel(/width/i).first().fill("300");
     await page.getByLabel(/height/i).first().fill("200");
     expect(await imageInfo(page, (await download(page)).data)).toEqual({ width: 300, height: 200 });
@@ -27,7 +27,7 @@ test.describe("crop-image", () => {
     await page.locator("input[type=file]").first().setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: await makeImage(page, 1200, 800) });
     const box = page.getByRole("slider", { name: /crop/i }).or(page.getByLabel(/crop area/i)).first();
     await box.focus(); await page.keyboard.press("ArrowRight");
-    await expect(page.getByLabel(/^x|left/i).first()).not.toHaveValue("0");
+    await expect(page.getByLabel(/^x\b|^left\b/i).first()).not.toHaveValue("0");
   });
 });
 

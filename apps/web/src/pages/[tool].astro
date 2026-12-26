@@ -4,8 +4,11 @@ import Tool from "../layouts/Tool.astro";
 import CompressImage from "../tools/compress-image/CompressImage.astro";
 import PhotoForForms from "../tools/photo-for-forms/PhotoForForms.astro";
 import ResizeImage from "../tools/resize-image/ResizeImage.astro";
+import CropImage from "../tools/crop-image/CropImage.astro";
 
-const views = { "compress-image": CompressImage, "photo-for-forms": PhotoForForms, "resize-image": ResizeImage };
+const views = {
+  "compress-image": CompressImage, "photo-for-forms": PhotoForForms, "resize-image": ResizeImage, "crop-image": CropImage,
+};
 export function getStaticPaths() {
   return availableTools().map((tool) => ({ params: { tool: tool.id }, props: { tool } }));
 }

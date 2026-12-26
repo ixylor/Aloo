@@ -44,7 +44,7 @@ const planned: ToolDetails[] = [
   ["compress-image", "Compress image", "Make a photo smaller so it fits an upload limit.", "images", "kb 20kb 50kb 100kb reduce size smaller photo jpg jpeg compress", "image", "image", "image", true, true, "resize-image photo-for-forms convert-image"],
   ["resize-image", "Resize image", "Change the width and height of a photo.", "images", "pixels dimensions scale", "image", "image", "image", true, true, "compress-image photo-for-forms crop-image"],
   ["convert-image", "Convert image", "Save a picture as JPG, PNG, or WebP.", "images", "jpg jpeg png webp format", "image", "image", "image", true, false, "compress-image resize-image"],
-  ["crop-image", "Crop image", "Keep the part of the picture you want.", "images", "trim picture aspect ratio", "image", "image", "image", false, false, "resize-image photo-for-forms"],
+  ["crop-image", "Crop image", "Keep the part of the picture you want.", "images", "trim picture aspect ratio", "image", "image", "image", false, false, "resize-image photo-for-forms compress-image"],
   ["photo-for-forms", "Photo for forms", "Size a passport photo or signature for an exam or job form.", "images", "passport signature exam ssc upsc pan kb ibps", "image", "jpg", "image", false, true, "compress-image crop-image resize-image"],
   ["remove-exif", "Remove photo details", "Remove hidden details like the location where a photo was taken.", "images", "exif metadata gps privacy", "image", "image", "image", true, false, "convert-image compress-image"],
   ["file-type-detector", "Find file type", "Find out what kind of file you have, even if its name looks wrong.", "files", "extension signature identify mime", "file", "file-type", "binary", false, true, "checksum hex-viewer"],
@@ -101,7 +101,7 @@ function makeTool(details: ToolDetails, status: ToolMeta["status"]): ToolMeta {
 
 export const tools = [
   ...[...planned, ...soon].map((details) => makeTool(details,
-    ["compress-image", "photo-for-forms", "resize-image"].includes(details[0]) ? "available" : "soon")),
+    ["compress-image", "photo-for-forms", "resize-image", "crop-image"].includes(details[0]) ? "available" : "soon")),
 ];
 
 const byId = new Map(tools.map((tool) => [tool.id, tool]));

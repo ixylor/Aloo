@@ -1,0 +1,33 @@
+---
+import CropPreview from "../shared/CropPreview.astro";
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop action="Choose an image" accept="image/jpeg,image/png,image/webp" />
+<p id="image-status" role="status"></p>
+<fieldset id="crop-settings" hidden>
+  <legend>Crop settings</legend>
+  <div class="sizes" role="group" aria-label="Aspect ratio">
+    <button type="button" data-ratio="" aria-pressed="true">Free</button>
+    <button type="button" data-ratio="1:1" aria-pressed="false">Square 1:1</button>
+    <button type="button" data-ratio="7:9" aria-pressed="false">Passport 35:45</button>
+    <button type="button" data-ratio="4:3" aria-pressed="false">4:3</button>
+    <button type="button" data-ratio="16:9" aria-pressed="false">16:9</button>
+  </div>
+  <p id="crop-help" class="quiet">Drag the box to move it or drag its bottom-right corner to resize. Use arrow keys to move 1 px, or hold Shift to move 10 px.</p>
+  <CropPreview alt="Original image" label="Crop area" help="crop-help" resizable />
+  <div class="options" aria-label="Crop dimensions in pixels" role="group">
+    <label>X (left) <input type="number" name="x" min="0" required /></label>
+    <label>Y (top) <input type="number" name="y" min="0" required /></label>
+    <label>Width (px) <input type="number" name="width" min="1" required /></label>
+    <label>Height (px) <input type="number" name="height" min="1" required /></label>
+  </div>
+</fieldset>
+<section class="result" id="crop-result" aria-label="Result" aria-live="polite" hidden></section>
+<p class="quiet">Choose JPG, PNG, or WebP. The cropped image keeps its file type.</p>
+<style>
+  .options { margin-block-start: .75rem }
+  .options input { inline-size: 7rem; max-inline-size: 100% }
+</style>
+<script>
+  import "./client";
+</script>
