@@ -8,5 +8,5 @@
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "skipLibCheck": true
   },
-  "include": ["apps/**/*.ts", "packages/**/*.ts", "engines/**/*.ts", "tests/**/*.ts", "*.config.ts"]
+  "include": ["apps/**/*.ts", "packages/**/*.ts", "services/**/*.ts", "engines/**/*.ts", "tests/**/*.ts", "*.config.ts"]
 }

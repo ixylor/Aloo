@@ -1,0 +1,8 @@
+// Settings read when the site is built.
+interface ImportMetaEnv {
+  /** Address of the pairing server for Send files; see docs/DEPLOY.md. */
+  readonly PUBLIC_SIGNAL_URL?: string;
+}
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
