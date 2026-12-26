@@ -1,0 +1,22 @@
+export const maxFiles = 20;
+export const maxBytes = 25 * 1024 * 1024;
+export const imageFormats = ["image/jpeg", "image/webp", "image/png"] as const;
+export type ImageFormat = (typeof imageFormats)[number];
+export type FormatChoice = ImageFormat | "same";
+
+export interface CompressRequest {
+  file: File;
+  format: FormatChoice;
+  targetBytes: number;
+}
+
+export interface CompressedImage {
+  blob: Blob;
+  width: number;
+  height: number;
+  seconds: number;
+  hitTarget: boolean;
+  usesTarget: boolean;
+}
+
+export interface ZipEntry { name: string; blob: Blob }

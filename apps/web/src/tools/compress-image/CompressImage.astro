@@ -1,0 +1,30 @@
+<label class="drop" id="drop-image">
+  <input type="file" id="images" class="sr-only" multiple accept="image/*" aria-label="Choose images" />
+  <span><strong>Choose images</strong><small>Or drop or paste them here</small></span>
+</label>
+<fieldset>
+  <legend>Compression settings</legend>
+  <div class="options">
+    <label>Target size <input id="target" value="100 KB" maxlength="32" aria-describedby="image-settings-note" /></label>
+    <label>Save as
+      <select id="image-format">
+        <option value="image/jpeg">JPG</option>
+        <option value="image/webp">WebP</option>
+        <option value="image/png">PNG</option>
+        <option value="same">Same as original</option>
+      </select>
+    </label>
+  </div>
+  <div class="sizes" aria-label="Quick sizes" role="group">
+    {["20 KB", "50 KB", "100 KB", "200 KB", "1 MB"].map((size) => <button type="button" data-size={size}>{size}</button>)}
+  </div>
+  <p class="quiet" id="image-settings-note">PNG keeps full quality and ignores the target size. Saved images have their hidden photo details removed.</p>
+</fieldset>
+<p id="image-status" role="status"></p>
+<section aria-label="Results" id="image-results" aria-live="polite" hidden></section>
+<div id="image-zip" hidden>
+  <button type="button">Download all as ZIP</button>
+</div>
+<script>
+  import "./client";
+</script>

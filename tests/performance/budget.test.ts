@@ -51,6 +51,27 @@ describe("performance budgets (run after `pnpm build`)", () => {
     expect(js).toBeLessThanOrEqual(4 * 1024);
   });
 
+  it("compress-image: HTML + CSS + JS (incl. static imports) <= 25 KB gzipped before adding a file", () => {
+    const html = read("compress-image/index.html").toString();
+    let total = gz(html);
+    const pending = assetsOf(html);
+    const seen = new Set<string>();
+    while (pending.length) {
+      const asset = pending.shift()!;
+      if (seen.has(asset)) continue;
+      seen.add(asset);
+      const bytes = read(asset);
+      total += gz(bytes);
+      if (/\.m?js$/.test(asset)) {
+        for (const entry of staticImportsOf(bytes.toString())) {
+          pending.push(entry.startsWith("./") ? asset.replace(/[^/]+$/, "") + entry.slice(2) : entry);
+        }
+      }
+    }
+    console.log(`compress-image transfer (gzip): ${(total / 1024).toFixed(1)} KB across ${seen.size + 1} files`);
+    expect(total).toBeLessThanOrEqual(25 * 1024);
+  });
+
   it("homepage references no WASM, workers, or engines", () => {
     const html = read("index.html").toString();
     expect(html).not.toMatch(/\.wasm/);
