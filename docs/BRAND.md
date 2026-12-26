@@ -14,6 +14,39 @@ Hindi tagline (for a later Hindi UI): सभी टूल, एक जगह।
   place.", one line under it). Render it once from HTML with Playwright in a script
   (`scripts/make-og.mjs`), commit the PNG.
 
+## v0 direction: text first (current)
+Speed, latency and size are the product. The site is mostly text, native controls and one
+accent colour. Every byte must earn its place.
+
+- **Font:** the device's own (`system-ui, "Segoe UI", Roboto, sans-serif`). No web fonts.
+- **No icons, no images.** Only the logo: the text `all` + two CSS circles (solid marigold dot,
+  ink ring). The favicon SVG is the only graphic file.
+- **Native HTML first:** `<search>`, `<progress>`, `<details>`, `<dialog>`, `<select>`,
+  labels, fieldsets. Tint native controls with `accent-color`.
+- **Modern CSS instead of JS:** `color-scheme: light dark` + `light-dark()` (free dark mode),
+  `:has()` for states, native nesting + `@layer`, container queries, `field-sizing: content`,
+  `text-wrap: balance/pretty`, `@view-transition { navigation: auto }` (progressive),
+  anchor positioning for the search results list (progressive; falls back to normal flow).
+- **Budgets:** homepage ≤ 15 KB gzipped total (HTML+CSS+JS), CSS ≤ 4 KB, homepage JS ≤ 4 KB,
+  tool page before a file is added ≤ 25 KB. Measured by tests and by
+  `benchmarks/web/compare.mjs` against similar sites.
+
+## Layout v0 (see the "Text-first v0" page of the design canvas)
+- One centred column, max 760px, left-aligned text.
+- Header: logo left, "All tools" right.
+- **Your tools** row (`<nav aria-label="Your tools">`) under the header: the user's most-used
+  tools as small pill links, most used first; the top one highlighted (#FFF3D6), the current
+  tool filled ink. Counted in localStorage `alloo:usage` ({id: {n, t}}); max 6; hidden when
+  empty. A tiny inline script renders it; nothing else runs on load.
+- Home: h1 "What do you need to do?", the search box (1.5px ink border, 14px radius, "+ File"
+  button and ink "Go" button), "Your files stay on this device. Nothing is uploaded.", results
+  as a plain list (name bold + "— one line"), then Popular (plain list), then All tools by
+  category (h2 + links), footer.
+- Tool page: category link, h1, one-line description, dashed drop area, options in a fieldset,
+  result section (native progress, green result box with a Download pill, red box for honest
+  failures), Related tools as text links, privacy + limits line.
+
+## Later (full brand, deferred)
 ## Font
 **Anek Latin** (Ek Type, OFL-1.1), self-hosted from `@fontsource-variable/anek-latin`, latin
 subset only, `font-display: swap`, preload the woff2 on every page. One family for everything.
