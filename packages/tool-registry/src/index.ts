@@ -103,7 +103,8 @@ export const tools = [
   ...[...planned, ...soon].map((details) => makeTool(details,
     ["compress-image", "photo-for-forms", "resize-image", "crop-image", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files", "hex-viewer", "split-file", "join-files", "encrypt-file", "decrypt-file",
       "word-counter", "case-converter", "json-formatter", "csv-to-json", "json-to-csv", "base64", "url-encode",
-      "remove-duplicate-lines", "sort-text", "text-compare"].includes(details[0]) ? "available" : "soon")),
+      "remove-duplicate-lines", "sort-text", "text-compare", "percentage-calculator", "age-calculator", "unit-converter",
+      "password-generator", "uuid-generator", "qr-code-generator"].includes(details[0]) ? "available" : "soon")),
 ];
 
 const byId = new Map(tools.map((tool) => [tool.id, tool]));

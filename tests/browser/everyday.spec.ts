@@ -22,8 +22,8 @@ test("unit-converter", async ({ page }) => {
   needs("unit-converter");
   await page.goto("/unit-converter");
   await page.getByLabel(/value|amount/i).first().fill("100");
-  await page.getByLabel(/from/i).first().selectOption("c");
-  await page.getByLabel(/to/i).first().selectOption("f");
+  await page.getByLabel("From", { exact: true }).selectOption("c");
+  await page.getByLabel("To", { exact: true }).selectOption("f");
   await expect(page.getByText(/212/).first()).toBeVisible();
 });
 test("password-generator makes strong passwords and copies them", async ({ page }) => {
