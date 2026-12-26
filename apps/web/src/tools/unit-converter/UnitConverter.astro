@@ -1,0 +1,46 @@
+---
+import { unitCategories } from "../../lib/everyday";
+
+---
+<form id="convert" novalidate>
+  <fieldset>
+    <legend>Convert</legend>
+    <div class="options">
+      <span class="field"><label for="unit-category">Measure</label><select id="unit-category">
+        {unitCategories.map((category) => <option value={category.id}>{category.name}</option>)}
+      </select></span>
+      <label>Value<input id="unit-value" type="number" step="any" inputmode="decimal" autocomplete="off" value="1" /></label>
+    </div>
+    <div class="options units">
+      <span class="field"><label for="unit-from">From</label><select id="unit-from">
+      {unitCategories.map((category) => (
+        <optgroup label={category.name} data-category={category.id}>
+          {category.units.map(([id, label]) => <option value={id}>{label}</option>)}
+        </optgroup>
+      ))}
+      </select></span>
+      <button type="button" id="unit-swap" title="Swap the two units">Swap</button>
+      <span class="field"><label for="unit-to">To</label><select id="unit-to">
+      {unitCategories.map((category) => (
+        <optgroup label={category.name} data-category={category.id}>
+          {category.units.map(([id, label]) => <option value={id}>{label}</option>)}
+        </optgroup>
+      ))}
+      </select></span>
+    </div>
+    <output for="unit-value unit-from unit-to" id="unit-result" class="answer" aria-live="polite"></output>
+  </fieldset>
+</form>
+<p class="quiet">File sizes use 1 KB = 1,024 bytes, the way Alloo and most computers show them. Gallons, cups and other kitchen measures are US sizes unless they say UK.</p>
+<style>
+  #convert { margin-block: 1rem }
+  .units { margin-block-start: .5rem }
+  .field { display: grid; gap: .2rem }
+  .options select { max-inline-size: 15rem }
+  .answer { display: block; margin-block-start: .75rem; padding: .6rem .85rem; border-radius: .75rem; background: var(--quiet) }
+  .answer :global(strong) { font-size: 1.35rem; font-variant-numeric: tabular-nums }
+  .answer[data-state=done] { background: light-dark(#eaf6f0, #15352b); color: light-dark(#0e6146, #b5eed8) }
+</style>
+<script>
+  import "./client";
+</script>
