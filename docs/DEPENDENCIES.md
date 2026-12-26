@@ -1,0 +1,12 @@
+# Dependencies
+
+The foundation adds no npm dependencies. Package sizes below are measured installed sizes, excluding their dependencies.
+
+- `astro` 6.4.8 (MIT, 2,789 KiB) builds the static site.
+- `@astrojs/sitemap` 3.7.8 (MIT, 34 KiB) builds the site's sitemap.
+- `@playwright/test` 1.66.1 (Apache-2.0, 32 KiB) runs the browser tests.
+- `@types/node` 26.6.12 (MIT, 2,526 KiB) supplies types for Node.js APIs in tests and configuration.
+- `typescript` 7.1.2 (Apache-2.0, 4,196 KiB) checks the project types.
+- `vitest` 5.1.2 (MIT, 2,844 KiB) runs the unit and performance tests.
+
+- Zig (MIT), an external build tool. Compiles the binary engine to native code and WebAssembly. It is never shipped to the browser.
