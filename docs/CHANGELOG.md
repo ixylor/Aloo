@@ -119,3 +119,25 @@
 - Native tests feed every prefix of every sample through an exact-size heap copy under the undefined behaviour sanitizer, including lying ZIP name and extra lengths, oversize ftyp boxes, cut-short Matroska and ID3 headers. Unit tests cover the same types through the WebAssembly engine and the naming rules; browser tests cover the rename download (same bytes), several files, a disguised program, a 64 MB file, and the homepage hand-off.
 - Measured 9.7 KiB gzipped before adding a file, including HTML, CSS, and JavaScript. binary.wasm is now 29,422 bytes.
 - Not done: plain text without a byte order mark, CSV, HTML, SVG, and JSON are reported as not recognised. ZIP-based formats are only told apart when their entry names are in the first 64 KB. Older Office files are told apart only when the directory is in the first 64 KB; otherwise they show as "Older Microsoft Office file".
+
+## Find file type: fonts and text
+
+- Desktop fonts are recognised: TrueType (.ttf, including the older Mac "true" mark), OpenType (.otf) and font collections (.ttc), next to the WOFF and WOFF2 web fonts. "true" and "OTTO" are also ordinary words, so the number of font tables after them must be a small binary number before a file is called a font.
+- Files with no known signature are now checked for text, over the same first 64 KB. Valid UTF-8 with no NUL or other control bytes is a "Text file". It is then named more exactly when it is clearly one of: an SVG image (`<svg`, also after an XML prolog, comments and a doctype), an HTML page (`<!doctype html` or `<html`, any case, after an optional byte order mark and spaces), JSON data (starts with `{` or `[`, holds only JSON tokens and its brackets pair up), a CSV table (the first lines, up to 20, hold the same number of commas, semicolons or tabs outside quotes), or a YAML file (starts with `---`, or most early lines are `key: value`). UTF-8 text with a byte order mark gets the same checks. An XML file whose first element is `<svg>` is an SVG image.
+- Plain text, CSV and YAML need at least 32 bytes; anything shorter still shows as not recognised, because a few letters could be the start of anything. SVG, HTML, XML and JSON are found at any length.
+- The naming rules know the new types: .md, .log, .csv or .json for plain text, .htm for HTML, .yml for YAML and .otf for a TrueType font are not flagged. "This file is JSON data" reads without an article.
+- Every read is bounds-checked. Native tests run every prefix of each text and font sample through an exact-size heap copy under the undefined behaviour sanitizer, including characters cut short at the end, overlong and surrogate UTF-8, nesting deeper than the bracket stack, and a doctype with an internal subset. Unit tests cover the same types through the WebAssembly engine and the new naming rules.
+- binary.wasm is now 36,725 bytes.
+- Not done: UTF-16 text without a byte order mark, other legacy encodings (such as Windows-1252) and Markdown are not recognised as text.
+
+## Compare two files
+
+- Choose, drop or paste two files (a first and a second) and see whether they are the same. Results are in plain words: "The files are identical." or "The files differ: first difference at byte N (0xHEX). M bytes differ.", with both sizes and which file is bigger. When one file is the start of the other, it says where the shorter one ends.
+- 16 bytes of each file around the first difference are shown in hex, with the bytes that differ marked. A byte one file does not have shows as "--".
+- "Stop at first difference" (on by default) stops reading once a difference is found; the count is then left out unless every byte was already compared. Untick it to count every byte that differs, including the extra bytes of the longer file.
+- "Also show checksums" adds the SHA-256 of both files, made with the engine's existing streaming hasher in the same pass.
+- A worker reads both files in 8 MB pieces, reading the next pair while the current one is compared by the binary engine's `compare()`. Only two pairs of pieces are held in memory, never a whole file. Progress and MB/s are shown while it runs.
+- A file handed over from the homepage goes in the first slot. The tool is now listed as "Compare two files".
+- Unit tests cover the wording, numbers and excerpt marking; a budget test checks the page; browser tests cover the marked excerpt, sizes, checksums, two 20 MB files (stopping early and counting all) and the homepage hand-off.
+- Measured 9.4 KiB gzipped before adding files, including HTML, CSS, and JavaScript.
+- Not done: only the first difference gets an excerpt; there is no list of every differing range and no side-by-side hex view of the whole file.
