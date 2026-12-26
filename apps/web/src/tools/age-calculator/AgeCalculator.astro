@@ -1,0 +1,41 @@
+<form id="age" novalidate>
+  <fieldset>
+    <legend>Your age</legend>
+    <div class="options">
+      <label>Date of birth<input id="birth" type="date" min="0001-01-01" max="9999-12-31" /></label>
+      <label>Age on<input id="age-on" type="date" min="0001-01-01" max="9999-12-31" /></label>
+    </div>
+    <output for="birth age-on" id="age-result" class="answer" aria-live="polite">Choose a date of birth.</output>
+    <dl id="age-totals" hidden>
+      <div><dt>Total days</dt><dd data-total="days"></dd></div>
+      <div><dt>Total weeks</dt><dd data-total="weeks"></dd></div>
+      <div><dt>Next birthday</dt><dd data-total="birthday"></dd></div>
+    </dl>
+  </fieldset>
+</form>
+<form id="between" novalidate>
+  <fieldset>
+    <legend>Days between two dates</legend>
+    <div class="options">
+      <label>Start date<input id="start" type="date" min="0001-01-01" max="9999-12-31" /></label>
+      <label>End date<input id="end" type="date" min="0001-01-01" max="9999-12-31" /></label>
+    </div>
+    <label class="check"><input id="include-end" type="checkbox" /> Include the end date</label>
+    <output for="start end include-end" id="between-result" class="answer" aria-live="polite">Choose two dates.</output>
+  </fieldset>
+</form>
+<p class="quiet">Dates use this device's calendar. Someone born on 29 February has their birthday on 28 February in other years.</p>
+<style>
+  #age, #between { margin-block: 1rem }
+  .options input { inline-size: 11rem }
+  .check { display: block; margin-block-start: .6rem }
+  .answer { display: block; margin-block-start: .75rem; padding: .6rem .85rem; border-radius: .75rem; background: var(--quiet); font-weight: 650 }
+  .answer[data-state=done] { background: light-dark(#eaf6f0, #15352b); color: light-dark(#0e6146, #b5eed8); font-size: 1.25rem }
+  #age-totals { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .5rem; margin: .75rem 0 0 }
+  #age-totals div { background: var(--quiet); border-radius: .75rem; padding: .5rem .75rem }
+  #age-totals dt { font-size: .875rem; color: var(--muted) }
+  #age-totals dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums }
+</style>
+<script>
+  import "./client";
+</script>
