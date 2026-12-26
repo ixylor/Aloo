@@ -141,3 +141,23 @@
 - Unit tests cover the wording, numbers and excerpt marking; a budget test checks the page; browser tests cover the marked excerpt, sizes, checksums, two 20 MB files (stopping early and counting all) and the homepage hand-off.
 - Measured 9.4 KiB gzipped before adding files, including HTML, CSS, and JavaScript.
 - Not done: only the first difference gets an excerpt; there is no list of every differing range and no side-by-side hex view of the whole file.
+
+## Look inside a file (hex viewer)
+
+- Choose, drop or paste one file and see its bytes: each row shows the 8-digit hex offset, 16 bytes in hex (with a wider gap after the eighth) and the same bytes as text, where anything outside printable ASCII shows as ".". Only the dump uses a monospace font.
+- Rows are drawn only for what is on screen plus a few above and below, inside a tall spacer sized to the file. Bytes are read with `Blob.slice` in 64 KB pieces, and only the last four pieces are kept, so the whole file is never read. Files too tall for the browser to scroll pixel by pixel (over about 5.8 MB) scroll in proportion instead.
+- "Go to offset" takes hex, with or without 0x, scrolls there and marks the row. Offsets past the end and text that isn't hex get a plain message.
+- Page Up, Page Down, Home, End and the arrow keys move through the bytes when the view has focus.
+- The line above the dump shows the name, size and the file type from the binary engine's `detect()` (in a worker). Picks up a file handed over from the homepage. The tool is now listed as "Look inside a file".
+- Unit tests cover offset parsing, row formatting and the page cache; browser tests cover the type line, the marked row, bad offsets, empty files, keyboard moves, a 64 MB file (checking every read is at most 64 KB and under 1 MB in all) and the homepage hand-off. A budget test checks the page.
+- Measured 10.9 KiB gzipped before adding a file, including HTML, CSS, and JavaScript.
+- Not done: no search for bytes or text, no editing, offsets are hex only (no decimal), and there is no selection or copy of a range of bytes.
+
+## Split file and Join file parts
+
+- Split file: choose one file, then type a "Part size" (like 100 KB or 5 MB) or a "Number of parts" (the box filled in last wins). Parts are named name.ext.001, .002 … and each Download link points at a `Blob.slice` of the original file, so nothing is copied into memory. "Download all" saves them one after another. A "How to put the parts back together" note mentions Join file parts and gives the `copy /b` (Windows) and `cat` (Mac, Linux) commands with the real file names.
+- Plain messages for a part size that is too big, too small (over 999 parts), not a size, an empty file, or more parts than bytes.
+- Join file parts: add the parts in any order, all at once or a few at a time. They are sorted by the number at the end of their names (starting at 0 or 1), and missing parts, the same part added twice, parts of different files, and names without a number are explained plainly. The joined file is a Blob made from the part files (no copying), named without the number. "Also show checksum" adds its SHA-256, made in the checksum worker.
+- Unit tests cover part names, both ways of splitting, part numbers and the ordering checks; browser tests cover splitting by number of parts, "Download all", the join commands, the part-size message, gaps, duplicates, the checksum and starting over. Budget tests check both pages.
+- Measured 10.0 KiB (split) and 10.2 KiB (join) gzipped before adding a file, including HTML, CSS, and JavaScript.
+- Not done: a missing last part can't be noticed (nothing tells how many parts there were). Some browsers ask once before saving several files from "Download all". No progress is shown while a big joined file is saved, since the browser does it.
