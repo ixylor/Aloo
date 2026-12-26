@@ -1,5 +1,5 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { arch, cpus, platform, release } from "node:os";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { arch, cpus, platform, release, tmpdir } from "node:os";
 import { join } from "node:path";
 import { performance } from "node:perf_hooks";
 import { crc32 } from "./javascript/crc32.mjs";
@@ -36,10 +36,12 @@ function timeRuns(task, expected) {
   return times;
 }
 
+let temporary;
 try {
   const zig = findZig();
   const binary = engineSources().find(({ name }) => name === "binary");
-  const executable = join(binary.build, `bench_crc32${nativeSuffix}`);
+  temporary = mkdtempSync(join(tmpdir(), "alloo-bench-"));
+  const executable = join(temporary, `bench_crc32${nativeSuffix}`);
   run(process.execPath, [join(root, "scripts/build-wasm.mjs")]);
   run(zig, [
     "cc", "-std=c17", "-Wall", "-Wextra", "-Werror", "-O2",
@@ -116,4 +118,6 @@ try {
 } catch (error) {
   console.error(`Benchmark failed: ${error.message}`);
   process.exitCode = 1;
+} finally {
+  if (temporary) rmSync(temporary, { recursive: true, force: true });
 }

@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { cFiles, engineSources, findZig, nativeSuffix, root, run } from "./zig.mjs";
 import { fetchMozjpeg } from "./fetch-mozjpeg.mjs";
@@ -13,15 +14,18 @@ try {
   const engines = engineSources();
 
   if (engines.length) {
-    const { build } = engines[0];
-    mkdirSync(build, { recursive: true });
-    const probe = spawnSync(zig, [
-      ...flags, ...sanitizer, "-x", "c", "-", "-o", join(build, "ubsan-probe" + nativeSuffix),
-    ], {
-      cwd: root, input: "int main(void) { return 0; }\n", stdio: ["pipe", "ignore", "ignore"],
-    });
-    if (probe.error) throw probe.error;
-    if (probe.status === 0) flags.push(...sanitizer);
+    const temporary = mkdtempSync(join(tmpdir(), "alloo-ubsan-"));
+    try {
+      const probe = spawnSync(zig, [
+        ...flags, ...sanitizer, "-x", "c", "-", "-o", join(temporary, "ubsan-probe" + nativeSuffix),
+      ], {
+        cwd: root, input: "int main(void) { return 0; }\n", stdio: ["pipe", "ignore", "ignore"],
+      });
+      if (probe.error) throw probe.error;
+      if (probe.status === 0) flags.push(...sanitizer);
+    } finally {
+      rmSync(temporary, { recursive: true, force: true });
+    }
   }
 
   for (const { name, dir, build, sources } of engines) {

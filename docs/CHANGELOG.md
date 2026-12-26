@@ -31,3 +31,10 @@
 - The WASM file is 389,117 bytes raw and 96,046 bytes gzipped. On a Ryzen 5 5625U with Zig 0.17.1, a progressive quality-75 encode of the 2400 × 1600 lake crop took a median of 247.86 ms in native code and 332.38 ms in Node 22.17.0 WASM, including the WASM wrapper's buffer copies. Each median uses five runs after one warm-up. Both paths produced 274,178 bytes.
 - The comparison covers three photos and one Chromium version. Visual preference and speed on mobile hardware remain unmeasured.
 - The build, native tests, and both Task 3 unit suites passed. The full run still reports missing image-header and JPEG-padding helpers in two unit suites and failed saved-data recovery on both Playwright projects.
+
+## Compress image review fixes
+
+- Check PNG, JPG, WebP, GIF, and BMP headers before decoding. Reject photos over 32 megapixels and block homepage handoffs over the tool's 25 MB limit.
+- Keep the original file when encoding would fail to make it smaller. Stop shrinking at the minimum scale or when pixel dimensions stop changing. Choose MozJPEG below 0.02 target bytes per output pixel and fall back to the browser encoder if it fails.
+- Recover from a stopped image worker and malformed usage data. Build each batch ZIP once and release download URLs when results change. Use the system temporary directory for benchmark binaries and native compiler probes.
+- Added the JPG padding helper covered by the existing unit suite. The build, 125 unit and performance tests, and native tests passed. The browser suite still has two ZIP filename failures because the fixture now keeps its original PNG format.
