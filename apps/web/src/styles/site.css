@@ -92,7 +92,7 @@
   .options input { inline-size: 9rem }
   .sizes { margin-block-start: .65rem }
   .sizes button { border-radius: 99px; font-size: .875rem }
-  .sizes button[aria-pressed="true"], #image-results .download {
+  .sizes button[aria-pressed="true"], .result .download {
     background: #1a1b4b; border-color: #1a1b4b; color: #fff;
   }
   .result { padding: .85rem; border-radius: .75rem; margin-block: .75rem; background: var(--quiet) }

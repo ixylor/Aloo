@@ -2,8 +2,9 @@
 import { availableTools, categories, getTool } from "../../../../packages/tool-registry/src/index";
 import Tool from "../layouts/Tool.astro";
 import CompressImage from "../tools/compress-image/CompressImage.astro";
+import PhotoForForms from "../tools/photo-for-forms/PhotoForForms.astro";
 
-const views = { "compress-image": CompressImage };
+const views = { "compress-image": CompressImage, "photo-for-forms": PhotoForForms };
 export function getStaticPaths() {
   return availableTools().map((tool) => ({ params: { tool: tool.id }, props: { tool } }));
 }

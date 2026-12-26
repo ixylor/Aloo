@@ -1,0 +1,65 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+import { formPresets } from "../../lib/form-presets";
+import { maxKB, maxSide } from "./settings";
+---
+<ImageDrop />
+<fieldset id="photo-settings">
+  <legend>Photo settings</legend>
+  <div class="options">
+    <label>What is this for?
+      <select id="photo-preset" aria-describedby="photo-note">
+        {formPresets.map((preset) => (
+          <option value={preset.id} label={`${preset.name} — ${preset.widthPx} × ${preset.heightPx} px, ${preset.minKB}–${preset.maxKB} KB`}></option>
+        ))}
+        <option value="custom">Custom size</option>
+      </select>
+    </label>
+  </div>
+  <p class="quiet" id="photo-note">{formPresets[0].note}</p>
+  <div class="options" id="photo-custom" hidden>
+    <label>Width (px) <input id="photo-width" type="number" min="1" max={maxSide} value="350" required /></label>
+    <label>Height (px) <input id="photo-height" type="number" min="1" max={maxSide} value="450" required /></label>
+    <label>Min size (KB) <input id="photo-min" type="number" min="0" max={maxKB} step="any" value="20" required /></label>
+    <label>Max size (KB) <input id="photo-max" type="number" min="0" max={maxKB} step="any" value="50" required /></label>
+  </div>
+  <label class="white"><input id="photo-white" type="checkbox" /> White background</label>
+</fieldset>
+<section id="photo-crop" aria-label="Crop" hidden>
+  <h2>Adjust crop</h2>
+  <p id="crop-help">Drag the frame or use the arrow keys to move it.</p>
+  <div id="crop-preview">
+    <img alt="Original photo or signature" />
+    <button id="crop-frame" type="button" aria-label="Move crop frame" aria-describedby="crop-help"></button>
+  </div>
+</section>
+<p id="photo-status" role="status"></p>
+<Fragment set:html={'<progress id="photo-progress" max="100" aria-label="Preparing JPG" hidden></progress>'} />
+<section id="photo-result" aria-label="Result" aria-live="polite" class="result" hidden>
+  <img alt="JPG preview" hidden />
+  <p id="photo-summary"></p>
+  <p id="photo-padding" hidden></p>
+  <a class="download" id="photo-download" hidden>Download</a>
+</section>
+
+<style>
+  #photo-preset { inline-size: 100%; max-inline-size: 100% }
+  #photo-settings .options > label:has(select) { min-inline-size: 0 }
+  .white { display: inline-flex; align-items: center; gap: .45rem; min-block-size: 44px }
+  #photo-white { min-block-size: auto }
+  #crop-preview { position: relative; inline-size: fit-content; max-inline-size: 100% }
+  #crop-preview img, #photo-result img {
+    display: block; max-inline-size: 100%; max-block-size: 360px; object-fit: contain;
+  }
+  #crop-preview img { width: auto; height: auto }
+  #crop-frame {
+    position: absolute; min-block-size: 0; padding: 0; touch-action: none; cursor: grab;
+    border: 2px solid #fff; border-radius: 0; background: transparent;
+    box-shadow: 0 0 0 1px #1a1b4b, inset 0 0 0 1px #1a1b4b;
+  }
+  #crop-frame:active { cursor: grabbing }
+</style>
+<script>
+  import "./client";
+</script>
+
