@@ -12,7 +12,7 @@ import type { CropRect } from "../tools/shared/crop-frame";
 import type { ResizeRequest } from "../tools/resize-image/settings";
 import type { PhotoRequest } from "../tools/photo-for-forms/settings";
 import { chooseJpegEncoder } from "../lib/jpeg-encoder";
-import { imageFormats, type CompressRequest, type ImageFormat, type ZipEntry } from "../tools/compress-image/types";
+import { imageFormats, maxBytes, type CompressRequest, type ImageFormat, type ZipEntry } from "../tools/compress-image/types";
 
 const worker = self as unknown as DedicatedWorkerGlobalScope;
 const engines = createEngineLoader();
@@ -25,11 +25,21 @@ function loadJpeg(signal: AbortSignal) {
   }, { signal });
 }
 
+function loadBinary(signal: AbortSignal) {
+  return engines.load("binary", async ({ signal }) => {
+    const { createBinaryEngine } = await import("../../../../engines/binary/js/binary");
+    const response = await fetch(manifest.binary, { signal });
+    if (!response.ok) throw new Error("The photo reader could not be loaded.");
+    return createBinaryEngine(await response.arrayBuffer());
+  }, { signal });
+}
+
 serveTasks<{
   compress: CompressRequest; zip: ZipEntry[]; openPhoto: File; preparePhoto: PhotoRequest;
   inspectResize: File; resize: ResizeRequest;
   openCrop: File; saveCrop: CropRect;
   convert: { file: File; type: ImageFormat | "image/avif" };
+  removeDetails: File;
 }>(worker, {
   openPhoto,
   preparePhoto,
@@ -45,6 +55,16 @@ serveTasks<{
     } finally {
       bitmap.close();
     }
+  },
+
+  async removeDetails(file, { signal }) {
+    if (file.size > maxBytes) throw new Error("Choose a photo of 25 MB or less.");
+    const [engine, input] = await Promise.all([loadBinary(signal), file.arrayBuffer()]);
+    signal.throwIfAborted();
+    const result = engine.photoDetails(new Uint8Array(input), true);
+    if (!result?.bytes) throw new Error("This photo could not be read. Try a JPG, PNG, or WebP photo.");
+    const type = result.bytes[0] === 0xff ? "image/jpeg" : result.bytes[0] === 0x89 ? "image/png" : "image/webp";
+    return { blob: new Blob([result.bytes], { type }), details: result.details };
   },
 
   async compress({ file, format, targetBytes }, { signal, progress }) {
