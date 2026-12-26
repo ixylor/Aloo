@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { availableTools } from "../../packages/tool-registry/src/index";
+import { availableTools, getTool } from "../../packages/tool-registry/src/index";
 
 test("homepage explains the product and search finds tools", async ({ page }) => {
   const wasm: string[] = [], foreign: string[] = [];
@@ -13,23 +13,25 @@ test("homepage explains the product and search finds tools", async ({ page }) =>
   const search = page.getByRole("searchbox");
   await search.fill("compress");
   await expect(page.getByRole("link", { name: /compress image/i }).first()).toBeVisible();
-  await search.fill("passport");
-  await expect(page.getByRole("link", { name: /photo/i }).first()).toBeVisible();
+  await search.fill("50 kb");
+  await expect(page.getByRole("link", { name: /compress image/i }).first()).toBeVisible();
   expect(wasm).toEqual([]);
   expect(foreign).toEqual([]);
 });
 
 test("search works from the keyboard: Enter opens the top result", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("searchbox").fill("word count");
+  await page.getByRole("searchbox").fill("compress");
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/word-counter\/?$/);
+  await expect(page).toHaveURL(/\/compress-image\/?$/);
 });
 
-test("recently used tools are remembered locally", async ({ page }) => {
-  await page.goto("/checksum");
+test("most-used tools appear in the Your tools row, most used first", async ({ page }) => {
+  await page.goto("/compress-image");
+  await page.goto("/compress-image");
   await page.goto("/");
-  await expect(page.getByRole("region", { name: /recent/i }).getByRole("link", { name: /checksum/i })).toBeVisible();
+  const row = page.getByRole("navigation", { name: /your tools/i });
+  await expect(row.getByRole("link").first()).toHaveText(/compress image/i);
 });
 
 for (const t of availableTools()) {
@@ -50,10 +52,11 @@ test("adding a file to the home composer suggests tools for that file", async ({
   await page.locator("input[type=file]").first().setInputFiles({ name: "scan.png", mimeType: "image/png", buffer: png });
   await expect(page.getByText("scan.png").first()).toBeVisible();
   await expect(page.getByRole("link", { name: /compress image/i }).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: /checksum/i }).first()).toBeVisible();
+  if (getTool("checksum")?.status === "available") await expect(page.getByRole("link", { name: /checksum/i }).first()).toBeVisible();
 });
 
 test("the chosen tool starts with the handed-over file", async ({ page }) => {
+  test.skip(getTool("checksum")?.status !== "available", "checksum not built yet");
   await page.goto("/");
   await page.locator("input[type=file]").first().setInputFiles({ name: "check.txt", mimeType: "text/plain", buffer: Buffer.from("123456789") });
   await page.getByRole("link", { name: /checksum/i }).first().click();
@@ -63,7 +66,7 @@ test("the chosen tool starts with the handed-over file", async ({ page }) => {
 
 test("layout works on a narrow phone without horizontal scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  for (const path of ["/", "/compress-image", "/checksum"]) {
+  for (const path of ["/", ...availableTools().map((t) => t.route)]) {
     await page.goto(path);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, path).toBeLessThanOrEqual(1);

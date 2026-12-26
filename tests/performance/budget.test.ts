@@ -20,7 +20,7 @@ function staticImportsOf(js: string) {
 describe("performance budgets (run after `pnpm build`)", () => {
   it("dist exists", () => expect(existsSync(join(DIST, "index.html"))).toBe(true));
 
-  it("homepage: HTML + CSS + JS (incl. static imports) <= 50 KB gzipped", () => {
+  it("homepage: HTML + CSS + JS (incl. static imports) <= 15 KB gzipped", () => {
     const html = read("index.html").toString();
     let total = gz(html);
     const seen = new Set<string>();
@@ -37,7 +37,18 @@ describe("performance budgets (run after `pnpm build`)", () => {
       }
     }
     console.log(`homepage transfer (gzip): ${(total / 1024).toFixed(1)} KB across ${seen.size + 1} files`);
-    expect(total).toBeLessThanOrEqual(50 * 1024);
+    expect(total).toBeLessThanOrEqual(15 * 1024);
+  });
+
+  it("homepage CSS <= 4 KB gzipped and JS <= 4 KB gzipped", () => {
+    const html = read("index.html").toString();
+    const inlineCss = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join("");
+    const inlineJs = [...html.matchAll(/<script(?![^>]*type="application\/ld\+json")[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join("");
+    const css = gz(inlineCss + assetsOf(html).filter((a) => a.endsWith(".css")).map((a) => read(a).toString()).join(""));
+    const js = gz(inlineJs + assetsOf(html).filter((a) => /\.m?js$/.test(a)).map((a) => read(a).toString()).join(""));
+    console.log(`homepage CSS ${(css / 1024).toFixed(1)} KB, JS ${(js / 1024).toFixed(1)} KB (gzip)`);
+    expect(css).toBeLessThanOrEqual(4 * 1024);
+    expect(js).toBeLessThanOrEqual(4 * 1024);
   });
 
   it("homepage references no WASM, workers, or engines", () => {
@@ -87,12 +98,10 @@ describe("performance budgets (run after `pnpm build`)", () => {
 });
 
 describe("font budget", () => {
-  it("self-hosts one latin woff2 under 90 KB and no other font files", () => {
+  it("uses the system font: no font files are shipped", () => {
     const fonts: string[] = [];
     const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : /\.(woff2?|ttf|otf)$/.test(f) && fonts.push(p); } };
     walk(DIST);
-    expect(fonts.length).toBeGreaterThanOrEqual(1);
-    expect(fonts.length).toBeLessThanOrEqual(2);
-    for (const f of fonts) expect(statSync(f).size, f).toBeLessThan(90 * 1024);
+    expect(fonts).toEqual([]);
   });
 });

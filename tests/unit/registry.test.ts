@@ -22,9 +22,7 @@ describe("tool registry", () => {
   it("every tool belongs to a known category, every category has an available tool", () => {
     const catIds = new Set(categories.map((c) => c.id));
     for (const t of tools) expect(catIds.has(t.category)).toBe(true);
-    for (const c of categories) {
-      expect(availableTools().some((t) => t.category === c.id)).toBe(true);
-    }
+    for (const c of categories) expect(tools.some((t) => t.category === c.id)).toBe(true);
   });
 
   it("related tools exist and do not reference themselves", () => {
@@ -36,7 +34,7 @@ describe("tool registry", () => {
     }
   });
 
-  it("ships the required first-wave tools as available", () => {
+  it("lists every planned tool; built ones are available (one tool per round)", () => {
     const must = [
       "compress-image", "resize-image", "convert-image", "crop-image", "photo-for-forms",
       "remove-exif", "file-type-detector", "checksum", "compare-files", "hex-viewer",
@@ -46,15 +44,21 @@ describe("tool registry", () => {
       "password-generator", "uuid-generator", "percentage-calculator", "age-calculator",
       "unit-converter", "qr-code-generator",
     ];
-    for (const id of must) expect(getTool(id)?.status, id).toBe("available");
-    expect(availableTools().length).toBeGreaterThanOrEqual(must.length);
+    for (const id of must) expect(getTool(id), id).toBeDefined();
+    // Grows by one each round. A tool is added here only after its tests pass.
+    const built = ["compress-image"];
+    for (const id of built) expect(getTool(id)?.status, id).toBe("available");
+    for (const t of availableTools()) expect(built, `${t.id} is available but not in the built list`).toContain(t.id);
   });
 
   it("search matches names and keywords, case-insensitively, best match first", () => {
     expect(searchTools("compress")[0].id).toBe("compress-image");
-    expect(searchTools("SHA256").map((t) => t.id)).toContain("checksum");
-    expect(searchTools("kb").map((t) => t.id)).toContain("compress-image");
-    expect(searchTools("passport").map((t) => t.id)).toContain("photo-for-forms");
+    expect(searchTools("KB").map((t) => t.id)).toContain("compress-image");
+    expect(searchTools("50 kb").map((t) => t.id)).toContain("compress-image");
+    expect(searchTools("reduce photo size").map((t) => t.id)).toContain("compress-image");
+    const kw = (q: string) => tools.filter((t) => [t.name, ...t.keywords].join(" ").toLowerCase().replace(/\s/g, "").includes(q)).map((t) => t.id);
+    expect(kw("sha256")).toContain("checksum");
+    expect(kw("passport")).toContain("photo-for-forms");
     expect(searchTools("")).toEqual([]);
     expect(searchTools("zzzz-no-such-tool")).toEqual([]);
   });

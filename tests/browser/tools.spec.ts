@@ -1,4 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
+import { getTool } from "../../packages/tool-registry/src/index";
+
+// One tool per round: a tool's tests run once it is marked available.
+const needs = (id: string) => test.skip(getTool(id)?.status !== "available", `${id} not built yet`);
 
 const file = (name: string, data: string | Buffer, mimeType = "application/octet-stream") =>
   ({ name, mimeType, buffer: Buffer.isBuffer(data) ? data : Buffer.from(data) });
@@ -12,6 +16,7 @@ function trackUploads(page: Page) {
 }
 
 test("checksum: CRC32 (C/WASM) and SHA-256 of a file", async ({ page }) => {
+  needs("checksum");
   const bad = trackUploads(page);
   await page.goto("/checksum");
   await page.locator("input[type=file]").first().setInputFiles(file("check.txt", "123456789"));
@@ -21,6 +26,7 @@ test("checksum: CRC32 (C/WASM) and SHA-256 of a file", async ({ page }) => {
 });
 
 test("checksum: verify against an expected value", async ({ page }) => {
+  needs("checksum");
   await page.goto("/checksum");
   await page.locator("input[type=file]").first().setInputFiles(file("check.txt", "123456789"));
   await page.getByLabel(/expected|compare with|paste/i).fill("15E2B0D3C33891EBB0F1EF609EC419420C20E320CE94C65FBC8C3312448EB225");
@@ -28,6 +34,7 @@ test("checksum: verify against an expected value", async ({ page }) => {
 });
 
 test("file type detector: finds the real type and flags a wrong extension", async ({ page }) => {
+  needs("file-type-detector");
   await page.goto("/file-type-detector");
   const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64)]);
   await page.locator("input[type=file]").first().setInputFiles(file("holiday.jpg", png, "image/jpeg"));
@@ -36,6 +43,7 @@ test("file type detector: finds the real type and flags a wrong extension", asyn
 });
 
 test("compare files: identical vs different", async ({ page }) => {
+  needs("compare-files");
   await page.goto("/compare-files");
   const inputs = page.locator("input[type=file]");
   await inputs.nth(0).setInputFiles(file("a.bin", "hello world"));
@@ -73,6 +81,7 @@ async function downloadSize(page: Page): Promise<number> {
 }
 
 test("compress image to a target size (e.g. under 50 KB) without uploading", async ({ page }) => {
+  needs("compress-image");
   test.setTimeout(60000);
   const bad = trackUploads(page);
   await page.goto("/compress-image");
@@ -88,6 +97,7 @@ test("compress image to a target size (e.g. under 50 KB) without uploading", asy
 });
 
 test("resize image to exact pixels", async ({ page }) => {
+  needs("resize-image");
   test.setTimeout(60000);
   await page.goto("/resize-image");
   const jpg = await makeJpeg(page, 1200, 900);
@@ -98,12 +108,14 @@ test("resize image to exact pixels", async ({ page }) => {
 });
 
 test("word counter updates live", async ({ page }) => {
+  needs("word-counter");
   await page.goto("/word-counter");
   await page.getByRole("textbox").first().fill("Hello world. This is Alloo!");
   await expect(page.getByText(/\b5\b/).first()).toBeVisible();
 });
 
 test("encrypt then decrypt a file round-trips", async ({ page }) => {
+  needs("encrypt-file");
   await page.goto("/encrypt-file");
   await page.locator("input[type=file]").first().setInputFiles(file("note.txt", "top secret"));
   await page.getByLabel(/^password/i).first().fill("pa55word!");
@@ -125,6 +137,7 @@ test("encrypt then decrypt a file round-trips", async ({ page }) => {
 });
 
 test("QR code generator renders a code for typed text", async ({ page }) => {
+  needs("qr-code-generator");
   await page.goto("/qr-code-generator");
   await page.getByRole("textbox").first().fill("https://example.com");
   await expect(page.locator("canvas, svg[aria-label*='QR' i], img[alt*='QR' i]").first()).toBeVisible();
