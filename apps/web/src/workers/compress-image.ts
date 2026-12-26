@@ -157,6 +157,6 @@ serveTasks<{
       files[unique] = new Uint8Array(await blob.arrayBuffer());
     }
     const bytes = zipSync(files, { level: 0 });
-    return new Blob([Uint8Array.from(bytes)], { type: "application/zip" });
+    return new Blob([bytes], { type: "application/zip" });
   },
 });
