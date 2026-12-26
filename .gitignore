@@ -7,3 +7,6 @@ build/
 test-results/
 playwright-report/
 *.log
+.pnpm-store/
+node-compile-cache/
+benchmarks/results/*.tmp
