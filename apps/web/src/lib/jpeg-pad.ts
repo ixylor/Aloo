@@ -1,4 +1,6 @@
-export function padJpegToMinBytes(jpeg: Uint8Array, minBytes: number): Uint8Array {
+export function padJpegToMinBytes<BufferType extends ArrayBufferLike>(
+  jpeg: Uint8Array<BufferType>, minBytes: number,
+): Uint8Array<BufferType | ArrayBuffer> {
   if (jpeg[0] !== 0xff || jpeg[1] !== 0xd8) throw new Error("Choose a JPG image.");
   if (!Number.isSafeInteger(minBytes) || minBytes < 0) throw new RangeError("Choose a valid minimum file size.");
   if (jpeg.length >= minBytes) return jpeg;

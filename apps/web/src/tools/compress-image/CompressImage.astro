@@ -1,7 +1,7 @@
-<label class="drop" id="drop-image">
-  <input type="file" id="images" class="sr-only" multiple accept="image/*" aria-label="Choose images" />
-  <span><strong>Choose images</strong><small>Or drop or paste them here</small></span>
-</label>
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop multiple />
 <fieldset>
   <legend>Compression settings</legend>
   <div class="options">

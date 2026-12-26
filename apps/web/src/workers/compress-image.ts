@@ -4,22 +4,14 @@ import { serveTasks } from "../../../../packages/worker-runtime/src/index";
 import { createEngineLoader } from "../../../../packages/engine-loader/src/index";
 import manifest from "../generated/wasm-manifest.json";
 import { compressToTarget } from "../lib/target-size";
-import { readImageSize } from "../lib/image-header";
+import { encodeCanvas, openImage } from "./image";
+import { openPhoto, preparePhoto } from "./photo-for-forms";
+import type { PhotoRequest } from "../tools/photo-for-forms/settings";
 import { chooseJpegEncoder } from "../lib/jpeg-encoder";
-import { imageFormats, maxBytes, type CompressRequest, type ImageFormat, type ZipEntry } from "../tools/compress-image/types";
+import { imageFormats, type CompressRequest, type ImageFormat, type ZipEntry } from "../tools/compress-image/types";
 
 const worker = self as unknown as DedicatedWorkerGlobalScope;
 const engines = createEngineLoader();
-const maxPixels = 32_000_000;
-
-function checkPixelCount(width: number, height: number) {
-  const pixels = width * height;
-  if (pixels > maxPixels) {
-    const megapixels = Math.ceil(pixels / 1_000_000);
-    throw new Error(`This photo is too large (${megapixels} megapixels). The limit is 32 megapixels.`);
-  }
-}
-
 function loadJpeg(signal: AbortSignal) {
   return engines.load("image", async ({ signal }) => {
     const { createJpegEngine } = await import("../../../../engines/image/js/jpeg");
@@ -29,27 +21,19 @@ function loadJpeg(signal: AbortSignal) {
   }, { signal });
 }
 
-serveTasks<{ compress: CompressRequest; zip: ZipEntry[] }>(worker, {
+serveTasks<{ compress: CompressRequest; zip: ZipEntry[]; openPhoto: File; preparePhoto: PhotoRequest }>(worker, {
+  openPhoto,
+  preparePhoto,
+
   async compress({ file, format, targetBytes }, { signal, progress }) {
-    if (file.size > maxBytes) throw new Error("Choose an image of 25 MB or less.");
     const start = performance.now();
-    const header = readImageSize(new Uint8Array(await file.slice(0, 64 * 1024).arrayBuffer()));
-    signal.throwIfAborted();
-    if (!header) throw new Error("This image could not be opened. Try a JPG, PNG, WebP, GIF, or BMP image.");
-    checkPixelCount(header.width, header.height);
     const type = format === "same" ? (file.type as ImageFormat) : format;
     if (!imageFormats.includes(type)) {
       throw new Error("Choose JPG, WebP, or PNG to save this image.");
     }
 
-    let bitmap: ImageBitmap;
+    const bitmap = await openImage(file, signal);
     try {
-      bitmap = await createImageBitmap(file);
-    } catch {
-      throw new Error("This image could not be opened. Try another image.");
-    }
-    try {
-      checkPixelCount(bitmap.width, bitmap.height);
       const canvas = new OffscreenCanvas(1, 1);
       const context = canvas.getContext("2d", { alpha: type !== "image/jpeg" });
       if (!context) throw new Error("This browser cannot prepare the image. Try another browser.");
@@ -95,8 +79,7 @@ serveTasks<{ compress: CompressRequest; zip: ZipEntry[] }>(worker, {
             pixels = undefined;
           }
         }
-        blob ??= await canvas.convertToBlob({ type, quality });
-        if (blob.type !== type) throw new Error("This browser cannot save that file type. Choose another format.");
+        blob ??= await encodeCanvas(canvas, type, quality);
         progress(Math.min(95, ++attempts * 5));
         return blob;
       }
