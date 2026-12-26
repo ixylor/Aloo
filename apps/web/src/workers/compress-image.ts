@@ -7,6 +7,8 @@ import { compressToTarget } from "../lib/target-size";
 import { encodeCanvas, openImage } from "./image";
 import { openPhoto, preparePhoto } from "./photo-for-forms";
 import { inspectResize, resize } from "./resize-image";
+import { openCrop, saveCrop } from "./crop-image";
+import type { CropRect } from "../tools/shared/crop-frame";
 import type { ResizeRequest } from "../tools/resize-image/settings";
 import type { PhotoRequest } from "../tools/photo-for-forms/settings";
 import { chooseJpegEncoder } from "../lib/jpeg-encoder";
@@ -26,11 +28,14 @@ function loadJpeg(signal: AbortSignal) {
 serveTasks<{
   compress: CompressRequest; zip: ZipEntry[]; openPhoto: File; preparePhoto: PhotoRequest;
   inspectResize: File; resize: ResizeRequest;
+  openCrop: File; saveCrop: CropRect;
 }>(worker, {
   openPhoto,
   preparePhoto,
   inspectResize,
   resize,
+  openCrop,
+  saveCrop,
 
   async compress({ file, format, targetBytes }, { signal, progress }) {
     const start = performance.now();

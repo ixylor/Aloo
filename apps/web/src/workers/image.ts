@@ -1,4 +1,6 @@
 import { readImageSize } from "../lib/image-header";
+import { fitDimensions } from "../lib/target-size";
+import type { CropRect } from "../tools/shared/crop-frame";
 import { maxBytes, type ImageFormat } from "../tools/compress-image/types";
 
 async function imageHeader(file: File, signal: AbortSignal) {
@@ -35,6 +37,42 @@ export async function decodeImage(file: File, signal: AbortSignal) {
   } catch (error) {
     bitmap.close();
     throw error;
+  }
+}
+
+export async function openEditableImage(file: File, signal: AbortSignal) {
+  const { bitmap, type } = await decodeImage(file, signal);
+  if (type === "bmp" || type === "gif") {
+    bitmap.close();
+    throw new Error("Choose a JPG, PNG, or WebP image.");
+  }
+  return { bitmap, type };
+}
+
+export async function imagePreview(bitmap: ImageBitmap, type: ImageFormat) {
+  const { width, height } = bitmap;
+  const size = fitDimensions(width, height, { maxWidth: 480, maxHeight: 360 });
+  const canvas = new OffscreenCanvas(size.width, size.height);
+  const context = canvas.getContext("2d", { alpha: type !== "image/jpeg" });
+  if (!context) throw new Error("This browser cannot prepare the preview.");
+  context.imageSmoothingQuality = "high";
+  if (type === "image/jpeg") {
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, size.width, size.height);
+  }
+  context.drawImage(bitmap, 0, 0, size.width, size.height);
+  return { width, height, blob: await encodeCanvas(canvas, type, 0.86) };
+}
+
+export async function saveEditedImage(
+  bitmap: ImageBitmap, type: "jpeg" | "png" | "webp", width: number, height: number, crop?: CropRect,
+) {
+  const canvas = resizeCanvas(bitmap, width, height, type !== "jpeg", crop).canvas as OffscreenCanvas;
+  try {
+    return await encodeCanvas(canvas, `image/${type}`, 0.92,
+      "This browser cannot save the original file type. Try another browser.");
+  } finally {
+    canvas.width = canvas.height = 1;
   }
 }
 

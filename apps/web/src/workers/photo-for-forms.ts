@@ -1,22 +1,12 @@
 import type { TaskContext } from "../../../../packages/worker-runtime/src/index";
 import { padJpegToMinBytes, setJpegDpi } from "../lib/jpeg-pad";
-import { compressToTarget, fitDimensions } from "../lib/target-size";
+import { compressToTarget } from "../lib/target-size";
 import { cropRect, photoLimits, type PhotoPreview, type PhotoRequest, type PhotoResult } from "../tools/photo-for-forms/settings";
-import { encodeCanvas, openImage, resizeCanvas } from "./image";
+import { encodeCanvas, imagePreview, openImage, resizeCanvas } from "./image";
 import { whitenBackground } from "./photo-background";
 
 let photo: ImageBitmap | undefined;
 let opening = 0;
-
-function canvasContext(width: number, height: number) {
-  const canvas = new OffscreenCanvas(width, height);
-  const context = canvas.getContext("2d", { alpha: false });
-  if (!context) throw new Error("This browser cannot prepare the image. Try another browser.");
-  context.imageSmoothingQuality = "high";
-  context.fillStyle = "#fff";
-  context.fillRect(0, 0, width, height);
-  return context;
-}
 
 export async function openPhoto(file: File, { signal }: TaskContext): Promise<PhotoPreview> {
   const request = ++opening;
@@ -24,15 +14,11 @@ export async function openPhoto(file: File, { signal }: TaskContext): Promise<Ph
   photo = undefined;
   const bitmap = await openImage(file, signal);
   try {
-    const { width, height } = bitmap;
-    const preview = fitDimensions(width, height, { maxWidth: 480, maxHeight: 360 });
-    const context = canvasContext(preview.width, preview.height);
-    context.drawImage(bitmap, 0, 0, preview.width, preview.height);
-    const blob = await encodeCanvas(context.canvas as OffscreenCanvas, "image/jpeg", 0.86);
+    const preview = await imagePreview(bitmap, "image/jpeg");
     signal.throwIfAborted();
     if (request !== opening) throw new Error("Choose the photo again.");
     photo = bitmap;
-    return { blob, width, height };
+    return preview;
   } finally {
     if (photo !== bitmap) bitmap.close();
   }

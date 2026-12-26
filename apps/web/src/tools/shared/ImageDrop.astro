@@ -1,6 +1,5 @@
 ---
-const { multiple = false, accept = "image/*" } = Astro.props;
-const action = multiple ? "Choose images" : "Choose a photo or signature";
+const { multiple = false, accept = "image/*", action = multiple ? "Choose images" : "Choose a photo or signature" } = Astro.props;
 ---
 <label class="drop" id="drop-image">
   <input type="file" id="images" class="sr-only" {multiple} {accept} aria-label={action} />

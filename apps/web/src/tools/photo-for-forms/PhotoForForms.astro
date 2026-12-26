@@ -1,5 +1,6 @@
 ---
 import ImageDrop from "../shared/ImageDrop.astro";
+import CropPreview from "../shared/CropPreview.astro";
 import { formPresets } from "../../lib/form-presets";
 import { maxKB, maxSide } from "./settings";
 ---
@@ -28,10 +29,7 @@ import { maxKB, maxSide } from "./settings";
 <section id="photo-crop" aria-label="Crop" hidden>
   <h2>Adjust crop</h2>
   <p id="crop-help">Drag the frame or use the arrow keys to move it.</p>
-  <div id="crop-preview">
-    <img alt="Original photo or signature" />
-    <button id="crop-frame" type="button" aria-label="Move crop frame" aria-describedby="crop-help"></button>
-  </div>
+  <CropPreview alt="Original photo or signature" label="Move crop frame" help="crop-help" />
 </section>
 <p id="photo-status" role="status"></p>
 <p id="photo-warning" hidden>Making a photo bigger can look blurry</p>
@@ -48,17 +46,9 @@ import { maxKB, maxSide } from "./settings";
   #photo-settings .options > label:has(select) { min-inline-size: 0 }
   .white { display: inline-flex; align-items: center; gap: .45rem; min-block-size: 44px }
   #photo-white { min-block-size: auto }
-  #crop-preview { position: relative; inline-size: fit-content; max-inline-size: 100% }
-  #crop-preview img, #photo-result img {
+  #photo-result img {
     display: block; max-inline-size: 100%; max-block-size: 360px; object-fit: contain;
   }
-  #crop-preview img { width: auto; height: auto }
-  #crop-frame {
-    position: absolute; min-block-size: 0; padding: 0; touch-action: none; cursor: grab;
-    border: 2px solid #fff; border-radius: 0; background: transparent;
-    box-shadow: 0 0 0 1px #1a1b4b, inset 0 0 0 1px #1a1b4b;
-  }
-  #crop-frame:active { cursor: grabbing }
 </style>
 <script>
   import "./client";

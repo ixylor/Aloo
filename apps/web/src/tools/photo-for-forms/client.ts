@@ -1,6 +1,7 @@
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { formPresets } from "../../lib/form-presets";
 import { takeFile } from "../../lib/saved-data";
+import { drawCropFrame, listenForCropFrame } from "../shared/crop-frame";
 import { imageWorker, listenForImages } from "../shared/image-client";
 import { cropRect, photoLimits, type PhotoPreview, type PhotoResult, type PhotoSettings, type Position } from "./settings";
 
@@ -33,7 +34,7 @@ let timer: ReturnType<typeof setTimeout>;
 let previewUrl: string | undefined;
 let outputUrl: string | undefined;
 let position: Position = { x: 0.5, y: 1 / 3 };
-let drag: { id: number; x: number; y: number; start: Position } | undefined;
+let dragged = false;
 
 function settings(): PhotoSettings {
   const selected = formPresets.find(({ id }) => id === preset.value);
@@ -65,10 +66,7 @@ function updateFrame(options: PhotoSettings) {
   if (!photo) return;
   const box = cropRect(photo.width, photo.height, options, position);
   warning.hidden = Math.round(box.width) >= options.width && Math.round(box.height) >= options.height;
-  frame.style.left = `${box.x / photo.width * 100}%`;
-  frame.style.top = `${box.y / photo.height * 100}%`;
-  frame.style.width = `${box.width / photo.width * 100}%`;
-  frame.style.height = `${box.height / photo.height * 100}%`;
+  drawCropFrame(frame, box, photo);
   crop.hidden = false;
 }
 
@@ -133,7 +131,7 @@ async function add(selection: FileList | File[]) {
   if (!source) return;
   file = source;
   photo = undefined;
-  drag = undefined;
+  dragged = false;
   crop.hidden = true;
   warning.hidden = true;
   opening?.abort();
@@ -178,36 +176,28 @@ function move(x: number, y: number) {
   return true;
 }
 
-frame.addEventListener("pointerdown", (event) => {
-  if (event.button !== 0 || drag) return;
-  frame.setPointerCapture(event.pointerId);
-  drag = { id: event.pointerId, x: event.clientX, y: event.clientY, start: position };
-});
-frame.addEventListener("pointermove", (event) => {
-  if (!drag || drag.id !== event.pointerId || !photo) return;
+listenForCropFrame(frame, () => {
+  if (!photo) return;
+  const image = photo;
   const box = cropRect(photo.width, photo.height, settings(), position);
   const travelX = preview.clientWidth * (1 - box.width / photo.width);
   const travelY = preview.clientHeight * (1 - box.height / photo.height);
-  const x = drag.start.x + (travelX > 0.01 ? (event.clientX - drag.x) / travelX : 0);
-  const y = drag.start.y + (travelY > 0.01 ? (event.clientY - drag.y) / travelY : 0);
-  if (move(x, y)) clearResult();
-});
-frame.addEventListener("lostpointercapture", (event) => {
-  if (drag?.id !== event.pointerId) return;
-  const moved = position !== drag.start;
-  drag = undefined;
-  if (moved) refresh();
-});
-frame.addEventListener("keydown", (event) => {
-  if (!photo || drag) return;
-  const directions: Record<string, [number, number]> = {
-    ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
+  const start = position;
+  dragged = false;
+  return (dx, dy) => {
+    if (photo !== image) return;
+    if (move(start.x + (travelX > 0.01 ? dx / travelX : 0),
+      start.y + (travelY > 0.01 ? dy / travelY : 0))) {
+      dragged = true;
+      clearResult();
+    }
   };
-  if (!Object.hasOwn(directions, event.key)) return;
-  event.preventDefault();
-  const [dx, dy] = directions[event.key];
+}, () => {
+  if (dragged) refresh();
+}, (dx, dy, shift) => {
+  if (!photo) return;
   const box = cropRect(photo.width, photo.height, settings(), position);
-  const step = event.shiftKey ? 0.1 : 0.02;
+  const step = shift ? 0.1 : 0.02;
   if (move(position.x + (box.width < photo.width ? dx * step : 0),
     position.y + (box.height < photo.height ? dy * step : 0))) refresh(150);
 });

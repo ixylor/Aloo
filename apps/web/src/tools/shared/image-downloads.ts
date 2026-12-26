@@ -2,19 +2,43 @@ import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import type { ZipEntry } from "../compress-image/types";
 import type { imageWorker } from "./image-client";
 
+export function editedImageName(file: File, suffix: string, extension: string) {
+  const stem = file.name.replace(/\.[^.]+$/, "") || "image";
+  const ext = extension === "jpg" && /\.jpeg$/i.test(file.name) ? "jpeg" : extension;
+  return `${stem}-${suffix}.${ext}`;
+}
+
+export function imageDownloadLinks() {
+  const urls = new Set<string>();
+  return {
+    add(blob: Blob, name: string) {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      urls.add(link.href);
+      link.download = name;
+      link.textContent = "Download";
+      link.className = "download";
+      return link;
+    },
+    reset() {
+      for (const url of urls) URL.revokeObjectURL(url);
+      urls.clear();
+    },
+  };
+}
+
 export function imageDownloads(worker: ReturnType<typeof imageWorker>, status: HTMLElement,
   currentSignal: () => AbortSignal | undefined) {
   const zip = document.querySelector<HTMLElement>("#image-zip")!;
   const zipButton = zip.querySelector("button")!;
-  const urls = new Set<string>();
+  const links = imageDownloadLinks();
   let outputs: ZipEntry[] = [];
   let zipBlob: Blob | undefined;
   let zipUrl: string | undefined;
   let zipExpiry: ReturnType<typeof setTimeout> | undefined;
 
   function releaseDownloads() {
-    for (const url of urls) URL.revokeObjectURL(url);
-    urls.clear();
+    links.reset();
     releaseZipUrl();
     zipBlob = undefined;
     zipButton.disabled = false;
@@ -24,16 +48,6 @@ export function imageDownloads(worker: ReturnType<typeof imageWorker>, status: H
     clearTimeout(zipExpiry);
     if (zipUrl) URL.revokeObjectURL(zipUrl);
     zipUrl = undefined;
-  }
-
-  function download(blob: Blob, name: string, label: string) {
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    urls.add(link.href);
-    link.download = name;
-    link.textContent = label;
-    link.className = "download";
-    return link;
   }
 
   zipButton.addEventListener("click", async () => {
@@ -66,7 +80,7 @@ export function imageDownloads(worker: ReturnType<typeof imageWorker>, status: H
     },
     add(blob: Blob, name: string) {
       outputs.push({ name, blob });
-      return download(blob, name, "Download");
+      return links.add(blob, name);
     },
     finish() { zip.hidden = outputs.length < 2; },
   };
