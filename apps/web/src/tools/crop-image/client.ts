@@ -97,6 +97,8 @@ function update(next: CropRect, renderDownload = true) {
   box = next;
   drawCropFrame(frame, box, source);
   for (const field of fields) {
+    // Never rewrite the box the person is typing in; it is corrected when they leave it.
+    if (field === document.activeElement) continue;
     const value = box[field.name as keyof CropRect];
     if (field.valueAsNumber !== value) field.value = String(value);
   }
@@ -109,6 +111,11 @@ for (const preset of presets) {
     if (!source) return;
     const value = preset.dataset.ratio!;
     ratio = value ? value.split(":").map(Number) : [];
+    for (const field of fields) {
+      // Steps count from min, so min = step keeps every value on the ratio grid.
+      if (field.name === "width") field.step = field.min = String(ratio[0] ?? 1);
+      if (field.name === "height") field.step = field.min = String(ratio[1] ?? 1);
+    }
     for (const button of presets) button.setAttribute("aria-pressed", String(button === preset));
     update(ratio.length ? centered(source) : box);
   });
@@ -144,7 +151,9 @@ for (const field of fields) {
     }
   });
   field.addEventListener("blur", () => {
-    if (source && !Number.isFinite(field.valueAsNumber)) update(box);
+    if (!source) return;
+    const value = box[field.name as keyof CropRect];
+    if (field.valueAsNumber !== value) field.value = String(value);
   });
 }
 

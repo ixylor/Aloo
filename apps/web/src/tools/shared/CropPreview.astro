@@ -11,7 +11,7 @@ const { alt, label, help, resizable = false } = Astro.props;
   .crop-preview { position: relative; inline-size: fit-content; max-inline-size: 100% }
   img { display: block; max-inline-size: 100%; max-block-size: 360px; width: auto; height: auto }
   .crop-frame {
-    position: absolute; min-block-size: 0; padding: 0; touch-action: none; cursor: grab;
+    position: absolute; min-block-size: 0; padding: 0; touch-action: none; cursor: grab; container-type: size;
     border: 2px solid #fff; border-radius: 0; background: transparent;
     box-shadow: 0 0 0 1px #1a1b4b, inset 0 0 0 1px #1a1b4b;
   }
@@ -20,6 +20,8 @@ const { alt, label, help, resizable = false } = Astro.props;
     position: absolute; inset: auto -16px -16px auto; width: 28px; height: 28px;
     cursor: nwse-resize; display: grid; place-items: center;
   }
+  /* A small box on screen: move the handle outside so the box itself can still be dragged. */
+  @container (max-width: 64px) or (max-height: 64px) { .crop-handle { inset: auto -30px -30px auto } }
   .crop-handle::after {
     content: ""; width: 10px; height: 10px; background: #fff; box-shadow: 0 0 0 1px #1a1b4b;
   }
