@@ -1,0 +1,35 @@
+<div class="slots">
+  {["first", "second"].map((slot) => (
+    <label class="drop" data-slot={slot}>
+      <input type="file" class="sr-only" aria-label={`Choose the ${slot} file`} />
+      <span><strong>{slot === "first" ? "First file" : "Second file"}</strong><small>Choose, drop or paste a file</small></span>
+    </label>
+  ))}
+</div>
+<fieldset id="compare-options">
+  <legend>Options</legend>
+  <label><input type="checkbox" name="stop" checked /> Stop at first difference (faster)</label>
+  <label><input type="checkbox" name="checksums" /> Also show checksums (SHA-256, reads both files to the end)</label>
+</fieldset>
+<p id="compare-status" role="status"></p>
+<section aria-label="Results" id="compare-results" hidden></section>
+<p class="quiet">Alloo reads both files byte by byte, a few megabytes at a time, so files of any size can be compared. Nothing is uploaded.</p>
+<style>
+  .slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0 1rem }
+  .slots small { overflow-wrap: anywhere }
+  .slots [data-chosen] { border-style: solid }
+  #compare-options { display: grid; gap: .25rem }
+  #compare-results :global(.result[data-state=warn]) { background: light-dark(#fff3d6, #3b2f12); color: light-dark(#5c3d00, #ffe2a8) }
+  #compare-results :global(p) { margin: .35rem 0 }
+  #compare-results :global(dl) { display: grid; grid-template-columns: auto 1fr; gap: .2rem .75rem; margin: .5rem 0 0 }
+  #compare-results :global(dt) { font-weight: 650 }
+  #compare-results :global(dd) { margin: 0; min-inline-size: 0; overflow-wrap: anywhere }
+  #compare-results :global(code) { font-family: ui-monospace, monospace }
+  #compare-results :global(mark) { background: #ffb020; color: #1a1b4b; border-radius: 3px }
+  @media (max-width: 30rem) {
+    #compare-results :global(dl) { grid-template-columns: 1fr }
+  }
+</style>
+<script>
+  import "./client";
+</script>
