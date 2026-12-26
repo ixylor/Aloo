@@ -1,0 +1,20 @@
+---
+import TextTool from "../shared/TextTool.astro";
+---
+<TextTool mono placeholder="Type or paste text or a link here">
+  <Fragment slot="options">
+    <div class="choices" id="url-direction">
+      <button type="button" data-decode="false" aria-pressed="true">Encode</button>
+      <button type="button" data-decode="true" aria-pressed="false">Decode</button>
+    </div>
+    <fieldset id="url-scope">
+      <legend>What is it?</legend>
+      <label><input type="radio" name="scope" value="value" checked /> A value, like a search word or a name (encodes every sign)</label>
+      <label><input type="radio" name="scope" value="whole" /> A whole link (keeps signs like : / ? &amp; = as they are)</label>
+    </fieldset>
+  </Fragment>
+  <p class="quiet">Encoding turns spaces and signs into codes like %20 so the text can be part of a link. Decoding turns the codes back into readable text.</p>
+</TextTool>
+<script>
+  import "./client";
+</script>
