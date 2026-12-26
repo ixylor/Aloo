@@ -1,55 +1,27 @@
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { formatBytes, parseSize } from "../../lib/format";
 import { takeFile } from "../../lib/saved-data";
-import { maxFiles, type FormatChoice, type CompressedImage, type ZipEntry } from "./types";
+import { maxFiles, type FormatChoice, type CompressedImage } from "./types";
 
 import { imageWorker, listenForImages } from "../shared/image-client";
+import { imageDownloads } from "../shared/image-downloads";
+
 const target = document.querySelector<HTMLInputElement>("#target")!;
 const format = document.querySelector<HTMLSelectElement>("#image-format")!;
 const sizes = document.querySelectorAll<HTMLButtonElement>("[data-size]");
 const results = document.querySelector<HTMLElement>("#image-results")!;
 const status = document.querySelector<HTMLElement>("#image-status")!;
-const zip = document.querySelector<HTMLElement>("#image-zip")!;
-const zipButton = zip.querySelector("button")!;
-const urls = new Set<string>();
 const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/webp": "webp", "image/png": "png" };
 let files: File[] = [];
-let outputs: ZipEntry[] = [];
-let zipBlob: Blob | undefined;
-let zipUrl: string | undefined;
-let zipExpiry: ReturnType<typeof setTimeout> | undefined;
 const worker = imageWorker();
 let active: AbortController | undefined;
+const downloads = imageDownloads(worker, status, () => active?.signal);
 let debounce: ReturnType<typeof setTimeout>;
 
 function selectQuickSize(bytes = parseSize(target.value)) {
   for (const button of sizes) {
     button.setAttribute("aria-pressed", String(bytes === parseSize(button.dataset.size!)));
   }
-}
-
-function releaseDownloads() {
-  for (const url of urls) URL.revokeObjectURL(url);
-  urls.clear();
-  releaseZipUrl();
-  zipBlob = undefined;
-  zipButton.disabled = false;
-}
-
-function releaseZipUrl() {
-  clearTimeout(zipExpiry);
-  if (zipUrl) URL.revokeObjectURL(zipUrl);
-  zipUrl = undefined;
-}
-
-function download(blob: Blob, name: string, label: string) {
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  urls.add(link.href);
-  link.download = name;
-  link.textContent = label;
-  link.className = "download";
-  return link;
 }
 
 function line(text: string) {
@@ -75,18 +47,15 @@ function showResult(row: HTMLElement, file: File, result: CompressedImage, bytes
       : "Kept the original image because saving it again would make the file larger."));
   }
   if (!hitTarget) row.append(line(`Could not get under ${formatBytes(bytes)} at a readable quality. The closest is ${formatBytes(blob.size)}.`));
-  outputs.push({ name, blob });
-  row.append(download(blob, name, "Download"));
+  row.append(downloads.add(blob, name));
 }
 
 async function compress() {
   clearTimeout(debounce);
   active?.abort();
-  releaseDownloads();
-  outputs = [];
+  downloads.reset();
   results.replaceChildren();
   results.hidden = true;
-  zip.hidden = true;
   const selected = format.value as FormatChoice;
   const bytes = parseSize(target.value) ?? 0;
   selectQuickSize(bytes);
@@ -140,7 +109,7 @@ async function compress() {
       row.replaceChildren(line(`${file.name}: ${error instanceof Error ? error.message : "Could not prepare this image."}`));
     }
   }
-  zip.hidden = outputs.length < 2;
+  downloads.finish();
 }
 
 function add(selection: FileList | File[]) {
@@ -154,37 +123,14 @@ target.addEventListener("input", () => {
   selectQuickSize();
   active?.abort();
   clearTimeout(debounce);
-  releaseDownloads();
+  downloads.reset();
   results.hidden = true;
-  zip.hidden = true;
   debounce = setTimeout(compress, 250);
 });
 format.addEventListener("change", compress);
 for (const button of sizes) button.addEventListener("click", () => {
   target.value = button.dataset.size!;
   void compress();
-});
-
-zipButton.addEventListener("click", async () => {
-  const signal = active?.signal;
-  if (!signal || signal.aborted || zipButton.disabled) return;
-  zipButton.disabled = true;
-  try {
-    const blob = zipBlob ?? await runTask<Blob>(worker.start(), "zip", outputs, { signal });
-    if (signal.aborted) return;
-    zipBlob = blob;
-    zipUrl ??= URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = zipUrl;
-    link.download = "alloo-images.zip";
-    link.click();
-    clearTimeout(zipExpiry);
-    zipExpiry = setTimeout(releaseZipUrl, 60_000);
-  } catch {
-    if (!signal.aborted) status.textContent = "Could not make the ZIP. You can still download each image.";
-  } finally {
-    if (!signal.aborted) zipButton.disabled = false;
-  }
 });
 
 takeFile("/compress-image").then((file) => {
@@ -197,5 +143,5 @@ window.addEventListener("pagehide", (event) => {
   if (event.persisted) return;
   active?.abort();
   worker.stop();
-  releaseDownloads();
+  downloads.reset();
 });

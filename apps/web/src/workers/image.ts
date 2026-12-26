@@ -1,7 +1,7 @@
 import { readImageSize } from "../lib/image-header";
 import { maxBytes, type ImageFormat } from "../tools/compress-image/types";
 
-export async function openImage(file: File, signal: AbortSignal) {
+async function imageHeader(file: File, signal: AbortSignal) {
   if (file.size > maxBytes) throw new Error("Choose an image of 25 MB or less.");
   const bytes = new Uint8Array(await file.slice(0, 64 * 1024).arrayBuffer());
   signal.throwIfAborted();
@@ -13,6 +13,15 @@ export async function openImage(file: File, signal: AbortSignal) {
   }
   if (!header) throw new Error("This image could not be opened. Try a JPG, PNG, WebP, GIF, or BMP image.");
   checkPixelCount(header.width, header.height);
+  return header;
+}
+
+export async function openImage(file: File, signal: AbortSignal) {
+  return (await decodeImage(file, signal)).bitmap;
+}
+
+export async function decodeImage(file: File, signal: AbortSignal) {
+  const { type } = await imageHeader(file, signal);
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
@@ -22,11 +31,42 @@ export async function openImage(file: File, signal: AbortSignal) {
   try {
     signal.throwIfAborted();
     checkPixelCount(bitmap.width, bitmap.height);
-    return bitmap;
+    return { bitmap, type };
   } catch (error) {
     bitmap.close();
     throw error;
   }
+}
+
+export function resizeCanvas(
+  bitmap: ImageBitmap,
+  width: number,
+  height: number,
+  alpha: boolean,
+  crop = { x: 0, y: 0, width: bitmap.width, height: bitmap.height },
+) {
+  let source: ImageBitmap | OffscreenCanvas = bitmap;
+  function draw(w: number, h: number) {
+    const canvas = new OffscreenCanvas(w, h);
+    const context = canvas.getContext("2d", { alpha });
+    if (!context) throw new Error("This browser cannot prepare an image of this size.");
+    context.imageSmoothingQuality = "high";
+    if (!alpha) {
+      context.fillStyle = "#fff";
+      context.fillRect(0, 0, w, h);
+    }
+    context.drawImage(source, crop.x, crop.y, crop.width, crop.height, 0, 0, w, h);
+    if (source instanceof OffscreenCanvas) source.width = source.height = 1;
+    return context;
+  }
+
+  while (crop.width > width * 2 || crop.height > height * 2) {
+    const stepWidth = Math.min(crop.width, Math.max(width, Math.ceil(crop.width / 2)));
+    const stepHeight = Math.min(crop.height, Math.max(height, Math.ceil(crop.height / 2)));
+    source = draw(stepWidth, stepHeight).canvas as OffscreenCanvas;
+    crop = { x: 0, y: 0, width: stepWidth, height: stepHeight };
+  }
+  return draw(width, height);
 }
 
 function checkPixelCount(width: number, height: number) {
@@ -36,9 +76,10 @@ function checkPixelCount(width: number, height: number) {
   }
 }
 
-export async function encodeCanvas(canvas: OffscreenCanvas, type: ImageFormat, quality: number) {
+export async function encodeCanvas(canvas: OffscreenCanvas, type: ImageFormat, quality: number,
+  unsupported = "This browser cannot save that file type. Choose another format.") {
   const blob = await canvas.convertToBlob({ type, quality });
-  if (blob.type !== type) throw new Error("This browser cannot save that file type. Choose another format.");
+  if (blob.type !== type) throw new Error(unsupported);
   return blob;
 }
 

@@ -6,6 +6,8 @@ import manifest from "../generated/wasm-manifest.json";
 import { compressToTarget } from "../lib/target-size";
 import { encodeCanvas, openImage } from "./image";
 import { openPhoto, preparePhoto } from "./photo-for-forms";
+import { inspectResize, resize } from "./resize-image";
+import type { ResizeRequest } from "../tools/resize-image/settings";
 import type { PhotoRequest } from "../tools/photo-for-forms/settings";
 import { chooseJpegEncoder } from "../lib/jpeg-encoder";
 import { imageFormats, type CompressRequest, type ImageFormat, type ZipEntry } from "../tools/compress-image/types";
@@ -21,9 +23,14 @@ function loadJpeg(signal: AbortSignal) {
   }, { signal });
 }
 
-serveTasks<{ compress: CompressRequest; zip: ZipEntry[]; openPhoto: File; preparePhoto: PhotoRequest }>(worker, {
+serveTasks<{
+  compress: CompressRequest; zip: ZipEntry[]; openPhoto: File; preparePhoto: PhotoRequest;
+  inspectResize: File; resize: ResizeRequest;
+}>(worker, {
   openPhoto,
   preparePhoto,
+  inspectResize,
+  resize,
 
   async compress({ file, format, targetBytes }, { signal, progress }) {
     const start = performance.now();
