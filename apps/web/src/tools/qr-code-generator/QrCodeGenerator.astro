@@ -1,0 +1,71 @@
+---
+const modes = [["text", "Text or link"], ["wifi", "Wi-Fi"], ["phone", "Phone"], ["email", "Email"]];
+---
+<form id="qr-form" novalidate>
+  <fieldset class="modes">
+    <legend>What goes in the code</legend>
+    {modes.map(([value, label], index) => (
+      <label><input type="radio" name="qr-mode" value={value} checked={index === 0} /> {label}</label>
+    ))}
+  </fieldset>
+  <div class="panel" data-mode="text">
+    <label for="qr-text">Text or link</label>
+    <textarea id="qr-text" rows="4" spellcheck="false" autocomplete="off" placeholder="https://example.com"></textarea>
+  </div>
+  <div class="panel options" data-mode="wifi" hidden>
+    <label>Network name<input id="qr-ssid" type="text" autocomplete="off" spellcheck="false" /></label>
+    <label class="wifi-password">Wi-Fi password<input id="qr-wifi-password" type="text" autocomplete="off" spellcheck="false" /></label>
+    <label>Security<select id="qr-security">
+      <option value="WPA">WPA, WPA2 or WPA3</option>
+      <option value="WEP">WEP (old)</option>
+      <option value="nopass">None (open network)</option>
+    </select></label>
+    <label class="check"><input id="qr-hidden" type="checkbox" /> Hidden network</label>
+  </div>
+  <div class="panel options" data-mode="phone" hidden>
+    <label>Phone number<input id="qr-phone" type="tel" autocomplete="off" placeholder="+91 98765 43210" /></label>
+  </div>
+  <div class="panel options" data-mode="email" hidden>
+    <label>Email address<input id="qr-email" type="email" autocomplete="off" spellcheck="false" /></label>
+    <label>Subject<input id="qr-subject" type="text" autocomplete="off" /></label>
+    <label class="wide">Message<textarea id="qr-body" rows="3"></textarea></label>
+  </div>
+  <div class="options ecc">
+    <label>Error correction<select id="qr-ecc">
+      <option value="low">Low (smallest code)</option>
+      <option value="medium" selected>Medium</option>
+      <option value="quartile">Quartile</option>
+      <option value="high">High (still scans if a bit is covered)</option>
+    </select></label>
+  </div>
+  <p id="qr-status" role="status">Type something to make a QR code.</p>
+  <div id="qr-result" hidden>
+    <svg id="qr-svg" role="img" aria-label="QR code" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" shape-rendering="crispEdges">
+      <rect width="100%" height="100%" fill="#fff" /><path fill="#000" d="" />
+    </svg>
+    <p class="actions">
+      <button type="button" id="qr-download-svg" class="download">Download SVG</button>
+      <button type="button" id="qr-download-png" class="download">Download PNG</button>
+    </p>
+  </div>
+</form>
+<p class="quiet">The code is made on this device. Phone cameras can join a Wi-Fi network, dial a number or start an email from it. Higher error correction makes a bigger code that still scans when part of it is dirty or covered.</p>
+<style>
+  #qr-form { margin-block: 1rem; display: grid; gap: .75rem }
+  .modes { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem }
+  .panel label { font-weight: 650 }
+  #qr-text, #qr-body { display: block; inline-size: 100%; margin-block-start: .25rem; font: inherit; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--paper); resize: vertical }
+  .options input[type=text], .options input[type=tel], .options input[type=email] { inline-size: 15rem }
+  .options .check { display: flex; align-items: center; gap: .35rem; font-weight: 400 }
+  .options .wide { flex-basis: 100% }
+  .panel[data-mode=wifi]:has(#qr-security [value=nopass]:checked) .wifi-password { display: none }
+  #qr-status { margin: 0 }
+  #qr-status[data-state=error] { color: light-dark(#92211b, #ffc3be); background: light-dark(#fdecea, #442526); padding: .5rem .85rem; border-radius: .75rem }
+  #qr-svg { display: block; inline-size: min(100%, 18rem); block-size: auto; border: 1px solid var(--line); border-radius: .5rem }
+  .actions { display: flex; flex-wrap: wrap; gap: .5rem }
+  .download { background: #1a1b4b; border-color: #1a1b4b; color: #fff; border-radius: 99px }
+  .download:hover { background: #1a1b4b; text-decoration: underline }
+</style>
+<script>
+  import "./client";
+</script>
