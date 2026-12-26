@@ -1,0 +1,26 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop multiple accept="" action="Choose .alloo files" />
+<ul id="lock-files" class="quiet" hidden></ul>
+<p>
+  <label for="lock-password">Password</label>
+  <input id="lock-password" type="password" autocomplete="off" spellcheck="false" />
+</p>
+<label><input id="lock-show" type="checkbox" /> Show password</label>
+<p class="actions">
+  <button id="lock-run" class="primary" type="button">Decrypt</button>
+  <button id="lock-cancel" type="button" hidden>Cancel</button>
+</p>
+<p id="lock-status" role="status"></p>
+<section aria-label="Results" id="lock-results" hidden></section>
+<p class="quiet">Opens files locked with <a href="/encrypt-file">Lock a file</a> and gives them back their original name. Every part of the file is checked, so a changed or damaged file is never opened as if it were fine.</p>
+<style>
+  label[for=lock-password] { display: block }
+  #lock-password { inline-size: min(100%, 22rem) }
+  .actions { display: flex; gap: .5rem; margin-block-start: .75rem }
+  #lock-files { margin: 0; padding-inline-start: 1.25rem }
+</style>
+<script>
+  import "./client";
+</script>

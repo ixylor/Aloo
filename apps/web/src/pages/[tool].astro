@@ -13,11 +13,14 @@ import CompareFiles from "../tools/compare-files/CompareFiles.astro";
 import HexViewer from "../tools/hex-viewer/HexViewer.astro";
 import SplitFile from "../tools/split-file/SplitFile.astro";
 import JoinFiles from "../tools/join-files/JoinFiles.astro";
+import EncryptFile from "../tools/encrypt-file/EncryptFile.astro";
+import DecryptFile from "../tools/decrypt-file/DecryptFile.astro";
 
 const views = {
   "compress-image": CompressImage, "photo-for-forms": PhotoForForms, "resize-image": ResizeImage, "crop-image": CropImage,
   "convert-image": ConvertImage, "remove-exif": RemoveExif, checksum: Checksum, "file-type-detector": FileTypeDetector,
   "compare-files": CompareFiles, "hex-viewer": HexViewer, "split-file": SplitFile, "join-files": JoinFiles,
+  "encrypt-file": EncryptFile, "decrypt-file": DecryptFile,
 };
 // The limits line under a tool; image tools use the default.
 const limits: Record<string, string> = {
@@ -27,6 +30,8 @@ const limits: Record<string, string> = {
   "hex-viewer": "One file of any size. Only the part on screen is read, 64 KB at a time.",
   "split-file": "One file of any size, into up to 999 parts.",
   "join-files": "Up to 999 parts of any size.",
+  "encrypt-file": "Files of any size, as many as you like. Each file is read 1 MB at a time.",
+  "decrypt-file": "Files of any size, as many as you like. Files in Alloo's first locked format open up to 256 MB.",
 };
 export function getStaticPaths() {
   return availableTools().map((tool) => ({ params: { tool: tool.id }, props: { tool } }));

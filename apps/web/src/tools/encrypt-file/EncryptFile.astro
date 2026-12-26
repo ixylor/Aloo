@@ -1,0 +1,40 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop multiple accept="" action="Choose files" />
+<ul id="lock-files" class="quiet" hidden></ul>
+<fieldset id="lock-options">
+  <legend>Choose a password</legend>
+  <p>
+    <label for="lock-password">Password</label>
+    <input id="lock-password" type="password" autocomplete="new-password" spellcheck="false" aria-describedby="lock-strength" />
+  </p>
+  <p>
+    <label for="lock-confirm">Confirm password</label>
+    <input id="lock-confirm" type="password" autocomplete="new-password" spellcheck="false" aria-describedby="lock-match" />
+  </p>
+  <label class="show"><input id="lock-show" type="checkbox" /> Show password</label>
+  <p id="lock-strength" class="hint" aria-live="polite"></p>
+  <p id="lock-match" class="hint" aria-live="polite"></p>
+</fieldset>
+<p class="warning"><strong>If you forget this password, nobody can open the file — not even Alloo.</strong></p>
+<p class="actions">
+  <button id="lock-run" class="primary" type="button">Encrypt</button>
+  <button id="lock-cancel" type="button" hidden>Cancel</button>
+</p>
+<p id="lock-status" role="status"></p>
+<section aria-label="Results" id="lock-results" hidden></section>
+<p class="quiet">Each file is locked with AES-256 using your password and saved with “.alloo” added to its name. Its original name is hidden inside. Open it again with <a href="/decrypt-file">Unlock a file</a>.</p>
+<style>
+  #lock-options p { margin: .25rem 0 .5rem }
+  #lock-options label:not(.show) { display: block }
+  #lock-options input:not([type=checkbox]) { inline-size: min(100%, 22rem) }
+  .hint:empty { display: none }
+  .hint[data-state=weak] { color: light-dark(#92211b, #ffc3be) }
+  .warning { padding: .6rem .85rem; border-radius: .75rem; background: var(--highlight) }
+  .actions { display: flex; gap: .5rem }
+  #lock-files { margin: 0; padding-inline-start: 1.25rem }
+</style>
+<script>
+  import "./client";
+</script>
