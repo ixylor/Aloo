@@ -86,3 +86,12 @@
 ## Convert image polish
 
 - A converted file that is larger than the original now says so in plain words, the matching format is marked "(same format, saves again)", WebP and AVIF save at their own quality, and a homepage hand-off error shows while formats are still being checked.
+
+## Remove photo details: privacy fixes
+
+- Content Credentials are removed and listed as "Content Credentials (may include location, camera and creator)": JPG APP11 blocks that start with "JP", PNG `caBX` chunks, and WebP `C2PA` chunks.
+- JPG now keeps only the APP blocks that change how the picture looks: APP0 JFIF, APP2 colour profile, and APP14 Adobe. Every other APP0 and APP2 to APP15 block (for example FPXR, Meta, Ducky, GoPro, multi-picture data, JFXX thumbnails) is removed and listed as "Other camera data".
+- "Camera settings" is only listed when the Exif block holds something besides the rotation setting, or cannot be read. Cleaning a cleaned photo again says "No hidden details found". The engine has a new `alloo_photo_report` entry point for this; `alloo_photo_details` still reports every Exif block, as before.
+- PNG and WebP photos now keep their rotation setting in a small new Exif block, like JPG. WebP keeps the VP8X Exif flag only when that block is written. A shorter 32-byte form (no next-block pointer) is used when that is all the space the removed block freed.
+- The new blocks only reuse space that has already been read, and every new path has native tests for truncated input and lying lengths. Added native, unit, and browser tests.
+- Not done: thumbnails inside a JFIF APP0 header are kept. HEIC, AVIF, and GIF files are still not supported.
