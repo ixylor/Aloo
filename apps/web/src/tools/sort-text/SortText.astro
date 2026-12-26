@@ -1,0 +1,19 @@
+---
+import TextTool from "../shared/TextTool.astro";
+
+const modes = [["az", "A → Z"], ["za", "Z → A"], ["length", "By length"], ["shuffle", "Shuffle"], ["reverse", "Reverse order"]];
+---
+<TextTool placeholder="Paste a list, one item on each line">
+  <fieldset id="sort-options" slot="options">
+    <legend>Sort</legend>
+    <div class="choices" id="sort-modes">
+      {modes.map(([mode, label], index) => <button type="button" data-mode={mode} aria-pressed={index === 0 ? "true" : "false"}>{label}</button>)}
+    </div>
+    <label><input type="checkbox" name="numeric" checked /> Numbers in number order (2 before 10)</label>
+    <label><input type="checkbox" name="ignoreCase" checked /> Ignore case</label>
+  </fieldset>
+  <p class="quiet">Letters are sorted the way your language expects. Shortest lines come first when sorting by length. Press Shuffle again for a new random order; Reverse order flips the list without sorting it.</p>
+</TextTool>
+<script>
+  import "./client";
+</script>
