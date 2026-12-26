@@ -68,3 +68,38 @@ test("rejects silly sizes with a plain message", async ({ page }) => {
   await page.getByLabel(/width/i).first().fill("0");
   await expect(page.getByText(/between 1 and|at least 1/i).first()).toBeVisible();
 });
+
+/** Holds the image worker back for a moment, so typing surely happens while photos open. */
+async function slowWorker(page: Page) {
+  await page.route(/compress-image[^/]*\.js$/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+}
+
+test("a size typed while the photos are still opening is kept and checked", async ({ page }) => {
+  await slowWorker(page);
+  await page.goto("/resize-image");
+  const photos = [];
+  for (let i = 0; i < 2; i++) photos.push({ name: `p${i}.jpg`, mimeType: "image/jpeg", buffer: await jpeg(page, 1200, 800) });
+  await page.locator("input[type=file]").first().setInputFiles(photos);
+  await expect(page.getByText(/opening images/i)).toBeVisible();
+  await page.getByLabel(/width/i).first().fill("0");
+  await expect(page.getByText(/between 1 and|at least 1/i).first()).toBeVisible();
+  await expect(page.getByLabel(/width/i).first()).toHaveValue("0");
+  await page.getByLabel(/width/i).first().fill("600");
+  await expect(page.getByLabel(/height/i).first()).toHaveValue("400");
+  expect((await downloadDims(page)).dims).toEqual([600, 400]);
+});
+
+test("a width typed while a photo is opening is used for it", async ({ page }) => {
+  await slowWorker(page);
+  await page.goto("/resize-image");
+  await page.locator("input[type=file]").first().setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: await jpeg(page, 1200, 800) });
+  await expect(page.getByText(/opening images/i)).toBeVisible();
+  await page.getByLabel(/width/i).first().fill("300");
+  await expect(page.getByText(/opening images/i)).toBeHidden();
+  await expect(page.getByLabel(/width/i).first()).toHaveValue("300");
+  await expect(page.getByLabel(/height/i).first()).toHaveValue("200");
+  expect((await downloadDims(page)).dims).toEqual([300, 200]);
+});
