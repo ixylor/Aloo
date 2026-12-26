@@ -1,0 +1,22 @@
+# Alloo's pairing server (Cloudflare Worker). Deploy steps: docs/DEPLOY.md.
+name = "alloo-signal"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+# Site addresses allowed to use this server, separated by commas. Pages on localhost
+# (any port) are always allowed, for development and tests.
+ALLOWED_ORIGINS = "https://alloo.app"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[durable_objects.bindings]]
+name = "CODES"
+class_name = "Code"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room", "Code"]
