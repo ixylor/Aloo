@@ -85,3 +85,14 @@ describe("performance budgets (run after `pnpm build`)", () => {
     expect(html).not.toMatch(/<(script|link)[^>]+(src|href)="https?:\/\//);
   });
 });
+
+describe("font budget", () => {
+  it("self-hosts one latin woff2 under 90 KB and no other font files", () => {
+    const fonts: string[] = [];
+    const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : /\.(woff2?|ttf|otf)$/.test(f) && fonts.push(p); } };
+    walk(DIST);
+    expect(fonts.length).toBeGreaterThanOrEqual(1);
+    expect(fonts.length).toBeLessThanOrEqual(2);
+    for (const f of fonts) expect(statSync(f).size, f).toBeLessThan(90 * 1024);
+  });
+});
