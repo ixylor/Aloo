@@ -14,12 +14,14 @@
     "test:budget": "vitest run tests/performance",
     "bench": "node benchmarks/run.mjs",
     "check": "pnpm build:wasm && pnpm typecheck && pnpm build && pnpm test && pnpm test:native && pnpm test:e2e",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "signal:dev": "wrangler dev --config services/signaling/wrangler.toml --port 8789 --ip 127.0.0.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "typescript": "^7.1.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "4.172.1"
   }
 }

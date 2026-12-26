@@ -14,3 +14,5 @@ playwright-report/
 node-compile-cache/
 benchmarks/results/*.tmp
 apps/web/src/generated/
+.wrangler/
+.dev.vars

@@ -39,3 +39,44 @@ defaults for every page. The Content-Security-Policy is set per page in a `<meta
 `.github/workflows/deploy.yml` deploys `main` to Cloudflare Pages when the repository variable
 `DEPLOY_ENABLED` is `true` and the secrets `CLOUDFLARE_API_TOKEN` (permission: Cloudflare Pages –
 Edit) and `CLOUDFLARE_ACCOUNT_ID` are set (Settings → Secrets and variables → Actions).
+
+## Pairing server for Send files (Cloudflare Worker)
+
+Send files needs one small server to introduce two devices. It passes a few short connection
+messages (at most 16 KB each) between them and never receives file data: files go directly from
+one device to the other. There is no relay (TURN) server, so when two networks don't allow a direct
+connection the page says so instead of sending files through a server. The code is in
+`services/signaling`; it runs on the Workers free plan (Durable Objects with SQLite storage).
+
+Deploy it once, and again after changing `services/signaling`:
+
+```sh
+pnpm install
+npx wrangler login                                        # once, opens the browser
+npx wrangler deploy --config services/signaling/wrangler.toml
+```
+
+Then:
+
+1. **Allowed sites.** `ALLOWED_ORIGINS` in `services/signaling/wrangler.toml` lists the site
+   addresses that may use the server, separated by commas (default `https://alloo.app`). Pages on
+   `localhost` are always allowed. To change it without editing the file, set it in the dashboard
+   (Workers & Pages → alloo-signal → Settings → Variables and Secrets) or deploy with
+   `--var ALLOWED_ORIGINS:https://alloo.app,https://www.alloo.app`. Include every address the
+   site is served from (for example a `*.pages.dev` preview address, if you use it).
+2. **Address.** The site expects the server at `https://signal.alloo.app`. Either add that as a
+   custom domain for the Worker (Workers & Pages → alloo-signal → Settings → Domains & Routes), or
+   build the site with the Worker's own address:
+   `PUBLIC_SIGNAL_URL=https://alloo-signal.<your-subdomain>.workers.dev pnpm build` (for the
+   GitHub deploy, set the repository variable `PUBLIC_SIGNAL_URL`). The address is also added to
+   the Send files page's Content-Security-Policy at build time.
+3. **Check it.** `https://<server address>/health` answers `ok`. Then open Send files on two
+   devices and send a small file.
+
+Nothing secret is needed: the Worker has no API keys, and rooms are deleted ten minutes after
+their last message.
+
+### Locally
+
+`pnpm signal:dev` runs the same Worker on `http://127.0.0.1:8789` without an account. Send files
+pages opened from `localhost` use it, and the browser tests start it automatically.
