@@ -1,0 +1,68 @@
+import { test, expect, type Page } from "@playwright/test";
+import { getTool } from "../../packages/tool-registry/src/index";
+
+test.beforeEach(() => test.skip(getTool("resize-image")?.status !== "available", "resize-image not built yet"));
+
+async function jpeg(page: Page, w: number, h: number): Promise<Buffer> {
+  const b64 = await page.evaluate(async ([w, h]) => {
+    const c = new OffscreenCanvas(w, h); const g = c.getContext("2d")!;
+    for (let x = 0; x < w; x += 8) { g.fillStyle = `hsl(${x % 360} 70% 50%)`; g.fillRect(x, 0, 8, h); }
+    const u = new Uint8Array(await (await c.convertToBlob({ type: "image/jpeg", quality: 0.9 })).arrayBuffer());
+    let s = ""; for (const x of u) s += String.fromCharCode(x); return btoa(s);
+  }, [w, h]);
+  return Buffer.from(b64, "base64");
+}
+async function downloadDims(page: Page) {
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: /download/i }).first().click()]);
+  const chunks: Buffer[] = []; for await (const c of (await dl.createReadStream())!) chunks.push(c as Buffer);
+  const b64 = Buffer.concat(chunks).toString("base64");
+  return { name: dl.suggestedFilename(), dims: await page.evaluate(async (b64) => {
+    const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < u.length; i++) u[i] = bin.charCodeAt(i);
+    const b = await createImageBitmap(new Blob([u])); return [b.width, b.height];
+  }, b64) };
+}
+
+test("pixels: keeps aspect ratio by default and the download really is that size", async ({ page }) => {
+  await page.goto("/resize-image");
+  await page.locator("input[type=file]").first().setInputFiles({ name: "wide.jpg", mimeType: "image/jpeg", buffer: await jpeg(page, 1200, 900) });
+  await page.getByLabel(/width/i).first().fill("600");
+  await expect(page.getByLabel(/height/i).first()).toHaveValue("450");
+  const r = await downloadDims(page);
+  expect(r.dims).toEqual([600, 450]);
+  expect(r.name).toMatch(/wide.*\.jpe?g$/i);
+});
+
+test("unlocking the ratio allows any width and height", async ({ page }) => {
+  await page.goto("/resize-image");
+  await page.locator("input[type=file]").first().setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: await jpeg(page, 1200, 900) });
+  await page.getByLabel(/keep.*(ratio|proportion)/i).uncheck();
+  await page.getByLabel(/width/i).first().fill("500");
+  await page.getByLabel(/height/i).first().fill("500");
+  expect((await downloadDims(page)).dims).toEqual([500, 500]);
+});
+
+test("percent mode", async ({ page }) => {
+  await page.goto("/resize-image");
+  await page.locator("input[type=file]").first().setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: await jpeg(page, 1000, 800) });
+  await page.getByLabel(/percent|%/i).first().check().catch(() => page.getByRole("radio", { name: /percent/i }).check());
+  await page.getByLabel(/percent|scale/i).last().fill("25");
+  expect((await downloadDims(page)).dims).toEqual([250, 200]);
+});
+
+test("centimetres at a chosen DPI (forms often ask for 3.5 × 4.5 cm at 300 DPI)", async ({ page }) => {
+  await page.goto("/resize-image");
+  await page.locator("input[type=file]").first().setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: await jpeg(page, 1200, 1600) });
+  await page.getByRole("radio", { name: /cm|centimet/i }).check();
+  await page.getByLabel(/keep.*(ratio|proportion)/i).uncheck();
+  await page.getByLabel(/width/i).first().fill("3.5");
+  await page.getByLabel(/height/i).first().fill("4.5");
+  await page.getByLabel(/dpi/i).fill("300");
+  expect((await downloadDims(page)).dims).toEqual([413, 531]);
+});
+
+test("rejects silly sizes with a plain message", async ({ page }) => {
+  await page.goto("/resize-image");
+  await page.locator("input[type=file]").first().setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: await jpeg(page, 400, 300) });
+  await page.getByLabel(/width/i).first().fill("0");
+  await expect(page.getByText(/between 1 and|at least 1/i).first()).toBeVisible();
+});
