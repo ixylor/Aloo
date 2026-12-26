@@ -1,0 +1,30 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop accept="application/pdf,.pdf" action="Choose a PDF" />
+<p id="pdf-file" hidden></p>
+<fieldset id="rotate-options">
+  <legend>Turn pages</legend>
+  <label>Direction
+    <select id="rotate-turn">
+      <option value="90" selected>Right (clockwise)</option>
+      <option value="270">Left (anticlockwise)</option>
+      <option value="180">Upside down</option>
+    </select>
+  </label>
+  <label><input type="radio" name="rotate-which" value="all" checked /> All pages</label>
+  <label><input type="radio" name="rotate-which" value="some" /> Only these pages</label>
+  <input id="rotate-pages" type="text" autocomplete="off" spellcheck="false" placeholder="for example 1-3, 5, 8-" aria-label="Pages to turn" disabled />
+</fieldset>
+<p><button type="button" id="rotate-go" class="primary" disabled>Rotate PDF</button></p>
+<p id="rotate-status" role="status"></p>
+<section aria-label="Results" id="rotate-results" hidden></section>
+<p class="quiet">Pages are turned as they are: text, pictures and quality stay the same.</p>
+<style>
+  #rotate-options { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem 1.25rem }
+  #rotate-options > label:first-of-type { display: grid; gap: .25rem }
+  #rotate-pages { inline-size: 14rem }
+</style>
+<script>
+  import "./client";
+</script>
