@@ -33,6 +33,7 @@ import UuidGenerator from "../tools/uuid-generator/UuidGenerator.astro";
 import QrCodeGenerator from "../tools/qr-code-generator/QrCodeGenerator.astro";
 import ZipFiles from "../tools/zip-files/ZipFiles.astro";
 import ExtractZip from "../tools/extract-zip/ExtractZip.astro";
+import ImagesToPdf from "../tools/images-to-pdf/ImagesToPdf.astro";
 
 const views = {
   "compress-image": CompressImage, "photo-for-forms": PhotoForForms, "resize-image": ResizeImage, "crop-image": CropImage,
@@ -43,7 +44,7 @@ const views = {
   "remove-duplicate-lines": RemoveDuplicateLines, "sort-text": SortText, "text-compare": TextCompare,
   "percentage-calculator": PercentageCalculator, "age-calculator": AgeCalculator, "unit-converter": UnitConverter,
   "password-generator": PasswordGenerator, "uuid-generator": UuidGenerator, "qr-code-generator": QrCodeGenerator,
-  "zip-files": ZipFiles, "extract-zip": ExtractZip,
+  "zip-files": ZipFiles, "extract-zip": ExtractZip, "images-to-pdf": ImagesToPdf,
 };
 const textLimits = "Type, paste or open text files up to 25 MB. Very long text is worked on in the background.";
 // The limits line under a tool; image tools use the default.
@@ -56,6 +57,7 @@ const limits: Record<string, string> = {
   "join-files": "Up to 999 parts of any size.",
   "zip-files": "Files and folders of any size, read 1 MB at a time. Your browser keeps the finished ZIP until you save it.",
   "extract-zip": "ZIP files of any size with up to 500,000 files (fewer when names are long). Each file taken out must fit in your browser’s storage; one go of unpacking stops at 2 GB, so take out very large sets of files a few at a time.",
+  "images-to-pdf": "Up to 500 pictures (JPG, PNG, WebP, GIF or BMP), 2 GB in total. Pictures other than JPG can be up to 25 MB and 32 megapixels each.",
   "encrypt-file": "Files of any size, as many as you like. Each file is read 1 MB at a time.",
   "decrypt-file": "Files of any size, as many as you like. Files in Alloo's first locked format open up to 256 MB.",
   "word-counter": textLimits,

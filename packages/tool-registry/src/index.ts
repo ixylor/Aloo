@@ -78,7 +78,7 @@ const planned: ToolDetails[] = [
 const soon: ToolDetails[] = [
   ["merge-pdf", "Merge PDFs", "Combine several PDF documents into one.", "pdf", "combine join", "pdf", "pdf", "pdf"],
   ["split-pdf", "Split PDF", "Save PDF pages as separate documents.", "pdf", "extract pages", "pdf", "pdf", "pdf"],
-  ["images-to-pdf", "Images to PDF", "Put photos together into a PDF document.", "pdf", "jpg png convert", "image", "pdf", "pdf"],
+  ["images-to-pdf", "Images to PDF", "Put photos together into a PDF document.", "pdf", "jpg jpeg png webp photos pictures scan convert a4 document", "image", "pdf", "pdf", true, false, "compress-image convert-image resize-image"],
   ["rotate-pdf", "Rotate PDF", "Turn sideways PDF pages the right way up.", "pdf", "orientation pages", "pdf", "pdf", "pdf"],
   ["pdf-to-images", "PDF to images", "Save each page of a PDF as a picture.", "pdf", "jpg png convert", "pdf", "image", "pdf"],
   ["remove-background", "Remove image background", "Remove the background from a photo.", "images", "transparent cutout", "image", "image", "image"],
@@ -104,7 +104,7 @@ export const tools = [
     ["compress-image", "photo-for-forms", "resize-image", "crop-image", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files", "hex-viewer", "split-file", "join-files", "encrypt-file", "decrypt-file",
       "word-counter", "case-converter", "json-formatter", "csv-to-json", "json-to-csv", "base64", "url-encode",
       "remove-duplicate-lines", "sort-text", "text-compare", "percentage-calculator", "age-calculator", "unit-converter",
-      "password-generator", "uuid-generator", "qr-code-generator", "zip-files", "extract-zip"].includes(details[0]) ? "available" : "soon")),
+      "password-generator", "uuid-generator", "qr-code-generator", "zip-files", "extract-zip", "images-to-pdf"].includes(details[0]) ? "available" : "soon")),
 ];
 
 const byId = new Map(tools.map((tool) => [tool.id, tool]));
