@@ -1,0 +1,101 @@
+import { test, expect } from "@playwright/test";
+import { getTool } from "../../packages/tool-registry/src/index";
+import { makeImage, download, imageInfo, withExif } from "./helpers";
+
+const needs = (id: string) => test.skip(getTool(id)?.status !== "available", `${id} not built yet`);
+
+test.describe("crop-image", () => {
+  test.beforeEach(() => needs("crop-image"));
+  test("square preset crops to a centred square", async ({ page }) => {
+    await page.goto("/crop-image");
+    await page.locator("input[type=file]").first().setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: await makeImage(page, 1200, 800) });
+    await page.getByRole("button", { name: /square|1\s*:\s*1/i }).click();
+    expect(await imageInfo(page, (await download(page)).data)).toEqual({ width: 800, height: 800 });
+  });
+  test("exact crop box via number inputs", async ({ page }) => {
+    await page.goto("/crop-image");
+    await page.locator("input[type=file]").first().setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: await makeImage(page, 1200, 800) });
+    await page.getByRole("button", { name: /free/i }).click();
+    await page.getByLabel(/^x|left/i).first().fill("100");
+    await page.getByLabel(/^y|top/i).first().fill("50");
+    await page.getByLabel(/width/i).first().fill("300");
+    await page.getByLabel(/height/i).first().fill("200");
+    expect(await imageInfo(page, (await download(page)).data)).toEqual({ width: 300, height: 200 });
+  });
+  test("crop box moves with the keyboard", async ({ page }) => {
+    await page.goto("/crop-image");
+    await page.locator("input[type=file]").first().setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: await makeImage(page, 1200, 800) });
+    const box = page.getByRole("slider", { name: /crop/i }).or(page.getByLabel(/crop area/i)).first();
+    await box.focus(); await page.keyboard.press("ArrowRight");
+    await expect(page.getByLabel(/^x|left/i).first()).not.toHaveValue("0");
+  });
+});
+
+test.describe("convert-image", () => {
+  test.beforeEach(() => needs("convert-image"));
+  for (const [fmt, magic] of [["png", [0x89, 0x50]], ["webp", [0x52, 0x49]], ["jpg", [0xff, 0xd8]]] as const) {
+    test(`converts to ${fmt}`, async ({ page }) => {
+      await page.goto("/convert-image");
+      const src = fmt === "png" ? await makeImage(page, 300, 200, "image/webp") : await makeImage(page, 300, 200, "image/png");
+      await page.locator("input[type=file]").first().setInputFiles({ name: "pic.any", mimeType: "image/png", buffer: src });
+      await page.getByLabel(/convert to|save as|format/i).first().selectOption(fmt);
+      const out = await download(page);
+      expect([...out.data.subarray(0, 2)]).toEqual([...magic]);
+      expect(out.name).toMatch(new RegExp(`\\.${fmt === "jpg" ? "jpe?g" : fmt}$`));
+      expect(await imageInfo(page, out.data)).toEqual({ width: 300, height: 200 });
+    });
+  }
+  test("only offers formats this browser can actually save", async ({ page }) => {
+    await page.goto("/convert-image");
+    const options = await page.getByLabel(/convert to|save as|format/i).first().locator("option").allTextContents();
+    expect(options.join(" ")).toMatch(/JPG/i);
+    expect(options.join(" ")).toMatch(/PNG/i);
+  });
+  test("transparent PNG to JPG gets a white background, not black", async ({ page }) => {
+    await page.goto("/convert-image");
+    const png = Buffer.from(await page.evaluate(async () => {
+      const c = new OffscreenCanvas(10, 10); // fully transparent
+      const u = new Uint8Array(await (await c.convertToBlob({ type: "image/png" })).arrayBuffer());
+      let s = ""; for (const x of u) s += String.fromCharCode(x); return btoa(s);
+    }), "base64");
+    await page.locator("input[type=file]").first().setInputFiles({ name: "t.png", mimeType: "image/png", buffer: png });
+    await page.getByLabel(/convert to|save as|format/i).first().selectOption("jpg");
+    const out = await download(page);
+    const px = await page.evaluate(async (b64) => {
+      const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < u.length; i++) u[i] = bin.charCodeAt(i);
+      const b = await createImageBitmap(new Blob([u])); const c = new OffscreenCanvas(b.width, b.height); const g = c.getContext("2d")!;
+      g.drawImage(b, 0, 0); return Array.from(g.getImageData(5, 5, 1, 1).data);
+    }, out.data.toString("base64"));
+    expect(px[0]).toBeGreaterThan(240);
+  });
+});
+
+test.describe("remove-exif", () => {
+  test.beforeEach(() => needs("remove-exif"));
+  test("removes location/camera data without re-compressing the photo", async ({ page }) => {
+    await page.goto("/remove-exif");
+    const clean = await makeImage(page, 400, 300);
+    const dirty = withExif(clean);
+    await page.locator("input[type=file]").first().setInputFiles({ name: "holiday.jpg", mimeType: "image/jpeg", buffer: dirty });
+    await expect(page.getByText(/location|gps|camera/i).first()).toBeVisible(); // tells the user what it found
+    const out = (await download(page)).data;
+    expect(out.includes(Buffer.from("Exif\0\0"))).toBe(false);
+    expect(out.includes(Buffer.from("GPS 28.6139N"))).toBe(false);
+    // lossless: the compressed image data (from start-of-scan to the end) is byte-identical
+    const sos = (b: Buffer) => b.subarray(b.indexOf(Buffer.from([0xff, 0xda])));
+    expect(sos(out).equals(sos(clean))).toBe(true);
+  });
+  test("PNG text chunks are removed", async ({ page }) => {
+    await page.goto("/remove-exif");
+    const png = await makeImage(page, 50, 50, "image/png");
+    const text = Buffer.from("Comment\0secret-location");
+    const crcTable = new Int32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c; });
+    const crc = (b: Buffer) => { let c = -1; for (const x of b) c = crcTable[(c ^ x) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
+    const type = Buffer.from("tEXt"); const len = Buffer.alloc(4); len.writeUInt32BE(text.length); const crcB = Buffer.alloc(4); crcB.writeUInt32BE(crc(Buffer.concat([type, text])));
+    const withText = Buffer.concat([png.subarray(0, 33), len, type, text, crcB, png.subarray(33)]);
+    await page.locator("input[type=file]").first().setInputFiles({ name: "p.png", mimeType: "image/png", buffer: withText });
+    const out = (await download(page)).data;
+    expect(out.includes(Buffer.from("secret-location"))).toBe(false);
+    expect(await imageInfo(page, out)).toEqual({ width: 50, height: 50 });
+  });
+});
