@@ -124,9 +124,14 @@ serveTasks<{
     const source = maskSources[request.source];
     if (!source) throw new Error("This way of finding the background is not ready yet.");
     settings = request;
-    found = await source(open, request, context.signal);
+    found = await source(open, request, context.signal, (value) => context.progress(value));
     await refine();
-    return view(context);
+    const result = view(context);
+    if (request.source === "people") {
+      const run = (await import("./person-finder")).lastRun;
+      if (run) Object.assign(result, { engine: run.engine, seconds: run.seconds });
+    }
+    return result;
   },
 
   async refine({ smooth }, context) {
