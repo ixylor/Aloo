@@ -4,10 +4,22 @@
     const tools = JSON.parse(nav.dataset.tools);
     const id = nav.dataset.current;
     const key = "alloo:usage";
-    const usage = JSON.parse(localStorage.getItem(key) || "{}");
+    let usage = {};
+    try {
+      const saved = localStorage.getItem(key);
+      if (saved !== null) {
+        const parsed = JSON.parse(saved);
+        if (parsed === null || Object.getPrototypeOf(parsed) !== Object.prototype) {
+          throw new TypeError("Invalid tool usage data");
+        }
+        usage = parsed;
+      }
+    } catch {
+      try { localStorage.removeItem(key); } catch { /* Storage may be unavailable. */ }
+    }
     if (id) {
       usage[id] = { n: (Number(usage[id]?.n) || 0) + 1, t: Date.now() };
-      localStorage.setItem(key, JSON.stringify(usage));
+      try { localStorage.setItem(key, JSON.stringify(usage)); } catch { /* Show the current use anyway. */ }
     }
     const ranked = tools.filter(([tool]) => usage[tool]?.n > 0)
       .sort(([a], [b]) => usage[b].n - usage[a].n || usage[b].t - usage[a].t);

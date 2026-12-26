@@ -1,6 +1,7 @@
 import { rankTools } from "../../../../packages/tool-registry/src/search";
 import { formatBytes } from "./format";
 import { saveFile } from "./saved-data";
+import { maxBytes as maxImageBytes } from "../tools/compress-image/types";
 
 interface Entry {
   name: string;
@@ -75,6 +76,10 @@ matches.addEventListener("click", async (event) => {
   const link = (event.target as HTMLElement).closest("a");
   if (!link || !file) return;
   event.preventDefault();
+  if (link.pathname === "/compress-image" && file.size > maxImageBytes) {
+    say("This file is too large for Compress image (limit 25 MB).");
+    return;
+  }
   try {
     await saveFile(link.pathname, file);
     location.assign(link.href);
