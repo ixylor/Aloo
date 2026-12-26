@@ -9,6 +9,8 @@ The foundation adds no npm dependencies. Package sizes below are measured instal
 - `typescript` 7.1.2 (Apache-2.0, 4,196 KiB) checks the project types.
 - `vitest` 5.1.2 (MIT, 2,844 KiB) runs the unit and performance tests.
 
-- Zig (MIT), an external build tool. Compiles the binary engine to native code and WebAssembly. It is never shipped to the browser.
+- Zig (MIT), an external build tool. Compiles the binary and image engines to native code and WebAssembly.
 
 - `fflate` 0.8.2 (MIT, 755 KiB installed, 4.4 KB gzipped browser chunk) packages image downloads as a ZIP in the worker. It loads on demand when the user requests the archive.
+
+- MozJPEG 4.1.5 (IJG, BSD-3-Clause, zlib, 2,313,651-byte source archive) supplies the optional JPEG encoder and decoder. This software is based in part on the work of the Independent JPEG Group. [License texts](../engines/image/LICENSE-mozjpeg.txt)

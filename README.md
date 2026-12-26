@@ -13,8 +13,7 @@ verify a checksum, encrypt a file, format JSON, make a QR code, and more.
 
 ## Development
 
-Requirements: Node 22+, pnpm 10, [Zig](https://ziglang.org) 0.13+ (used as the C compiler
-for both WebAssembly and native builds).
+Requirements are Node 22+, pnpm 10, Zig 0.17.1, and `tar`. The first engine build downloads the pinned MozJPEG source. [Zig downloads](https://ziglang.org/download/)
 
 ```sh
 pnpm install

@@ -13,3 +13,21 @@
 - Shipped Compress image with local batch processing, target sizes, individual downloads, and ZIP downloads. Other tools are listed as coming soon. Category pages are deferred.
 - Hardened worker error handling, CSV conversion, the encrypted file header, and the binary engine wrapper.
 - Measured 6.6 KB gzipped for the homepage and 7.4 KB gzipped for Compress image before adding a file. Homepage CSS measured 1.7 KB gzipped.
+
+## MozJPEG evaluation
+
+- Built the pinned MozJPEG 4.1.5 encoder and decoder for native and WASM use. The encoder uses trellis quantization, optimized Huffman tables, 4:2:0 sampling, and a fixed progressive scan script by default. Added luma SSIM and a worker switch that loads MozJPEG on the first JPG job and falls back to the browser encoder if loading fails.
+- Quick sizes show which preset matches the target, and individual image downloads use filled ink pills. Compress image measured 7.5 KiB gzipped before adding a file.
+- **Kept the browser encoder as the default.** At a 20 KiB limit, Chromium 161 scored higher on all three photos. Each input was center-cropped and resized to 2400 × 1600. Both encoders used the same target-size search. Outputs were decoded in Chromium and resized back to 2400 × 1600 for SSIM.
+
+  | Photo | Chromium bytes | Chromium SSIM | MozJPEG bytes | MozJPEG SSIM |
+  |---|---:|---:|---:|---:|
+  | Moraine Lake Panorama | 20,165 | 0.809 | 20,379 | 0.771 |
+  | Carondelet Street | 19,255 | 0.502 | 18,523 | 0.443 |
+  | Close up of a feather | 19,498 | 0.677 | 18,228 | 0.614 |
+
+  [Moraine Lake Panorama](https://commons.wikimedia.org/wiki/File:Moraine_Lake_Panorama.jpg), [Carondelet Street](https://commons.wikimedia.org/wiki/File:New_Orleans_2014-40_2400_block_Carondelet.jpg), [Close up of a feather](https://commons.wikimedia.org/wiki/File:Close_up_of_a_feather.jpg)
+
+- The WASM file is 389,117 bytes raw and 96,046 bytes gzipped. On a Ryzen 5 5625U with Zig 0.17.1, a progressive quality-75 encode of the 2400 × 1600 lake crop took a median of 247.86 ms in native code and 332.38 ms in Node 22.17.0 WASM, including the WASM wrapper's buffer copies. Each median uses five runs after one warm-up. Both paths produced 274,178 bytes.
+- The comparison covers three photos and one Chromium version. Visual preference and speed on mobile hardware remain unmeasured.
+- The build, native tests, and both Task 3 unit suites passed. The full run still reports missing image-header and JPEG-padding helpers in two unit suites and failed saved-data recovery on both Playwright projects.
