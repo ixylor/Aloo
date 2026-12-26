@@ -38,3 +38,11 @@
 - Keep the original file when encoding would fail to make it smaller. Stop shrinking at the minimum scale or when pixel dimensions stop changing. Choose MozJPEG below 0.02 target bytes per output pixel and fall back to the browser encoder if it fails.
 - Recover from a stopped image worker and malformed usage data. Build each batch ZIP once and release download URLs when results change. Use the system temporary directory for benchmark binaries and native compiler probes.
 - Added the JPG padding helper covered by the existing unit suite. The build, 125 unit and performance tests, and native tests passed. The browser suite still has two ZIP filename failures because the fixture now keeps its original PNG format.
+
+## JPG decoder limits
+
+- The JPG decoder now rejects images over 100 megapixels right after reading the header, caps decoder memory at 256 MB on top of the pixel buffer, stops after 500 progressive scans, and fails after 100 warnings. A replacement for the MozJPEG memory backend counts every decoder allocation.
+- Stray bytes before a marker and a missing end marker no longer stop a decode. A file that ends early inside the C engine still fails; the JavaScript wrapper adds a missing end marker before decoding.
+- After a trap or exit, the JPG wrapper drops its instance and starts a fresh one from the same compiled module on the next call.
+- Measured on a 132-byte file declaring a 16384 x 16384 progressive image: WASM memory grew by 3,222,405,120 bytes before and 393,216 bytes after.
+- Not done: a 100-megapixel single-scan file still gets a 400 MB pixel buffer, and WASM memory does not shrink after large successful decodes.
