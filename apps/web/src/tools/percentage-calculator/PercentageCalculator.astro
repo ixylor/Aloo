@@ -1,0 +1,29 @@
+---
+const calculators = [
+  { id: "of", legend: "Percent of a number", a: "Percent (%)", b: "Of number", example: ["15", "200"] },
+  { id: "what", legend: "What percent is it?", a: "Part", b: "Total", example: ["45", "60"] },
+  { id: "change", legend: "Increase or decrease", a: "From", b: "To", example: ["80", "100"] },
+];
+---
+<form id="percent" class="calcs" novalidate>
+  {calculators.map(({ id, legend, a, b, example }) => (
+    <fieldset data-calc={id}>
+      <legend>{legend}</legend>
+      <div class="options">
+        <label>{a}<input id={`${id}-a`} type="number" step="any" inputmode="decimal" autocomplete="off" placeholder={example[0]} /></label>
+        <label>{b}<input id={`${id}-b`} type="number" step="any" inputmode="decimal" autocomplete="off" placeholder={example[1]} /></label>
+      </div>
+      <output for={`${id}-a ${id}-b`} class="answer" aria-live="polite">Fill in both boxes.</output>
+    </fieldset>
+  ))}
+</form>
+<p class="quiet">Answers update as you type. For a discount, use "Percent of a number": 20% of 1,500 is the amount taken off.</p>
+<style>
+  .calcs { display: grid; gap: 1rem; margin-block: 1rem }
+  .answer { display: block; margin-block-start: .75rem; padding: .6rem .85rem; border-radius: .75rem; background: var(--quiet) }
+  .answer :global(strong) { font-size: 1.35rem; font-variant-numeric: tabular-nums }
+  .answer[data-state=done] { background: light-dark(#eaf6f0, #15352b); color: light-dark(#0e6146, #b5eed8) }
+</style>
+<script>
+  import "./client";
+</script>
