@@ -2,6 +2,8 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { cFiles, engineSources, findZig, nativeSuffix, root, run } from "./zig.mjs";
+import { fetchMozjpeg } from "./fetch-mozjpeg.mjs";
+import { jpegIncludes, jpegSources, jpegWarnings } from "./mozjpeg.mjs";
 
 try {
   const zig = findZig();
@@ -22,11 +24,15 @@ try {
     if (probe.status === 0) flags.push(...sanitizer);
   }
 
-  for (const { dir, build, sources } of engines) {
+  for (const { name, dir, build, sources } of engines) {
     mkdirSync(build, { recursive: true });
+    const jpeg = name === "image";
+    if (jpeg) await fetchMozjpeg();
+    const extra = jpeg ? [...jpegWarnings, ...jpegIncludes, ...jpegSources] : [];
+    const libraries = jpeg && process.platform !== "win32" ? ["-lm"] : [];
     for (const testFile of cFiles(join(dir, "tests"))) {
       const output = join(build, basename(testFile, ".c") + nativeSuffix);
-      run(zig, [...flags, ...sources, testFile, "-o", output]);
+      run(zig, [...flags, ...extra, ...sources, testFile, ...libraries, "-o", output]);
       if (test) run(output, []);
     }
   }

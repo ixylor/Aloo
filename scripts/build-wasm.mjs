@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { engineSources, findZig, root, run } from "./zig.mjs";
+import { fetchMozjpeg } from "./fetch-mozjpeg.mjs";
+import { jpegIncludes, jpegSources, jpegWarnings } from "./mozjpeg.mjs";
 
 try {
   const zig = findZig();
@@ -10,10 +12,36 @@ try {
   const manifest = {};
   const outputs = new Set();
 
-  for (const { name, build, sources } of engineSources()) {
+  for (const { name, dir, build, sources } of engineSources()) {
     mkdirSync(build, { recursive: true });
     const output = join(build, `${name}.wasm`);
-    run(zig, [
+    if (name === "image") {
+      await fetchMozjpeg();
+      const flags = ["-target", "wasm32-wasi", "-std=c17", "-O2", "-msimd128"];
+      const exceptions = ["-Xclang", "-target-feature", "-Xclang", "+exception-handling"];
+      const wrapper = join(build, "alloo_jpeg.o");
+      // Zig 0.17 ships the WASI jump runtime source without linking it by default.
+      const environment = run(zig, ["env"], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
+      const libDir = environment.match(/(?:\.lib_dir\s*=|"lib_dir"\s*:)\s*("(?:[^"\\]|\\.)*")/)?.[1];
+      if (!libDir) throw new Error("Could not locate Zig's WASI libraries.");
+      const jumpSource = resolve(root, JSON.parse(libDir), "libc/wasi/libc-top-half/musl/src/setjmp/wasm32/rt.c");
+      if (!existsSync(jumpSource)) throw new Error("Could not find the WASI jump runtime. Use Zig 0.17.1.");
+      const jumpRuntime = join(build, "wasi-jump.o");
+      const exports = ["alloo_alloc", "alloo_free", "alloo_jpeg_encode", "alloo_jpeg_decode"];
+      // Run LLVM's jump lowering before the linker optimizes the codec.
+      run(zig, [
+        "cc", ...flags, "-Wall", "-Wextra", "-Werror", "-c",
+        ...exceptions, "-mllvm", "-wasm-enable-sjlj",
+        ...jpegIncludes, ...sources, "-o", wrapper,
+      ]);
+      run(zig, ["cc", ...flags, ...exceptions, "-c", jumpSource, "-o", jumpRuntime]);
+      run(zig, [
+        "cc", ...flags, "-flto", "-mexec-model=reactor", "-Wall", "-Wextra", "-Werror",
+        "-Wl,--export-memory", "-Wl,--strip-all", ...exports.map((symbol) => `-Wl,--export=${symbol}`),
+        ...jpegWarnings, ...jpegIncludes, wrapper, jumpRuntime, join(dir, "config/wasm-longjmp.s"),
+        ...jpegSources, "-o", output,
+      ]);
+    } else run(zig, [
       "cc", "-target", "wasm32-freestanding", "-std=c17", "-Wall", "-Wextra", "-Werror",
       "-O2", "-nostdlib", "-Wl,--no-entry", "-Wl,--export-dynamic", "-Wl,--export-memory",
       "-Wl,--strip-all", ...sources, "-o", output,
