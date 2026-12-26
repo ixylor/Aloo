@@ -1,11 +1,12 @@
 import { test, expect } from "@playwright/test";
+import { origin } from "../../playwright.config";
 import { availableTools, getTool } from "../../packages/tool-registry/src/index";
 
 test("homepage explains the product and search finds tools", async ({ page }) => {
   const wasm: string[] = [], foreign: string[] = [];
   page.on("request", (r) => {
     if (r.url().includes(".wasm")) wasm.push(r.url());
-    if (!r.url().startsWith("http://localhost:4322") && !r.url().startsWith("data:")) foreign.push(r.url());
+    if (!r.url().startsWith(origin) && !r.url().startsWith("data:")) foreign.push(r.url());
   });
   await page.goto("/");
   await expect(page).toHaveTitle(/Alloo/);

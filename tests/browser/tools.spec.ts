@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { origin } from "../../playwright.config";
 import { getTool } from "../../packages/tool-registry/src/index";
 
 // One tool per round: a tool's tests run once it is marked available.
@@ -10,7 +11,7 @@ const file = (name: string, data: string | Buffer, mimeType = "application/octet
 function trackUploads(page: Page) {
   const bad: string[] = [];
   page.on("request", (r) => {
-    if (r.method() !== "GET" || !r.url().startsWith("http://localhost:4322")) bad.push(`${r.method()} ${r.url()}`);
+    if (r.method() !== "GET" || !r.url().startsWith(origin)) bad.push(`${r.method()} ${r.url()}`);
   });
   return bad;
 }
