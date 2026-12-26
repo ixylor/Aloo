@@ -1,0 +1,20 @@
+---
+import TextTool from "../shared/TextTool.astro";
+
+const modes = [
+  ["upper", "UPPER CASE"], ["lower", "lower case"], ["title", "Title Case"], ["sentence", "Sentence case"],
+  ["camel", "camelCase"], ["snake", "snake_case"], ["kebab", "kebab-case"],
+];
+---
+<TextTool>
+  <fieldset slot="options">
+    <legend>Change to</legend>
+    <div class="choices" id="case-modes">
+      {modes.map(([mode, label], index) => <button type="button" data-mode={mode} aria-pressed={index === 0 ? "true" : "false"}>{label}</button>)}
+    </div>
+  </fieldset>
+  <p class="quiet">camelCase, snake_case and kebab-case keep only letters and numbers, joined into one name, as used in code and file names.</p>
+</TextTool>
+<script>
+  import "./client";
+</script>
