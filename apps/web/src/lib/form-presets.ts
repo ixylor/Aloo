@@ -10,6 +10,10 @@ export interface FormPreset {
   note: "Check the official notice; sizes change.";
 }
 
+export function formByteRange(minKB: number, maxKB: number) {
+  return { minBytes: Math.ceil(minKB * 1024), maxBytes: Math.floor(maxKB * 1000) };
+}
+
 type PresetDimensions = [
   id: string, name: string, kind: FormPreset["kind"],
   widthPx: number, heightPx: number, minKB: number, maxKB: number,

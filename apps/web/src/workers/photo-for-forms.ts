@@ -1,8 +1,8 @@
 import type { TaskContext } from "../../../../packages/worker-runtime/src/index";
-import { padJpegToMinBytes } from "../lib/jpeg-pad";
+import { padJpegToMinBytes, setJpegDpi } from "../lib/jpeg-pad";
 import { compressToTarget, fitDimensions } from "../lib/target-size";
 import { cropRect, photoLimits, type PhotoPreview, type PhotoRequest, type PhotoResult } from "../tools/photo-for-forms/settings";
-import { encodeCanvas, openImage } from "./image";
+import { encodeCanvas, openImage, resizeCanvas } from "./image";
 import { whitenBackground } from "./photo-background";
 
 let photo: ImageBitmap | undefined;
@@ -38,28 +38,12 @@ export async function openPhoto(file: File, { signal }: TaskContext): Promise<Ph
   }
 }
 
-function resizeCrop(bitmap: ImageBitmap, { settings, position }: PhotoRequest) {
-  const { width, height } = settings;
-  let crop = cropRect(bitmap.width, bitmap.height, settings, position);
-  let source: ImageBitmap | OffscreenCanvas = bitmap;
-  // Large reductions use successive high-quality draws, at most halving each time.
-  while (crop.width > width * 2 || crop.height > height * 2) {
-    const stepWidth = Math.max(width, Math.ceil(crop.width / 2));
-    const stepHeight = Math.max(height, Math.ceil(crop.height / 2));
-    const step = canvasContext(stepWidth, stepHeight);
-    step.drawImage(source, crop.x, crop.y, crop.width, crop.height, 0, 0, stepWidth, stepHeight);
-    source = step.canvas as OffscreenCanvas;
-    crop = { x: 0, y: 0, width: stepWidth, height: stepHeight };
-  }
-  const context = canvasContext(width, height);
-  context.drawImage(source, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height);
-  return context;
-}
-
 export async function preparePhoto(request: PhotoRequest, { signal, progress }: TaskContext): Promise<PhotoResult> {
   if (!photo) throw new Error("Choose the photo again.");
   const { minBytes, targetBytes } = photoLimits(request.settings);
-  const context = resizeCrop(photo, request);
+  const { settings, position } = request;
+  const crop = cropRect(photo.width, photo.height, settings, position);
+  const context = resizeCanvas(photo, settings.width, settings.height, false, crop);
   if (request.white) {
     const pixels = context.getImageData(0, 0, request.settings.width, request.settings.height);
     whitenBackground(pixels);
@@ -70,7 +54,9 @@ export async function preparePhoto(request: PhotoRequest, { signal, progress }: 
   let paddable: { blob: Blob; quality: number } | undefined;
   const result = await compressToTarget(async (quality) => {
     signal.throwIfAborted();
-    const blob = await encodeCanvas(context.canvas as OffscreenCanvas, "image/jpeg", quality);
+    const encoded = await encodeCanvas(context.canvas as OffscreenCanvas, "image/jpeg", quality);
+    const bytes = setJpegDpi(new Uint8Array(await encoded.arrayBuffer()), 300);
+    const blob = new Blob([bytes], { type: "image/jpeg" });
     // A JPEG comment needs four bytes, even when the shortfall is smaller.
     if (blob.size < minBytes && Math.max(minBytes, blob.size + 4) <= targetBytes &&
         (!paddable || quality > paddable.quality)) {

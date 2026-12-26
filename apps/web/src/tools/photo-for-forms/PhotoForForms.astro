@@ -34,6 +34,7 @@ import { maxKB, maxSide } from "./settings";
   </div>
 </section>
 <p id="photo-status" role="status"></p>
+<p id="photo-warning" hidden>Making a photo bigger can look blurry</p>
 <Fragment set:html={'<progress id="photo-progress" max="100" aria-label="Preparing JPG" hidden></progress>'} />
 <section id="photo-result" aria-label="Result" aria-live="polite" class="result" hidden>
   <img alt="JPG preview" hidden />

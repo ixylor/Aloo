@@ -1,3 +1,5 @@
+import { formByteRange } from "../../lib/form-presets";
+
 export const maxSide = 4096;
 export const maxOutputPixels = 4_000_000;
 export const maxKB = 25 * 1024;
@@ -37,8 +39,7 @@ export function photoLimits({ width, height, minKB, maxKB: upperKB }: PhotoSetti
       width * height > maxOutputPixels) {
     throw new Error("Enter whole pixel sizes up to 4096 px per side and 4 megapixels total.");
   }
-  const minBytes = Math.ceil(minKB * 1024);
-  const targetBytes = Math.floor(upperKB * 1024);
+  const { minBytes, maxBytes: targetBytes } = formByteRange(minKB, upperKB);
   if (!Number.isFinite(minBytes) || !Number.isFinite(targetBytes) || minKB < 0 ||
       targetBytes < 1 || upperKB > maxKB || minBytes > targetBytes) {
     throw new Error("Enter a valid size range up to 25 MB. The maximum must be at least the minimum.");

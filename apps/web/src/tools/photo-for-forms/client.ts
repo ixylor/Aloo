@@ -16,6 +16,7 @@ const crop = document.querySelector<HTMLElement>("#photo-crop")!;
 const preview = crop.querySelector("img")!;
 const frame = document.querySelector<HTMLButtonElement>("#crop-frame")!;
 const status = document.querySelector<HTMLElement>("#photo-status")!;
+const warning = document.querySelector<HTMLElement>("#photo-warning")!;
 const progress = document.querySelector<HTMLProgressElement>("#photo-progress")!;
 const result = document.querySelector<HTMLElement>("#photo-result")!;
 const summary = document.querySelector<HTMLElement>("#photo-summary")!;
@@ -63,6 +64,7 @@ function clearResult() {
 function updateFrame(options: PhotoSettings) {
   if (!photo) return;
   const box = cropRect(photo.width, photo.height, options, position);
+  warning.hidden = Math.round(box.width) >= options.width && Math.round(box.height) >= options.height;
   frame.style.left = `${box.x / photo.width * 100}%`;
   frame.style.top = `${box.y / photo.height * 100}%`;
   frame.style.width = `${box.width / photo.width * 100}%`;
@@ -77,6 +79,7 @@ function refresh(delay = 0) {
   try {
     photoLimits(options);
   } catch (error) {
+    warning.hidden = true;
     crop.hidden = true;
     showError((error as Error).message);
     return;
@@ -132,6 +135,7 @@ async function add(selection: FileList | File[]) {
   photo = undefined;
   drag = undefined;
   crop.hidden = true;
+  warning.hidden = true;
   opening?.abort();
   clearResult();
   if (previewUrl) URL.revokeObjectURL(previewUrl);
