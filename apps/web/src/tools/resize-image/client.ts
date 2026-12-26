@@ -3,8 +3,8 @@ import { formatBytes } from "../../lib/format";
 import { takeFile } from "../../lib/saved-data";
 import { maxFiles } from "../compress-image/types";
 import { imageWorker, listenForImages } from "../shared/image-client";
-import { imageDownloads } from "../shared/image-downloads";
-import { maxSide, sizeMessage, validPixels, type Dimensions, type ResizeSource } from "./settings";
+import { editedImageName, imageDownloads } from "../shared/image-downloads";
+import { maxSide, sizeProblem, type Dimensions, type ResizeSource } from "./settings";
 
 const settings = document.querySelector<HTMLElement>("#resize-settings")!;
 const width = document.querySelector<HTMLInputElement>("#resize-width")!;
@@ -96,7 +96,7 @@ function refresh() {
   results.replaceChildren();
   results.hidden = !files.length;
   warning.hidden = true;
-  let invalid = false;
+  let invalid: string | false = false;
   const jobs = files.flatMap((item) => {
     const row = document.createElement("article");
     row.className = "result";
@@ -110,17 +110,16 @@ function refresh() {
       return [];
     }
     const dimensions = outputSize(item.source);
-    if (!validPixels(dimensions) || (mode === "cm" && !(dpi.valueAsNumber > 0))) {
-      invalid = true;
+    const problem = sizeProblem(dimensions, mode, dpi.valueAsNumber);
+    if (problem) {
+      invalid = problem;
       row.dataset.state = "error";
-      message.textContent += ` — ${sizeMessage}`;
+      message.textContent += ` — ${problem}`;
       return [];
     }
     const { width, height } = dimensions;
     if (width > item.source.width || height > item.source.height) warning.hidden = false;
-    const stem = item.file.name.replace(/\.[^.]+$/, "") || "image";
-    const extension = item.source.extension === "jpg" && /\.jpeg$/i.test(item.file.name) ? "jpeg" : item.source.extension;
-    const name = `${stem}-${width}x${height}.${extension}`;
+    const name = editedImageName(item.file, `${width}x${height}`, item.source.extension);
     message.textContent = `${width} × ${height} · ${name}`;
     const progress = document.createElement("progress");
     progress.setAttribute("aria-label", `Preparing ${item.file.name}`);
@@ -130,7 +129,7 @@ function refresh() {
   const note = lock.checked && mode !== "percent" && files.length > 1
     ? ` Each image keeps its proportions using the same ${axis}.`
     : "";
-  status.textContent = inspecting ? "Opening images…" : invalid ? sizeMessage : (selectionNote + note).trim();
+  status.textContent = inspecting ? "Opening images…" : invalid ? invalid : (selectionNote + note).trim();
   if (!jobs.length) return;
 
   const controller = new AbortController();
