@@ -107,3 +107,15 @@
 - Measured 9.13 KiB gzipped before adding a file, including HTML, CSS, and JavaScript. binary.wasm is 20,281 bytes.
 - Measured SHA-256 alone at 172–176 MB/s (three runs, 1.1–1.2 s) on a 200 MB file made in headless Chromium on the development laptop, including reading the file. Repeat with `CHECKSUM_SPEED=1 npx playwright test checksum --workers 1 -g "200 MB" --project chromium`.
 - Not done: MD5 is not offered. SHA-1 is not streamed, so it is not available above 256 MB.
+
+## Find file type
+
+- Tells you what a file really is from the bytes at its start, whatever its name says: the type in plain words ("PNG image", "Word document"), its usual extension, MIME type, and size. Works on one file or many at once, and picks up a file handed over from the homepage.
+- Only the first 64 KB of each file is read (`Blob.slice`), so a file of any size is checked in the same short time.
+- When the name's extension belongs to a different known type, it says so plainly ("This file is a PNG image, but its name ends in .jpg — the extension doesn't match.") with what to do and a "Download with the right name" link. The link points at the original file, so nothing is copied into memory. A name with no extension gets the same offer. Usual alternatives (.jpeg, .tiff, .apk as a ZIP, .csv as text) are not flagged.
+- Programs are never offered a new name, and a program with a document's name gets a "Be careful" warning.
+- Unknown files say "Alloo doesn't recognise this kind of file. It may be plain text or a rare format." and show the first 16 bytes in hex.
+- The binary engine's detection now looks at up to 64 KB and knows: Word, Excel and PowerPoint files (newer ones by the entry names inside the ZIP, older ones by the main stream name), OpenDocument and EPUB, HEIC and HEIF (including AVIF and HEIC photos that start with the "mif1" brand), M4A, M4B, M4V, 3GP, MKV and WebM, OGG, Opus, FLAC (also behind an ID3 tag), MP3 without a tag, AAC, MIDI, UTF-8 and UTF-16 text with a byte order mark, RTF, XML, JPEG XL, Photoshop, BZIP2, XZ, TAR, disc images, web fonts, WebAssembly, Linux and Mac programs.
+- Native tests feed every prefix of every sample through an exact-size heap copy under the undefined behaviour sanitizer, including lying ZIP name and extra lengths, oversize ftyp boxes, cut-short Matroska and ID3 headers. Unit tests cover the same types through the WebAssembly engine and the naming rules; browser tests cover the rename download (same bytes), several files, a disguised program, a 64 MB file, and the homepage hand-off.
+- Measured 9.7 KiB gzipped before adding a file, including HTML, CSS, and JavaScript. binary.wasm is now 29,422 bytes.
+- Not done: plain text without a byte order mark, CSV, HTML, SVG, and JSON are reported as not recognised. ZIP-based formats are only told apart when their entry names are in the first 64 KB. Older Office files are told apart only when the directory is in the first 64 KB; otherwise they show as "Older Microsoft Office file".
