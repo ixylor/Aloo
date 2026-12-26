@@ -71,13 +71,18 @@ export async function saveEditedImage(
     "This browser cannot save the original file type. Try another browser.");
 }
 
+// How much detail each format keeps when saving. AVIF looks as good at a lower number.
+const saveQuality: Partial<Record<ImageFormat | "image/avif", number>> = {
+  "image/jpeg": 0.92, "image/webp": 0.9, "image/avif": 0.65,
+};
+
 export async function saveImage(
   bitmap: ImageBitmap, type: ImageFormat | "image/avif", width: number, height: number,
   crop?: CropRect, unsupported?: string,
 ) {
   const canvas = resizeCanvas(bitmap, width, height, type !== "image/jpeg", crop).canvas as OffscreenCanvas;
   try {
-    return await encodeCanvas(canvas, type, 0.92, unsupported);
+    return await encodeCanvas(canvas, type, saveQuality[type] ?? 0.92, unsupported);
   } finally {
     canvas.width = canvas.height = 1;
   }
