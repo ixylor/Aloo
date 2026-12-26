@@ -6,6 +6,8 @@ const labels: [bit: number, label: string][] = [
   [1 << 0, "Camera settings"],
   [1 << 4, "Editing history"],
   [1 << 5, "Captions and author"],
+  [1 << 9, "Content Credentials (may include location, camera and creator)"],
+  [1 << 10, "Other camera data"],
   [1 << 6, "Text notes"],
   [1 << 7, "Date saved"],
   [1 << 8, "Extra data after the picture"],
