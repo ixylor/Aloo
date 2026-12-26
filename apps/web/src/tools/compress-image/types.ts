@@ -17,6 +17,7 @@ export interface CompressedImage {
   seconds: number;
   hitTarget: boolean;
   usesTarget: boolean;
+  keptOriginal: boolean;
 }
 
 export interface ZipEntry { name: string; blob: Blob }

@@ -16,6 +16,9 @@ const urls = new Set<string>();
 const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/webp": "webp", "image/png": "png" };
 let files: File[] = [];
 let outputs: ZipEntry[] = [];
+let zipBlob: Blob | undefined;
+let zipUrl: string | undefined;
+let zipExpiry: ReturnType<typeof setTimeout> | undefined;
 let worker: Worker | undefined;
 let active: AbortController | undefined;
 let debounce: ReturnType<typeof setTimeout>;
@@ -43,6 +46,15 @@ function useWorker() {
 function releaseDownloads() {
   for (const url of urls) URL.revokeObjectURL(url);
   urls.clear();
+  releaseZipUrl();
+  zipBlob = undefined;
+  zipButton.disabled = false;
+}
+
+function releaseZipUrl() {
+  clearTimeout(zipExpiry);
+  if (zipUrl) URL.revokeObjectURL(zipUrl);
+  zipUrl = undefined;
 }
 
 function download(blob: Blob, name: string, label: string) {
@@ -62,16 +74,21 @@ function line(text: string) {
 }
 
 function showResult(row: HTMLElement, file: File, result: CompressedImage, bytes: number) {
-  const { blob, width, height, seconds, hitTarget, usesTarget } = result;
+  const { blob, width, height, seconds, hitTarget, usesTarget, keptOriginal } = result;
   row.dataset.state = hitTarget ? "done" : "error";
   const saved = Math.round((1 - blob.size / file.size) * 100);
   const change = saved > 0 ? `${saved}% smaller` : blob.size > file.size ? "Larger than the original" : "About the same size";
   const sizeNote = usesTarget && hitTarget ? ` · ${blob.size === bytes ? "at" : "under"} ${formatBytes(bytes)}` : "";
-  const name = `${file.name.replace(/\.[^.]+$/, "") || "image"}.${extensions[blob.type]}`;
+  const name = keptOriginal ? file.name : `${file.name.replace(/\.[^.]+$/, "") || "image"}.${extensions[blob.type]}`;
   row.replaceChildren(
     line(`${file.name}: ${formatBytes(file.size)} → ${formatBytes(blob.size)}`),
     line(`${change}${sizeNote} · ${width} × ${height} · ${seconds.toFixed(1)} s`),
   );
+  if (keptOriginal) {
+    row.append(line(hitTarget && usesTarget
+      ? "Already smaller than your target, kept as it is"
+      : "Kept the original image because saving it again would make the file larger."));
+  }
   if (!hitTarget) row.append(line(`Could not get under ${formatBytes(bytes)} at a readable quality. The closest is ${formatBytes(blob.size)}.`));
   outputs.push({ name, blob });
   row.append(download(blob, name, "Download"));
@@ -113,11 +130,13 @@ async function compress() {
     results.append(row);
     return { file, row, progress, message };
   });
-  for (const { file, row, progress, message } of batch) {
+  for (const [index, { file, row, progress, message }] of batch.entries()) {
     if (controller.signal.aborted) return;
     message.textContent = `${file.name}: working…`;
+    let instance: Worker | undefined;
     try {
-      const result = await runTask<CompressedImage>(useWorker(), "compress", { file, format: selected, targetBytes: bytes }, {
+      instance = useWorker();
+      const result = await runTask<CompressedImage>(instance, "compress", { file, format: selected, targetBytes: bytes }, {
         signal: controller.signal,
         onProgress: (value) => { progress.value = value; },
       });
@@ -125,6 +144,13 @@ async function compress() {
       showResult(row, file, result, bytes);
     } catch (error) {
       if (controller.signal.aborted) return;
+      if (!instance || instance !== worker) {
+        for (const pending of batch.slice(index)) {
+          pending.row.dataset.state = "error";
+          pending.row.replaceChildren(line(`${pending.file.name}: Something went wrong with this photo. Try again.`));
+        }
+        break;
+      }
       row.dataset.state = "error";
       row.replaceChildren(line(`${file.name}: ${error instanceof Error ? error.message : "Could not prepare this image."}`));
     }
@@ -178,17 +204,23 @@ for (const button of sizes) button.addEventListener("click", () => {
 
 zipButton.addEventListener("click", async () => {
   const signal = active?.signal;
+  if (!signal || signal.aborted || zipButton.disabled) return;
   zipButton.disabled = true;
   try {
-    const blob = await runTask<Blob>(useWorker(), "zip", outputs, { signal });
-    if (!signal?.aborted) {
-      const link = download(blob, "alloo-images.zip", "Download ZIP");
-      link.click();
-    }
+    const blob = zipBlob ?? await runTask<Blob>(useWorker(), "zip", outputs, { signal });
+    if (signal.aborted) return;
+    zipBlob = blob;
+    zipUrl ??= URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = zipUrl;
+    link.download = "alloo-images.zip";
+    link.click();
+    clearTimeout(zipExpiry);
+    zipExpiry = setTimeout(releaseZipUrl, 60_000);
   } catch {
-    if (!signal?.aborted) status.textContent = "Could not make the ZIP. You can still download each image.";
+    if (!signal.aborted) status.textContent = "Could not make the ZIP. You can still download each image.";
   } finally {
-    zipButton.disabled = false;
+    if (!signal.aborted) zipButton.disabled = false;
   }
 });
 
