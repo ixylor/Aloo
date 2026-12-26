@@ -1,0 +1,42 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop accept="" action="Choose a file" />
+<p id="split-file-name" class="quiet" hidden></p>
+<fieldset id="split-options">
+  <legend>How to split it</legend>
+  <p>
+    <label for="part-size">Part size</label>
+    <input id="part-size" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="for example 100 KB or 5 MB" />
+  </p>
+  <p>
+    <label for="part-count">Number of parts</label>
+    <input id="part-count" type="number" min="2" max="999" step="1" inputmode="numeric" />
+  </p>
+  <small>Fill in one of the two.</small>
+</fieldset>
+<p id="split-status" role="status"></p>
+<section aria-label="Results" id="split-results" hidden></section>
+<details>
+  <summary>How to put the parts back together</summary>
+  <p>Use <a href="/join-files">Join file parts</a> on Alloo, or join them yourself with the parts in one folder:</p>
+  <ul>
+    <li>Windows (Command Prompt): <code id="join-windows">copy /b movie.bin.001+movie.bin.002+movie.bin.003 movie.bin</code></li>
+    <li>Mac or Linux (Terminal): <code id="join-unix">cat movie.bin.0* &gt; movie.bin</code></li>
+  </ul>
+</details>
+<p class="quiet">Each part is cut straight from your file when you download it, so nothing is copied into memory and big files split at once.</p>
+<style>
+  #split-options { display: flex; flex-wrap: wrap; align-items: end; gap: 0 1.25rem }
+  #split-options p { margin: .25rem 0 }
+  #split-options label { display: block }
+  #split-options small { flex-basis: 100% }
+  #part-size { inline-size: 12rem }
+  #part-count { inline-size: 7rem }
+  #split-results :global(ol) { padding-inline-start: 1.25rem; margin: .5rem 0 }
+  #split-results :global(li) { margin-block: .35rem }
+  #split-results :global(li a) { margin-inline-end: .5rem }
+</style>
+<script>
+  import "./client";
+</script>

@@ -1,0 +1,21 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop multiple accept="" action="Choose the parts" />
+<fieldset id="join-options">
+  <legend>Options</legend>
+  <label><input type="checkbox" name="checksum" /> Also show checksum (SHA-256, reads the whole file)</label>
+</fieldset>
+<p id="join-status" role="status"></p>
+<section aria-label="Results" id="join-results" hidden></section>
+<p class="quiet">Add every part (like movie.bin.001, movie.bin.002 …) in any order. Alloo puts them in order by the number at the end and checks none are missing. The joined file is made from your parts as you save it, so nothing is copied into memory.</p>
+<style>
+  #join-results :global(ol) { padding-inline-start: 1.25rem; margin: .5rem 0 }
+  #join-results :global(p) { margin: .35rem 0 }
+  #join-results :global(code) { font-family: ui-monospace, monospace; overflow-wrap: anywhere }
+  #join-results :global(.result) { overflow-wrap: anywhere }
+  #join-results :global(button) { margin-block-start: .5rem }
+</style>
+<script>
+  import "./client";
+</script>
