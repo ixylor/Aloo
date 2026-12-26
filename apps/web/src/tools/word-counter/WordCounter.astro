@@ -1,0 +1,26 @@
+---
+import TextTool from "../shared/TextTool.astro";
+
+const stats = [
+  ["words", "Words"], ["characters", "Characters"], ["charactersNoSpaces", "Characters without spaces"],
+  ["sentences", "Sentences"], ["paragraphs", "Paragraphs"], ["lines", "Lines"],
+  ["readingSeconds", "Reading time"], ["speakingSeconds", "Speaking time"],
+];
+---
+<TextTool output={false}>
+  <dl id="word-stats" slot="before-result">
+    {stats.map(([key, label]) => (
+      <div><dt>{label}</dt><dd data-stat={key}>{key.endsWith("Seconds") ? "0 sec" : "0"}</dd></div>
+    ))}
+  </dl>
+  <p class="quiet">Counts update as you type. Reading time is worked out at 200 words a minute and speaking time at 130. Words in Hindi and other languages are counted too.</p>
+</TextTool>
+<style>
+  #word-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .5rem; margin: .5rem 0 1rem }
+  #word-stats div { background: var(--quiet); border-radius: .75rem; padding: .5rem .75rem }
+  #word-stats dt { font-size: .875rem; color: var(--muted) }
+  #word-stats dd { margin: 0; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums }
+</style>
+<script>
+  import "./client";
+</script>
