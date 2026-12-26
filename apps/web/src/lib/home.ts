@@ -27,7 +27,7 @@ function say(message: string) {
 }
 
 function render() {
-  const kind = file?.type.startsWith("image/") || (file && /\.(?:jpe?g|png|webp|gif|avif|bmp|svg|ico)$/i.test(file.name)) ? "image" : file && /\.zip$/i.test(file.name) ? "zip" : "file";
+  const kind = file?.type.startsWith("image/") || (file && /\.(?:jpe?g|png|webp|gif|avif|bmp|svg|ico)$/i.test(file.name)) ? "image" : file && /\.zip$/i.test(file.name) ? "zip" : file && /\.pdf$/i.test(file.name) ? "pdf" : "file";
   const candidates = file ? index.filter((tool) => tool.inputs.includes(kind) || tool.inputs.includes("file")) : index;
   const ranked = query.value.trim() ? rankTools(candidates, query.value) : file ? candidates : [];
   matches.replaceChildren(...ranked.map(({ name, route, description }) => {
