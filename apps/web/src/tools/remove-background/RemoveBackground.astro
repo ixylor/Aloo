@@ -1,6 +1,13 @@
 ---
 import ImageDrop from "../shared/ImageDrop.astro";
 import { tolerance } from "./settings";
+import { megabytes } from "../../lib/person-matte";
+import models from "../../generated/model-manifest.json";
+
+// The larger of the two ways to run the model, so the note never says less than it downloads.
+const download = models.model.bytes + Math.max(
+  models.cpu.wasm.bytes + 130_000, models.gpu.wasm.bytes + 130_000,
+);
 ---
 <ImageDrop action="Choose a photo" accept="image/jpeg,image/png,image/webp" />
 <p id="bg-status" role="status"></p>
@@ -9,8 +16,13 @@ import { tolerance } from "./settings";
   <fieldset class="choice">
     <legend>How should Alloo find the background?</legend>
     <label><input type="radio" name="bg-source" value="plain" checked /> Plain background (wall, sheet, studio)</label>
-    <label><input type="radio" name="bg-source" value="people" disabled /> Automatic for people (coming next)</label>
+    <label><input type="radio" name="bg-source" value="people" /> Automatic for people</label>
   </fieldset>
+  <div id="bg-people" data-cache={`alloo-model-${models.version}`} data-key={models.model.parts[0].url} hidden>
+    <p class="quiet" id="bg-people-note">Finds the person in the photo and removes everything else, using the MODNet model on this device. <span id="bg-download">This downloads {megabytes(download)} once, then works offline.</span></p>
+    <button type="button" id="bg-find" disabled>Find the person</button>
+    <p class="quiet" id="bg-engine" hidden></p>
+  </div>
   <div class="options">
     <label>Tolerance
       <input id="bg-tolerance" type="range" min={tolerance.min} max={tolerance.max} value={tolerance.initial} aria-describedby="bg-tolerance-note" />
@@ -56,7 +68,10 @@ import { tolerance } from "./settings";
   .choice { border: 0; padding: 0; margin: .25rem 0 .75rem; display: grid; gap: .1rem }
   .choice legend { padding: 0; margin-block-end: .2rem }
   .choice label, .check { display: inline-flex; align-items: center; gap: .45rem; min-block-size: 40px }
-  .choice input, .check input { min-block-size: auto }
+  /* A checkbox or radio is a small box right beside its words, never a stretched field. */
+  .choice input:is([type=radio], [type=checkbox]), .check input {
+    inline-size: auto; min-block-size: auto; flex: none; margin: 0; padding: 0;
+  }
   input[type=color] { inline-size: 3rem; padding: .15rem }
   input[type=range] { inline-size: 11rem; padding-inline: 0 }
   label:has(:disabled) { color: var(--muted) }
