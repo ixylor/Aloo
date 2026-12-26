@@ -52,3 +52,10 @@
 - After a trap or exit, the JPG wrapper drops its instance and starts a fresh one from the same compiled module on the next call.
 - Measured on a 132-byte file declaring a 16384 x 16384 progressive image: WASM memory grew by 3,222,405,120 bytes before and 393,216 bytes after.
 - Not done: a 100-megapixel single-scan file still gets a 400 MB pixel buffer, and WASM memory does not shrink after large successful decodes.
+
+## Resize image
+
+- Resize JPG, PNG, and WebP by pixels, percent, or centimetres. See the output size as you type, keep proportions by default, and download a batch as a ZIP.
+- Resize in the shared image worker. Large reductions use several steps, and each download keeps its original file type.
+- Photo for forms now saves JPGs at 300 DPI, keeps the JFIF header first when adding padding, and warns when a small photo needs to be enlarged. Minimum and maximum file sizes account for forms that count kilobytes differently.
+- Measured 9.34 KiB gzipped before adding a file, including HTML, CSS, and JavaScript. Crop image remains planned.
