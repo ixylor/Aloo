@@ -95,3 +95,15 @@
 - PNG and WebP photos now keep their rotation setting in a small new Exif block, like JPG. WebP keeps the VP8X Exif flag only when that block is written. A shorter 32-byte form (no next-block pointer) is used when that is all the space the removed block freed.
 - The new blocks only reuse space that has already been read, and every new path has native tests for truncated input and lying lengths. Added native, unit, and browser tests.
 - Not done: thumbnails inside a JFIF APP0 header are kept. HEIC, AVIF, and GIF files are still not supported.
+
+## File checksum
+
+- Make CRC32, SHA-256, SHA-512, and SHA-1 checksums for one or many files of any size. Each value has a Copy button. CRC32 and SHA-256 are on by default.
+- "Compare with expected value" recognises the checksum from the pasted value's length, ignores case and spaces, and shows "Match" in green or "Does not match" in red. Pasting a checksum that is not ticked yet ticks it and makes it.
+- The binary engine has a new streaming SHA-256 and SHA-512, written from FIPS 180-4, next to the existing CRC32. The page's worker reads each file in 8 MB pieces, reading the next piece while the current one is hashed, and feeds all ticked checksums from one copy. Only two pieces are held in memory at a time. Progress and MB/s are shown while it runs.
+- SHA-1 is labelled "SHA-1 (older, for checking old downloads)" and uses the browser's built-in SHA-1, which needs the whole file at once, so it is limited to files up to 256 MB.
+- Picks up a file handed over from the homepage. The binary engine loader is now shared by the image worker and the checksum worker.
+- Native tests cover the FIPS 180-4 examples ("", "abc", the 448-bit and 896-bit messages, one million "a") fed in pieces of many sizes. Unit tests check the same values through the WebAssembly engine, compare multi-piece hashing with Node's hashes, and check the value parsing. Browser tests cover mismatches, SHA-512 by paste, several files, SHA-1, copying, and a 64 MB file made in the browser.
+- Measured 9.13 KiB gzipped before adding a file, including HTML, CSS, and JavaScript. binary.wasm is 20,281 bytes.
+- Measured SHA-256 alone at 172–176 MB/s (three runs, 1.1–1.2 s) on a 200 MB file made in headless Chromium on the development laptop, including reading the file. Repeat with `CHECKSUM_SPEED=1 npx playwright test checksum --workers 1 -g "200 MB" --project chromium`.
+- Not done: MD5 is not offered. SHA-1 is not streamed, so it is not available above 256 MB.
