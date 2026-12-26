@@ -67,6 +67,63 @@ describe("worker runtime", () => {
     close();
   });
 
+  it("sends events and waits until the main side has handled each one", async () => {
+    const { main, worker, close } = pair();
+    const log: string[] = [];
+    serveTasks(worker, {
+      work: async (_p: unknown, ctx: any) => {
+        for (const value of [1, 2, 3]) {
+          await ctx.emit(value);
+          log.push(`after ${value}`);
+        }
+        return "done";
+      },
+    });
+    const result = runTask(main, "work", null, {
+      onEvent: async (value: unknown) => {
+        log.push(`got ${value}`);
+        await new Promise((r) => setTimeout(r, 5));
+        log.push(`handled ${value}`);
+      },
+    });
+    await expect(result).resolves.toBe("done");
+    expect(log).toEqual(["got 1", "handled 1", "after 1", "got 2", "handled 2", "after 2", "got 3", "handled 3", "after 3"]);
+    close();
+  });
+
+  it("an event handler that fails rejects the worker's emit", async () => {
+    const { main, worker, close } = pair();
+    serveTasks(worker, {
+      work: async (_p: unknown, ctx: any) => {
+        try { await ctx.emit("x"); return "no"; } catch (error) { return (error as Error).message; }
+      },
+    });
+    await expect(runTask(main, "work", null, { onEvent: () => { throw new Error("could not save"); } })).resolves.toBe("could not save");
+    close();
+    // Without a handler, events are acknowledged at once.
+    const other = pair();
+    serveTasks(other.worker, { plain: async (_p: unknown, ctx: any) => { await ctx.emit(1); return "ok"; } });
+    await expect(runTask(other.main, "plain", null)).resolves.toBe("ok");
+    other.close();
+  });
+
+  it("cancelling while an event is unhandled ends the worker's wait", async () => {
+    const { main, worker, close } = pair();
+    let ended = "";
+    serveTasks(worker, {
+      work: async (_p: unknown, ctx: any) => {
+        try { await ctx.emit(1); ended = "acknowledged"; } catch { ended = "aborted"; }
+      },
+    });
+    const ac = new AbortController();
+    const p = runTask(main, "work", null, { signal: ac.signal, onEvent: () => new Promise(() => {}) });
+    setTimeout(() => ac.abort(), 10);
+    await expect(p).rejects.toThrow(/abort/i);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(ended).toBe("aborted");
+    close();
+  });
+
   it("passes ArrayBuffers through as transferables", async () => {
     const { main, worker, close } = pair();
     serveTasks(worker, { len: async (b: ArrayBuffer) => b.byteLength });

@@ -11,20 +11,28 @@ interface TaskOptions {
   signal?: AbortSignal;
   transfer?: Transferable[];
   onProgress?: (value: number) => void;
+  /** Receives each value the task sends with `emit`; the task waits until this returns (or its
+   * promise settles). If it throws, the task's `emit` rejects with the same message. */
+  onEvent?: (value: unknown) => unknown;
 }
 
 export interface TaskContext {
   signal: AbortSignal;
   progress(value: number): void;
   transfer(...items: Transferable[]): void;
+  /** Sends a value to the main side and resolves once it has been handled there, so a task can
+   * hand over results one at a time. Rejects if the task is cancelled meanwhile. */
+  emit(value: unknown, transfer?: Transferable[]): Promise<void>;
 }
 
 type Request =
   | { kind: "run"; id: string; type: string; payload: unknown }
-  | { kind: "cancel"; id: string };
+  | { kind: "cancel"; id: string }
+  | { kind: "ack"; id: string; seq: number; error?: string };
 
 type Reply =
   | { kind: "progress"; id: string; value: number }
+  | { kind: "event"; id: string; seq: number; value: unknown }
   | { kind: "result"; id: string; value: unknown }
   | { kind: "error"; id: string; name: string; message: string };
 
@@ -34,6 +42,7 @@ export function runTask<T = unknown>(port: TaskPort, type: string, payload: unkn
 
   return new Promise<T>((resolve, reject) => {
     function cleanup() {
+      finished = true;
       port.removeEventListener("message", onMessage);
       port.removeEventListener("error", onFailure);
       port.removeEventListener("messageerror", onFailure);
@@ -55,12 +64,31 @@ export function runTask<T = unknown>(port: TaskPort, type: string, payload: unkn
       }
     }
 
+    let finished = false;
+    async function handleEvent(seq: number, value: unknown) {
+      let error: string | undefined;
+      try {
+        await opts.onEvent?.(value);
+      } catch (reason) {
+        error = reason instanceof Error ? reason.message : String(reason);
+      }
+      if (finished) return;
+      try {
+        port.postMessage({ kind: "ack", id, seq, error } satisfies Request, []);
+      } catch {
+        // The port may have closed meanwhile.
+      }
+    }
+
     function onMessage(event: MessageEvent<Reply>) {
       const reply = event.data;
       if (reply?.id !== id) return;
       switch (reply.kind) {
         case "progress":
           opts.onProgress?.(reply.value);
+          break;
+        case "event":
+          void handleEvent(reply.seq, reply.value);
           break;
         case "result":
           cleanup();
@@ -95,6 +123,8 @@ export function serveTasks<Payloads extends Record<string, unknown>>(
   handlers: { [K in keyof Payloads]: (payload: Payloads[K], context: TaskContext) => unknown },
 ) {
   const running = new Map<string, AbortController>();
+  /** Events waiting for the main side, by task id and sequence number. */
+  const waiting = new Map<string, { resolve(): void; reject(error: Error): void }>();
 
   async function onMessage(event: MessageEvent<Request>) {
     const request = event.data;
@@ -102,11 +132,20 @@ export function serveTasks<Payloads extends Record<string, unknown>>(
       running.get(request.id)?.abort();
       return;
     }
+    if (request?.kind === "ack") {
+      const key = `${request.id}:${request.seq}`;
+      const pending = waiting.get(key);
+      waiting.delete(key);
+      if (request.error === undefined) pending?.resolve();
+      else pending?.reject(new Error(request.error));
+      return;
+    }
     if (request?.kind !== "run" || running.has(request.id)) return;
 
     const { id, type, payload } = request;
     const controller = new AbortController();
     const transfers: Transferable[] = [];
+    let seq = 0;
     running.set(id, controller);
     try {
       const handler = Object.hasOwn(handlers, type) ? handlers[type as keyof Payloads] : undefined;
@@ -118,6 +157,30 @@ export function serveTasks<Payloads extends Record<string, unknown>>(
         },
         transfer(...items) {
           transfers.push(...items);
+        },
+        emit(value, transfer = []) {
+          const { signal } = controller;
+          if (signal.aborted) return Promise.reject(signal.reason);
+          const key = `${id}:${seq}`;
+          const message = { kind: "event", id, seq: seq++, value } satisfies Reply;
+          return new Promise<void>((resolve, reject) => {
+            const onAbort = () => {
+              waiting.delete(key);
+              reject(signal.reason);
+            };
+            signal.addEventListener("abort", onAbort, { once: true });
+            waiting.set(key, {
+              resolve() { signal.removeEventListener("abort", onAbort); resolve(); },
+              reject(error) { signal.removeEventListener("abort", onAbort); reject(error); },
+            });
+            try {
+              port.postMessage(message, transfer);
+            } catch (error) {
+              waiting.delete(key);
+              signal.removeEventListener("abort", onAbort);
+              reject(error);
+            }
+          });
         },
       });
       if (!controller.signal.aborted) port.postMessage({ kind: "result", id, value } satisfies Reply, transfers);
