@@ -33,24 +33,50 @@ export function whitenBackground({ data, width, height }: ImageData) {
   const red = dominant.red / dominant.count;
   const green = dominant.green / dominant.count;
   const blue = dominant.blue / dominant.count;
-  const visited = new Uint8Array(width * height);
-  const queue = new Uint32Array(visited.length);
+  const pixels = width * height;
+  // Brightness of the untouched photo, used to find edges such as the outline of a face.
+  const light = new Uint8Array(pixels);
+  for (let pixel = 0, i = 0; pixel < pixels; pixel++, i += 4) {
+    light[pixel] = (data[i] * 77 + data[i + 1] * 150 + data[i + 2] * 29) >> 8;
+  }
+  const visited = new Uint8Array(pixels);
+  const queue = new Uint32Array(pixels);
   let end = 0;
-  const inner = 18;
-  const outer = 55;
+  // Colour distance from the backdrop: full white inside `inner`, fading out by `outer`.
+  const inner = 14;
+  const outer = 40;
+  // Largest allowed change in tint (red-green and green-blue balance) from the backdrop,
+  // so warm skin tones are kept even when they are as light as the backdrop.
+  const maxTint = 16;
+  // Stop spreading where brightness jumps this much between neighbours.
+  const maxEdge = 24;
+
+  function edge(pixel: number, x: number) {
+    const value = light[pixel];
+    let step = 0;
+    if (x > 0) step = Math.max(step, Math.abs(value - light[pixel - 1]));
+    if (x < width - 1) step = Math.max(step, Math.abs(value - light[pixel + 1]));
+    if (pixel >= width) step = Math.max(step, Math.abs(value - light[pixel - width]));
+    if (pixel < pixels - width) step = Math.max(step, Math.abs(value - light[pixel + width]));
+    return step;
+  }
 
   function visit(pixel: number) {
     if (visited[pixel]) return;
     visited[pixel] = 1;
     const i = pixel * 4;
-    const distance = (data[i] - red) ** 2 + (data[i + 1] - green) ** 2 + (data[i + 2] - blue) ** 2;
+    const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+    const distance = (r - red) ** 2 + (g - green) ** 2 + (b - blue) ** 2;
     if (distance >= outer ** 2) return;
+    const tint = Math.abs((r - g) - (red - green)) + Math.abs((g - b) - (green - blue));
+    if (tint > maxTint) return;
     const fraction = Math.min(1, (outer - Math.sqrt(distance)) / (outer - inner));
     const blend = fraction * fraction * (3 - 2 * fraction);
     for (let channel = i; channel < i + 3; channel++) {
       data[channel] += (255 - data[channel]) * blend;
     }
-    queue[end++] = pixel;
+    // Pixels on a strong edge are whitened but do not spread further.
+    if (edge(pixel, pixel % width) <= maxEdge) queue[end++] = pixel;
   }
 
   for (const pixel of border) visit(pixel);
@@ -60,7 +86,6 @@ export function whitenBackground({ data, width, height }: ImageData) {
     if (x > 0) visit(pixel - 1);
     if (x < width - 1) visit(pixel + 1);
     if (pixel >= width) visit(pixel - width);
-    if (pixel < queue.length - width) visit(pixel + width);
+    if (pixel < pixels - width) visit(pixel + width);
   }
 }
-
