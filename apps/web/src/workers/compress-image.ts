@@ -4,11 +4,21 @@ import { serveTasks } from "../../../../packages/worker-runtime/src/index";
 import { createEngineLoader } from "../../../../packages/engine-loader/src/index";
 import manifest from "../generated/wasm-manifest.json";
 import { compressToTarget } from "../lib/target-size";
+import { readImageSize } from "../lib/image-header";
+import { chooseJpegEncoder } from "../lib/jpeg-encoder";
 import { imageFormats, maxBytes, type CompressRequest, type ImageFormat, type ZipEntry } from "../tools/compress-image/types";
 
 const worker = self as unknown as DedicatedWorkerGlobalScope;
 const engines = createEngineLoader();
-const JPEG_ENCODER = "browser" as "mozjpeg" | "browser";
+const maxPixels = 32_000_000;
+
+function checkPixelCount(width: number, height: number) {
+  const pixels = width * height;
+  if (pixels > maxPixels) {
+    const megapixels = Math.ceil(pixels / 1_000_000);
+    throw new Error(`This photo is too large (${megapixels} megapixels). The limit is 32 megapixels.`);
+  }
+}
 
 function loadJpeg(signal: AbortSignal) {
   return engines.load("image", async ({ signal }) => {
@@ -23,6 +33,10 @@ serveTasks<{ compress: CompressRequest; zip: ZipEntry[] }>(worker, {
   async compress({ file, format, targetBytes }, { signal, progress }) {
     if (file.size > maxBytes) throw new Error("Choose an image of 25 MB or less.");
     const start = performance.now();
+    const header = readImageSize(new Uint8Array(await file.slice(0, 64 * 1024).arrayBuffer()));
+    signal.throwIfAborted();
+    if (!header) throw new Error("This image could not be opened. Try a JPG, PNG, WebP, GIF, or BMP image.");
+    checkPixelCount(header.width, header.height);
     const type = format === "same" ? (file.type as ImageFormat) : format;
     if (!imageFormats.includes(type)) {
       throw new Error("Choose JPG, WebP, or PNG to save this image.");
@@ -35,24 +49,22 @@ serveTasks<{ compress: CompressRequest; zip: ZipEntry[] }>(worker, {
       throw new Error("This image could not be opened. Try another image.");
     }
     try {
-      if (bitmap.width * bitmap.height > 32_000_000) throw new Error("Choose an image of 32 megapixels or less.");
+      checkPixelCount(bitmap.width, bitmap.height);
       const canvas = new OffscreenCanvas(1, 1);
       const context = canvas.getContext("2d", { alpha: type !== "image/jpeg" });
       if (!context) throw new Error("This browser cannot prepare the image. Try another browser.");
       const minScale = Math.min(1, Math.max(.15, 320 / Math.max(bitmap.width, bitmap.height)));
       const dimensions = (scale: number) => {
-        const applied = Math.max(scale, minScale);
         return {
-          width: Math.max(1, Math.round(bitmap.width * applied)),
-          height: Math.max(1, Math.round(bitmap.height * applied)),
+          width: Math.max(1, Math.round(bitmap.width * scale)),
+          height: Math.max(1, Math.round(bitmap.height * scale)),
         };
       };
 
       let attempts = 0;
       let pixels: ImageData | undefined;
-      let jpeg = type === "image/jpeg" && JPEG_ENCODER === "mozjpeg"
-        ? await loadJpeg(signal).catch(() => undefined)
-        : undefined;
+      let jpeg: Awaited<ReturnType<typeof loadJpeg>> | undefined;
+      let jpegFailed = false;
       async function encode(quality: number, scale: number) {
         signal.throwIfAborted();
         const { width, height } = dimensions(scale);
@@ -66,36 +78,44 @@ serveTasks<{ compress: CompressRequest; zip: ZipEntry[] }>(worker, {
           context!.drawImage(bitmap, 0, 0, width, height);
           pixels = undefined;
         }
-        let blob: Blob;
-        if (jpeg && width <= 16384 && height <= 16384) {
-          pixels ??= context!.getImageData(0, 0, width, height);
-          const encoded = jpeg.encode(pixels.data, width, height, Math.max(1, Math.round(quality * 100)));
-          blob = new Blob([encoded], { type });
-          // Let the worker receive cancellation and post progress between trials.
-          await new Promise<void>((resolve) => setTimeout(resolve, 0));
-        } else {
-          blob = await canvas.convertToBlob({ type, quality });
+        let blob: Blob | undefined;
+        if (type === "image/jpeg" && !jpegFailed && width <= 16384 && height <= 16384 &&
+            chooseJpegEncoder(targetBytes, width, height) === "mozjpeg") {
+          try {
+            jpeg ??= await loadJpeg(signal);
+            signal.throwIfAborted();
+            pixels ??= context!.getImageData(0, 0, width, height);
+            const encoded = jpeg.encode(pixels.data, width, height, Math.max(1, Math.round(quality * 100)));
+            blob = new Blob([encoded], { type });
+            // Let the worker receive cancellation and post progress between trials.
+            await new Promise<void>((resolve) => setTimeout(resolve, 0));
+          } catch {
+            signal.throwIfAborted();
+            jpegFailed = true;
+            pixels = undefined;
+          }
         }
+        blob ??= await canvas.convertToBlob({ type, quality });
         if (blob.type !== type) throw new Error("This browser cannot save that file type. Choose another format.");
         progress(Math.min(95, ++attempts * 5));
         return blob;
       }
 
       const usesTarget = type !== "image/png";
-      async function compressLossy() {
-        try {
-          return await compressToTarget(encode, { targetBytes });
-        } catch (error) {
-          signal.throwIfAborted();
-          if (!jpeg) throw error;
-          jpeg = undefined;
-          pixels = undefined;
-          return compressToTarget(encode, { targetBytes });
-        }
+      // Never hand back a bigger file, but only when the format stays the same:
+      // if the user asked for a different format, they get that format.
+      const sameFormat = type === file.type || (type === "image/jpeg" && file.type === "image/jpg");
+      let result;
+      if (usesTarget) {
+        result = await compressToTarget(encode, { targetBytes, originalBytes: sameFormat ? file : undefined, minScale, dimensions });
+      } else {
+        const encoded = await encode(1, 1);
+        const keptOriginal = sameFormat && encoded.size >= file.size;
+        result = { blob: keptOriginal ? file : encoded, scale: 1, hitTarget: true, keptOriginal };
       }
-      const result = usesTarget ? await compressLossy() : { blob: await encode(1, 1), scale: 1, hitTarget: true };
       return {
         blob: result.blob, ...dimensions(result.scale), hitTarget: result.hitTarget, usesTarget,
+        keptOriginal: result.keptOriginal,
         seconds: (performance.now() - start) / 1000,
       };
     } finally {
