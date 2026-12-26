@@ -1,0 +1,39 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop multiple accept="image/jpeg,image/png,image/webp" />
+<fieldset id="resize-settings">
+  <legend>Resize settings</legend>
+  <div class="modes" role="group" aria-label="Size units">
+    <label><input type="radio" name="resize-mode" value="pixels" checked /> Pixels</label>
+    <label><input type="radio" name="resize-mode" value="percent" /> Percent</label>
+    <label><input type="radio" name="resize-mode" value="cm" /> Centimetres</label>
+  </div>
+  <div id="resize-dimensions">
+    <div class="options">
+      <label>Width <input id="resize-width" type="number" min="1" max="16384" /></label>
+      <label>Height <input id="resize-height" type="number" min="1" max="16384" /></label>
+      <label id="resize-dpi-field" hidden>DPI <input id="resize-dpi" type="number" min="1" step="any" value="300" /></label>
+    </div>
+    <label><input id="resize-lock" type="checkbox" checked /> Keep proportions</label>
+  </div>
+  <div id="resize-percent-field" hidden>
+    <div class="options">
+      <label>Percent <input id="resize-percent" type="number" min="0" step="any" value="100" /></label>
+    </div>
+  </div>
+  <p id="resize-warning" hidden>Making a photo bigger can look blurry</p>
+</fieldset>
+<p id="image-status" role="status"></p>
+<section aria-label="Results" id="image-results" hidden></section>
+<div id="image-zip" hidden>
+  <button type="button">Download all as ZIP</button>
+</div>
+<p class="quiet">Choose JPG, PNG, or WebP. Each image keeps its file type.</p>
+<style>
+  .modes { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-block-end: .6rem }
+  #resize-dimensions .options { margin-block-end: .5rem }
+</style>
+<script>
+  import "./client";
+</script>
