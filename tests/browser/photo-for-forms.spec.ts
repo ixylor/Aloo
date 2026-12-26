@@ -66,3 +66,23 @@ test("white background option keeps the subject and whitens a plain backdrop", a
   await page.goto("/photo-for-forms");
   await expect(page.getByLabel(/white background/i).first()).toBeVisible();
 });
+
+test("saved photos say 300 DPI and start with a JFIF header", async ({ page }) => {
+  test.setTimeout(60000);
+  await page.goto("/photo-for-forms");
+  await page.getByLabel(/what is this for/i).first().selectOption("ibps-signature");
+  await page.locator("input[type=file]").first().setInputFiles({ name: "sig.jpg", mimeType: "image/jpeg", buffer: await photo(page, 800, 300) });
+  const out = await download(page);
+  expect([...out.subarray(0, 4)]).toEqual([0xff, 0xd8, 0xff, 0xe0]);
+  expect(out.subarray(6, 10).toString()).toBe("JFIF");
+  expect(out[13]).toBe(1);
+  expect(out.readUInt16BE(14)).toBe(300);
+  expect(out.length).toBeLessThanOrEqual(20 * 1000);
+});
+
+test("warns when a small photo has to be enlarged", async ({ page }) => {
+  await page.goto("/photo-for-forms");
+  await page.getByLabel(/what is this for/i).first().selectOption("passport-photo");
+  await page.locator("input[type=file]").first().setInputFiles({ name: "tiny.jpg", mimeType: "image/jpeg", buffer: await photo(page, 120, 160) });
+  await expect(page.getByText(/blurry|small photo|enlarg/i).first()).toBeVisible({ timeout: 20000 });
+});
