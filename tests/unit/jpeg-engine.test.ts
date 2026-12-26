@@ -75,3 +75,99 @@ describe("jpeg engine (MozJPEG in C -> WASM)", () => {
     expect(gzipSync(readFileSync(WASM)).length).toBeLessThan(300 * 1024);
   });
 });
+
+// A ~300-byte file that declares a 16384 x 16384 progressive colour image.
+function hostileJpeg() {
+  const out: number[] = [];
+  const word = (w: number) => out.push(w >> 8, w & 0xff);
+  word(0xffd8);
+  word(0xffdb); word(67); out.push(0, ...new Array(64).fill(1));
+  word(0xffc2); word(17); out.push(8); word(16384); word(16384);
+  out.push(3, 1, 0x11, 0, 2, 0x11, 0, 3, 0x11, 0);
+  word(0xffc4); word(20); out.push(0x00, 1, ...new Array(15).fill(0), 0);
+  word(0xffda); word(12); out.push(3, 1, 0, 2, 0, 3, 0, 0, 0, 0);
+  out.push(0, 0, 0, 0);
+  word(0xffd9);
+  return Uint8Array.from(out);
+}
+
+// A module with the engine's exports whose codec calls trap.
+function trappingModule() {
+  const section = (id: number, body: number[]) => [id, body.length, ...body];
+  const name = (text: string) => [text.length, ...Array.from(text, (c) => c.charCodeAt(0))];
+  const i32 = 0x7f;
+  const types = [5,
+    0x60, 0, 0,
+    0x60, 1, i32, 1, i32,
+    0x60, 1, i32, 0,
+    0x60, 7, ...new Array(7).fill(i32), 1, i32,
+    0x60, 5, ...new Array(5).fill(i32), 1, i32];
+  const exports = [6,
+    ...name("memory"), 2, 0,
+    ...name("_initialize"), 0, 0,
+    ...name("alloo_alloc"), 0, 1,
+    ...name("alloo_free"), 0, 2,
+    ...name("alloo_jpeg_encode"), 0, 3,
+    ...name("alloo_jpeg_decode"), 0, 4];
+  const empty = [2, 0, 0x0b];
+  const trap = [3, 0, 0x00, 0x0b];
+  // alloo_alloc grows memory by one page and returns the new page's address.
+  const grow = [9, 0, 0x41, 1, 0x40, 0, 0x41, 16, 0x74, 0x0b];
+  return Uint8Array.from([
+    0x00, 0x61, 0x73, 0x6d, 1, 0, 0, 0,
+    ...section(1, types),
+    ...section(3, [5, 0, 1, 2, 3, 4]),
+    ...section(5, [1, 0, 1]),
+    ...section(7, exports),
+    ...section(10, [5, ...empty, ...grow, ...empty, ...trap, ...trap]),
+  ]);
+}
+
+describe("jpeg engine: damaged and hostile files", () => {
+  const W = 160, H = 120, px = photoLike(W, H);
+
+  it("rejects a tiny file declaring a huge image without growing memory", () => {
+    const jpeg = hostileJpeg();
+    expect(jpeg.length).toBeLessThan(400);
+    const before = eng.memoryBytes();
+    expect(() => eng.decode(jpeg)).toThrow();
+    expect(eng.memoryBytes() - before).toBeLessThan(300 * 1024 * 1024);
+  });
+
+  it("still decodes after rejecting a hostile file", () => {
+    expect(() => eng.decode(hostileJpeg())).toThrow();
+    const d = eng.decode(eng.encode(px, W, H, 90));
+    expect([d.width, d.height]).toEqual([W, H]);
+  });
+
+  it("decodes a file with stray bytes before a marker", () => {
+    const j = eng.encode(px, W, H, 90);
+    let at = 2;
+    while (!(j[at] === 0xff && j[at + 1] === 0xdb)) at++;
+    const damaged = new Uint8Array(j.length + 3);
+    damaged.set(j.subarray(0, at));
+    damaged.set([0x00, 0x12, 0x34], at);
+    damaged.set(j.subarray(at), at + 3);
+    const d = eng.decode(damaged);
+    expect([d.width, d.height]).toEqual([W, H]);
+    expect(ssim({ data: px, width: W, height: H }, d)).toBeGreaterThan(0.95);
+  });
+
+  it("decodes a file missing its end marker", () => {
+    for (const progressive of [false, true]) {
+      const j = eng.encode(px, W, H, 90, { progressive });
+      const d = eng.decode(j.subarray(0, j.length - 2));
+      expect([d.width, d.height]).toEqual([W, H]);
+      expect(ssim({ data: px, width: W, height: H }, d)).toBeGreaterThan(0.95);
+    }
+  });
+
+  it("starts a fresh instance after the engine traps", async () => {
+    const fake = await createJpegEngine(trappingModule());
+    const start = fake.memoryBytes();
+    expect(() => fake.decode(new Uint8Array(8))).toThrow();
+    expect(fake.memoryBytes()).toBe(start);
+    expect(() => fake.encode(new Uint8ClampedArray(4), 1, 1, 75)).toThrow();
+    expect(fake.memoryBytes()).toBe(start);
+  });
+});

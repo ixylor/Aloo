@@ -9,7 +9,7 @@ export const jpegSources = `
   jdapimin jdapistd jdatadst jdatasrc jdcoefct jdcolor jddctmgr jdhuff jdinput
   jdmainct jdmarker jdmaster jdmerge jdphuff jdpostct jdsample
   jdtrans jerror jfdctflt jfdctfst jfdctint jidctflt jidctfst
-  jidctint jidctred jquant1 jquant2 jutils jmemmgr jmemnobs jsimd_none
+  jidctint jidctred jquant1 jquant2 jutils jmemmgr jsimd_none
 `.trim().split(/\s+/).map((name) => join(mozjpegDir, name + ".c"));
 
 export const jpegIncludes = ["-I", join(enginesDir, "image", "config"), "-I", mozjpegDir];
