@@ -6,7 +6,7 @@ const file = (name: string, data: string | Buffer, mimeType = "application/octet
 function trackUploads(page: Page) {
   const bad: string[] = [];
   page.on("request", (r) => {
-    if (r.method() !== "GET" || !r.url().startsWith("http://localhost:4321")) bad.push(`${r.method()} ${r.url()}`);
+    if (r.method() !== "GET" || !r.url().startsWith("http://localhost:4322")) bad.push(`${r.method()} ${r.url()}`);
   });
   return bad;
 }

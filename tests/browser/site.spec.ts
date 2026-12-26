@@ -5,7 +5,7 @@ test("homepage explains the product and search finds tools", async ({ page }) =>
   const wasm: string[] = [], foreign: string[] = [];
   page.on("request", (r) => {
     if (r.url().includes(".wasm")) wasm.push(r.url());
-    if (!r.url().startsWith("http://localhost:4321") && !r.url().startsWith("data:")) foreign.push(r.url());
+    if (!r.url().startsWith("http://localhost:4322") && !r.url().startsWith("data:")) foreign.push(r.url());
   });
   await page.goto("/");
   await expect(page).toHaveTitle(/Alloo/);
@@ -43,3 +43,29 @@ for (const t of availableTools()) {
     expect(errors).toEqual([]);
   });
 }
+
+test("adding a file to the home composer suggests tools for that file", async ({ page }) => {
+  await page.goto("/");
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64)]);
+  await page.locator("input[type=file]").first().setInputFiles({ name: "scan.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByText("scan.png").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /compress image/i }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /checksum/i }).first()).toBeVisible();
+});
+
+test("the chosen tool starts with the handed-over file", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("input[type=file]").first().setInputFiles({ name: "check.txt", mimeType: "text/plain", buffer: Buffer.from("123456789") });
+  await page.getByRole("link", { name: /checksum/i }).first().click();
+  await expect(page).toHaveURL(/\/checksum/);
+  await expect(page.getByText("cbf43926")).toBeVisible();
+});
+
+test("layout works on a narrow phone without horizontal scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const path of ["/", "/compress-image", "/checksum"]) {
+    await page.goto(path);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, path).toBeLessThanOrEqual(1);
+  }
+});
