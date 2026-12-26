@@ -10,3 +10,5 @@ The foundation adds no npm dependencies. Package sizes below are measured instal
 - `vitest` 5.1.2 (MIT, 2,844 KiB) runs the unit and performance tests.
 
 - Zig (MIT), an external build tool. Compiles the binary engine to native code and WebAssembly. It is never shipped to the browser.
+
+- `fflate` 0.8.2 (MIT, 755 KiB installed, 4.4 KB gzipped browser chunk) packages image downloads as a ZIP in the worker. It loads on demand when the user requests the archive.
