@@ -1,0 +1,45 @@
+import { test, expect } from "@playwright/test";
+import { availableTools } from "../../packages/tool-registry/src/index";
+
+test("homepage explains the product and search finds tools", async ({ page }) => {
+  const wasm: string[] = [], foreign: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes(".wasm")) wasm.push(r.url());
+    if (!r.url().startsWith("http://localhost:4321") && !r.url().startsWith("data:")) foreign.push(r.url());
+  });
+  await page.goto("/");
+  await expect(page).toHaveTitle(/Alloo/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const search = page.getByRole("searchbox");
+  await search.fill("compress");
+  await expect(page.getByRole("link", { name: /compress image/i }).first()).toBeVisible();
+  await search.fill("passport");
+  await expect(page.getByRole("link", { name: /photo/i }).first()).toBeVisible();
+  expect(wasm).toEqual([]);
+  expect(foreign).toEqual([]);
+});
+
+test("search works from the keyboard: Enter opens the top result", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("searchbox").fill("word count");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/word-counter\/?$/);
+});
+
+test("recently used tools are remembered locally", async ({ page }) => {
+  await page.goto("/checksum");
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: /recent/i }).getByRole("link", { name: /checksum/i })).toBeVisible();
+});
+
+for (const t of availableTools()) {
+  test(`tool page loads: ${t.id}`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    const res = await page.goto(t.route);
+    expect(res?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(t.name);
+    await expect(page.getByRole("region", { name: /related/i })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}

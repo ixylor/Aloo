@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+engines/*/build/
+apps/web/public/wasm/
+build/
+test-results/
+playwright-report/
+*.log

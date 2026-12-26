@@ -1,0 +1,18 @@
+{
+  "name": "alloo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.25.0",
+  "scripts": {
+    "dev": "pnpm --filter @alloo/web dev",
+    "build:wasm": "node scripts/build-wasm.mjs",
+    "build:native": "node scripts/build-native.mjs",
+    "build": "pnpm build:wasm && pnpm --filter @alloo/web build",
+    "test": "vitest run",
+    "test:native": "node scripts/build-native.mjs --test",
+    "test:e2e": "playwright test",
+    "test:budget": "vitest run tests/performance",
+    "bench": "node benchmarks/run.mjs",
+    "check": "pnpm build && pnpm test && pnpm test:native && pnpm test:e2e"
+  }
+}

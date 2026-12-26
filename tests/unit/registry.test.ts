@@ -1,0 +1,78 @@
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import {
+  tools, categories, getTool, searchTools, relatedTools, availableTools,
+} from "../../packages/tool-registry/src/index";
+
+describe("tool registry", () => {
+  it("has unique ids and routes of the form /<id>", () => {
+    const ids = tools.map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const t of tools) {
+      expect(t.id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      expect(t.route).toBe(`/${t.id}`);
+      expect(t.name.length).toBeGreaterThan(2);
+      expect(t.description.length).toBeGreaterThan(15);
+      expect(t.description.length).toBeLessThan(170);
+      expect(t.keywords.length).toBeGreaterThan(0);
+      expect(t.icon.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("every tool belongs to a known category, every category has an available tool", () => {
+    const catIds = new Set(categories.map((c) => c.id));
+    for (const t of tools) expect(catIds.has(t.category)).toBe(true);
+    for (const c of categories) {
+      expect(availableTools().some((t) => t.category === c.id)).toBe(true);
+    }
+  });
+
+  it("related tools exist and do not reference themselves", () => {
+    for (const t of tools) {
+      for (const r of t.related) {
+        expect(getTool(r), `${t.id} -> ${r}`).toBeDefined();
+        expect(r).not.toBe(t.id);
+      }
+    }
+  });
+
+  it("ships the required first-wave tools as available", () => {
+    const must = [
+      "compress-image", "resize-image", "convert-image", "crop-image", "photo-for-forms",
+      "remove-exif", "file-type-detector", "checksum", "compare-files", "hex-viewer",
+      "split-file", "join-files", "encrypt-file", "decrypt-file", "word-counter",
+      "case-converter", "json-formatter", "csv-to-json", "json-to-csv", "base64",
+      "url-encode", "remove-duplicate-lines", "sort-text", "text-compare",
+      "password-generator", "uuid-generator", "percentage-calculator", "age-calculator",
+      "unit-converter", "qr-code-generator",
+    ];
+    for (const id of must) expect(getTool(id)?.status, id).toBe("available");
+    expect(availableTools().length).toBeGreaterThanOrEqual(must.length);
+  });
+
+  it("search matches names and keywords, case-insensitively, best match first", () => {
+    expect(searchTools("compress")[0].id).toBe("compress-image");
+    expect(searchTools("SHA256").map((t) => t.id)).toContain("checksum");
+    expect(searchTools("kb").map((t) => t.id)).toContain("compress-image");
+    expect(searchTools("passport").map((t) => t.id)).toContain("photo-for-forms");
+    expect(searchTools("")).toEqual([]);
+    expect(searchTools("zzzz-no-such-tool")).toEqual([]);
+  });
+
+  it("search excludes tools that are not available", () => {
+    for (const t of searchTools("a")) expect(t.status).toBe("available");
+  });
+
+  it("relatedTools returns available tools, respects the limit", () => {
+    const r = relatedTools("compress-image", 3);
+    expect(r.length).toBeGreaterThan(0);
+    expect(r.length).toBeLessThanOrEqual(3);
+    for (const t of r) expect(t.status).toBe("available");
+  });
+
+  it("does not import engines, workers or wasm (stays tiny)", () => {
+    const src = readFileSync("packages/tool-registry/src/index.ts", "utf8");
+    expect(src).not.toMatch(/import\s.*(engine|worker|\.wasm)/i);
+    expect(src).not.toMatch(/import\(/);
+  });
+});
