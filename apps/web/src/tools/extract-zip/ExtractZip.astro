@@ -1,0 +1,36 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop accept=".zip,application/zip,application/x-zip-compressed" action="Choose a ZIP file" />
+<p id="zip-status" role="status"></p>
+<section aria-label="Results" id="zip-results" hidden>
+  <p id="zip-summary"></p>
+  <p class="zip-actions">
+    <label><input type="checkbox" id="select-all" /> Select all</label>
+    <button type="button" id="download-selected" disabled>Download selected</button>
+    <button type="button" id="download-all" class="primary">Download all</button>
+  </p>
+  <progress id="zip-progress" max="1" aria-label="Taking files out" hidden></progress>
+  <div id="zip-message"></div>
+  <ul id="zip-list"></ul>
+  <p id="zip-more" class="quiet" hidden></p>
+</section>
+<p class="quiet">Nothing is taken out until you ask. Each file is unpacked on this device and saved as a normal download; folder names are shown here but your browser saves the files side by side. Names that could save a file outside its folder (like "../") are made safe, and archives that would unpack to a huge size are stopped.</p>
+<style>
+  .zip-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem }
+  #zip-list { list-style: none; padding: 0; margin: .5rem 0; font-size: .95rem }
+  #zip-list :global(li) {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0 .5rem; min-block-size: 44px;
+    padding-inline-start: calc(var(--depth, 0) * 1.25rem); border-block-end: 1px solid var(--line); overflow-wrap: anywhere;
+  }
+  #zip-list :global(label) { flex: 1; min-inline-size: 0 }
+  #zip-list :global(.folder) { font-weight: 650 }
+  #zip-list :global(button) { min-block-size: 36px; padding-block: .2rem; font-size: .875rem }
+  #zip-list :global(small) { white-space: nowrap }
+  #zip-message :global(.result) { overflow-wrap: anywhere }
+  #zip-message :global(ul) { margin: .35rem 0 0; padding-inline-start: 1.25rem }
+  #zip-progress { inline-size: 100% }
+</style>
+<script>
+  import "./client";
+</script>

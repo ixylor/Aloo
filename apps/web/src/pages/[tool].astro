@@ -31,6 +31,8 @@ import UnitConverter from "../tools/unit-converter/UnitConverter.astro";
 import PasswordGenerator from "../tools/password-generator/PasswordGenerator.astro";
 import UuidGenerator from "../tools/uuid-generator/UuidGenerator.astro";
 import QrCodeGenerator from "../tools/qr-code-generator/QrCodeGenerator.astro";
+import ZipFiles from "../tools/zip-files/ZipFiles.astro";
+import ExtractZip from "../tools/extract-zip/ExtractZip.astro";
 
 const views = {
   "compress-image": CompressImage, "photo-for-forms": PhotoForForms, "resize-image": ResizeImage, "crop-image": CropImage,
@@ -41,6 +43,7 @@ const views = {
   "remove-duplicate-lines": RemoveDuplicateLines, "sort-text": SortText, "text-compare": TextCompare,
   "percentage-calculator": PercentageCalculator, "age-calculator": AgeCalculator, "unit-converter": UnitConverter,
   "password-generator": PasswordGenerator, "uuid-generator": UuidGenerator, "qr-code-generator": QrCodeGenerator,
+  "zip-files": ZipFiles, "extract-zip": ExtractZip,
 };
 const textLimits = "Type, paste or open text files up to 25 MB. Very long text is worked on in the background.";
 // The limits line under a tool; image tools use the default.
@@ -51,6 +54,8 @@ const limits: Record<string, string> = {
   "hex-viewer": "One file of any size. Only the part on screen is read, 64 KB at a time.",
   "split-file": "One file of any size, into up to 999 parts.",
   "join-files": "Up to 999 parts of any size.",
+  "zip-files": "Files and folders of any size, read 1 MB at a time. Your browser keeps the finished ZIP until you save it.",
+  "extract-zip": "ZIP files of any size with up to 500,000 files (fewer when names are long). Each file taken out must fit in your browser’s storage; one go of unpacking stops at 2 GB, so take out very large sets of files a few at a time.",
   "encrypt-file": "Files of any size, as many as you like. Each file is read 1 MB at a time.",
   "decrypt-file": "Files of any size, as many as you like. Files in Alloo's first locked format open up to 256 MB.",
   "word-counter": textLimits,

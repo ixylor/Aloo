@@ -52,6 +52,8 @@ const planned: ToolDetails[] = [
   ["compare-files", "Compare two files", "Check whether two files match and see where they differ.", "files", "binary difference bytes match", "file", "comparison", "binary", false, false, "checksum hex-viewer"],
   ["hex-viewer", "Look inside a file", "See the raw bytes inside a file, in hex and as text.", "files", "hex viewer dump binary bytes inspect hexadecimal offset", "file", "text", "none", false, false, "file-type-detector compare-files"],
   ["split-file", "Split file", "Break a large file into smaller parts that are easier to send or store.", "files", "parts chunks divide pieces 001", "file", "file", "none", false, false, "join-files"],
+  ["zip-files", "Zip files", "Pack files or a whole folder into one ZIP archive.", "files", "archive compress folder pack zip", "file", "zip", "archive", true, false, "extract-zip split-file"],
+  ["extract-zip", "Extract ZIP", "Open a ZIP archive and save the files inside.", "files", "unzip unpack open zip archive", "zip", "file", "archive", false, false, "zip-files file-type-detector"],
   ["join-files", "Join file parts", "Put the parts of a split file back together.", "files", "parts chunks combine merge pieces 001", "file", "file", "none", false, false, "split-file"],
   ["encrypt-file", "Lock a file", "Protect a file with a password before sharing it.", "security", "encrypt secure aes privacy", "file", "encrypted-file", "crypto", false, true, "decrypt-file password-generator"],
   ["decrypt-file", "Unlock a file", "Open a file locked with Alloo using its password.", "security", "decrypt open aes password", "encrypted-file", "file", "crypto", false, false, "encrypt-file"],
@@ -81,8 +83,6 @@ const soon: ToolDetails[] = [
   ["pdf-to-images", "PDF to images", "Save each page of a PDF as a picture.", "pdf", "jpg png convert", "pdf", "image", "pdf"],
   ["remove-background", "Remove image background", "Remove the background from a photo.", "images", "transparent cutout", "image", "image", "image"],
   ["send-files", "Send files", "Share a file with another device.", "files", "share transfer", "file", "file", "none"],
-  ["zip-files", "Zip files", "Pack several files into a ZIP archive.", "files", "archive compress", "file", "zip", "archive"],
-  ["extract-zip", "Extract ZIP", "Open a ZIP archive to get the files inside.", "files", "unzip unpack", "zip", "file", "archive"],
   ["video-to-gif", "Video to GIF", "Turn a short video clip into an animated picture.", "files", "animation convert", "video", "gif", "none"],
   ["trim-audio", "Trim audio", "Keep just the part of a sound recording you want.", "files", "cut clip mp3", "audio", "audio", "none"],
 ];
@@ -104,7 +104,7 @@ export const tools = [
     ["compress-image", "photo-for-forms", "resize-image", "crop-image", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files", "hex-viewer", "split-file", "join-files", "encrypt-file", "decrypt-file",
       "word-counter", "case-converter", "json-formatter", "csv-to-json", "json-to-csv", "base64", "url-encode",
       "remove-duplicate-lines", "sort-text", "text-compare", "percentage-calculator", "age-calculator", "unit-converter",
-      "password-generator", "uuid-generator", "qr-code-generator"].includes(details[0]) ? "available" : "soon")),
+      "password-generator", "uuid-generator", "qr-code-generator", "zip-files", "extract-zip"].includes(details[0]) ? "available" : "soon")),
 ];
 
 const byId = new Map(tools.map((tool) => [tool.id, tool]));

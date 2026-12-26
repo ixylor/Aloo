@@ -1,0 +1,37 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop multiple accept="" action="Choose files" />
+<p class="zip-folder">
+  <button type="button" id="pick-folder">Choose a folder</button>
+  <input type="file" id="folder" webkitdirectory multiple hidden aria-label="Choose a folder" />
+  <small>Or drop a folder on the box above. Folders inside it are kept.</small>
+</p>
+<p id="zip-chosen" hidden></p>
+<fieldset id="zip-options">
+  <legend>Compression</legend>
+  <label><input type="radio" name="mode" value="smaller" checked /> Smaller (slower)</label>
+  <label><input type="radio" name="mode" value="faster" /> Faster</label>
+  <label><input type="radio" name="mode" value="store" /> Store only (no compression)</label>
+  <small>Photos, videos, music and ZIP files are already compressed, so they are always stored as they are.</small>
+</fieldset>
+<p class="zip-make">
+  <button type="button" id="make-zip" class="primary" disabled>Make ZIP</button>
+  <button type="button" id="clear-files" hidden>Start over</button>
+</p>
+<p id="zip-status" role="status"></p>
+<section aria-label="Results" id="zip-results" hidden></section>
+<p class="quiet">The ZIP is made on this device; nothing is uploaded. Files are read 1 MB at a time, and the finished ZIP is kept by your browser until you save it.</p>
+<style>
+  .zip-folder { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem }
+  #zip-options { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem }
+  #zip-options small { flex-basis: 100% }
+  .zip-make { display: flex; flex-wrap: wrap; gap: .5rem }
+  #zip-chosen { overflow-wrap: anywhere }
+  #zip-chosen :global(ul) { margin: .35rem 0 0; padding-inline-start: 1.25rem; max-block-size: 14rem; overflow-y: auto }
+  #zip-results :global(.result) { overflow-wrap: anywhere }
+  #zip-results :global(progress) { inline-size: 100% }
+</style>
+<script>
+  import "./client";
+</script>
