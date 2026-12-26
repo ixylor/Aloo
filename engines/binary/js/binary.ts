@@ -37,7 +37,8 @@ function toHex(bytes: Uint8Array) {
   for (const byte of bytes) text += byte.toString(16).padStart(2, "0");
   return text;
 }
-const headerSize = 16;
+/** detect() looks at most at this many bytes from the start (ZIP entry names, disc images). */
+export const detectBytes = 64 * 1024;
 
 export async function createBinaryEngine(bytes: ArrayBuffer | ArrayBufferView) {
   const source = ArrayBuffer.isView(bytes)
@@ -152,7 +153,7 @@ export async function createBinaryEngine(bytes: ArrayBuffer | ArrayBufferView) {
   }
 
   function detect(input: Uint8Array) {
-    const header = input.subarray(0, headerSize);
+    const header = input.subarray(0, detectBytes);
     if (!header.length) return null;
     return withAllocation(header.length, (pointer, memory) => {
       memory.set(header, pointer);
