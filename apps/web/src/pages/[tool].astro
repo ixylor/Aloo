@@ -38,6 +38,8 @@ import MergePdf from "../tools/merge-pdf/MergePdf.astro";
 import SplitPdf from "../tools/split-pdf/SplitPdf.astro";
 import RotatePdf from "../tools/rotate-pdf/RotatePdf.astro";
 import RemoveBackground from "../tools/remove-background/RemoveBackground.astro";
+import SendFiles from "../tools/send-files/SendFiles.astro";
+import { devSignalUrl, signalUrl } from "../lib/send-files";
 
 const views = {
   "compress-image": CompressImage, "photo-for-forms": PhotoForForms, "resize-image": ResizeImage, "crop-image": CropImage,
@@ -50,7 +52,7 @@ const views = {
   "password-generator": PasswordGenerator, "uuid-generator": UuidGenerator, "qr-code-generator": QrCodeGenerator,
   "zip-files": ZipFiles, "extract-zip": ExtractZip, "images-to-pdf": ImagesToPdf,
   "merge-pdf": MergePdf, "split-pdf": SplitPdf, "rotate-pdf": RotatePdf,
-  "remove-background": RemoveBackground,
+  "remove-background": RemoveBackground, "send-files": SendFiles,
 };
 const textLimits = "Type, paste or open text files up to 25 MB. Very long text is worked on in the background.";
 // The limits line under a tool; image tools use the default.
@@ -84,6 +86,7 @@ const limits: Record<string, string> = {
   "unit-converter": "Everything is worked out on this device. Nothing you type is sent anywhere.",
   "password-generator": "Passwords are made on this device and never saved. Length 8 to 128 characters.",
   "uuid-generator": "IDs are made on this device. Up to 1,000 at a time.",
+  "send-files": "Files of any size, as many as you like. Keep this page open on both devices until the transfer finishes; received files are kept by your browser until you save them.",
   "qr-code-generator": "The code is made on this device. Up to about 2,900 characters with low error correction; less with higher levels or non-English letters.",
 };
 export function getStaticPaths() {
@@ -94,6 +97,11 @@ const { tool } = Astro.props;
 const View = views[tool.id as keyof typeof views];
 const category = categories.find(({ id }) => id === tool.category)!;
 const related = tool.related.map((id: string) => getTool(id)!);
+if (tool.id === "send-files") {
+  // Only this page may talk to the pairing server (or, when opened from this computer, the local one).
+  const servers = [signalUrl(import.meta.env.PUBLIC_SIGNAL_URL, "alloo.app"), devSignalUrl];
+  Astro.csp.insertDirective(`connect-src ${servers.flatMap((url) => [url, url.replace(/^http/, "ws")]).join(" ")}`);
+}
 ---
 <Tool {tool} {category} {related} limits={limits[tool.id]}>
   <View />

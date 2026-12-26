@@ -16,7 +16,7 @@ const { tool, category, related, limits } = Astro.props;
       {related.map((item) => <li>{item.status === "available" ? <a href={item.route}>{item.name}</a> : <>{item.name}<small>&nbsp;(soon)</small></>}</li>)}
     </ul>
   </section>
-  <p class="quiet">Your files stay on this device. {limits ?? (tool.batch
+  <p class="quiet">{tool.offline ? "Your files stay on this device." : "Your files go only to the device you connect to, never to a server."} {limits ?? (tool.batch
     ? "Up to 20 images at a time, 25 MB and 32 megapixels each."
     : "One image at a time, up to 25 MB and 32 megapixels.")}</p>
 </Base>
