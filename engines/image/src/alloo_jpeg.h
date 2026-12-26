@@ -12,5 +12,7 @@ int alloo_jpeg_encode(const uint8_t *rgba, uint32_t width, uint32_t height,
                       int quality, int progressive, uint8_t **out, size_t *length);
 int alloo_jpeg_decode(const uint8_t *jpeg, size_t length, uint8_t **out,
                       uint32_t *width, uint32_t *height);
+/* Peak bytes held by the most recent decode: library memory plus pixels. */
+size_t alloo_jpeg_peak_bytes(void);
 
 #endif

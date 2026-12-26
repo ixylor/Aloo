@@ -5,9 +5,15 @@
 #include <stdlib.h>
 #include <jpeglib.h>
 #include <jerror.h>
+#include <jmemsys.h>
 
 #define MAX_DIMENSION 16384u
 #define MAX_BUFFER ((size_t)MAX_DIMENSION * MAX_DIMENSION * 4)
+/* Decode limits for untrusted files. */
+#define MAX_DECODE_PIXELS 100000000u
+#define MAX_DECODE_MEMORY ((size_t)256 << 20)
+#define MAX_SCANS 500
+#define MAX_WARNINGS 100
 
 typedef union {
   size_t size;
@@ -47,8 +53,84 @@ static _Noreturn void jpeg_failed(j_common_ptr info) {
 }
 
 static void jpeg_message(j_common_ptr info, int level) {
-  /* Reject damaged inputs, including premature end of file. */
-  if (level < 0) jpeg_failed(info);
+  /* Tolerate a little damage, such as stray bytes before a marker, but reject
+   * files that end early or keep producing warnings. */
+  if (level < 0 && (info->err->msg_code == JWRN_JPEG_EOF ||
+                    ++info->err->num_warnings > MAX_WARNINGS)) {
+    jpeg_failed(info);
+  }
+}
+
+/* Library memory. A decode attaches a budget through client_data; requests
+ * beyond it fail with a library error instead of growing memory. */
+typedef struct {
+  size_t used;
+  size_t limit;
+  size_t peak;
+} Budget;
+
+static size_t last_peak;
+
+size_t alloo_jpeg_peak_bytes(void) {
+  return last_peak;
+}
+
+static void budget_add(Budget *budget, size_t size) {
+  budget->used += size;
+  if (budget->used > budget->peak) budget->peak = budget->used;
+}
+
+static void *budget_alloc(j_common_ptr info, size_t size) {
+  Budget *budget = info->client_data;
+  if (budget && size > budget->limit - budget->used) return NULL;
+  void *data = malloc(size);
+  if (data && budget) budget_add(budget, size);
+  return data;
+}
+
+static void budget_free(j_common_ptr info, void *data, size_t size) {
+  Budget *budget = info->client_data;
+  if (data && budget) budget->used -= size;
+  free(data);
+}
+
+void *jpeg_get_small(j_common_ptr info, size_t size) {
+  return budget_alloc(info, size);
+}
+
+void jpeg_free_small(j_common_ptr info, void *data, size_t size) {
+  budget_free(info, data, size);
+}
+
+void *jpeg_get_large(j_common_ptr info, size_t size) {
+  return budget_alloc(info, size);
+}
+
+void jpeg_free_large(j_common_ptr info, void *data, size_t size) {
+  budget_free(info, data, size);
+}
+
+size_t jpeg_mem_available(j_common_ptr info, size_t min_needed, size_t max_needed,
+                          size_t allocated) {
+  (void)min_needed;
+  const size_t limit = (size_t)info->mem->max_memory_to_use;
+  if (!limit) return max_needed;
+  return limit > allocated ? limit - allocated : 0;
+}
+
+void jpeg_open_backing_store(j_common_ptr info, backing_store_ptr store, long size) {
+  (void)store;
+  (void)size;
+  ERREXIT(info, JERR_NO_BACKING_STORE);
+}
+
+long jpeg_mem_init(j_common_ptr info) {
+  (void)info;
+  return 0;
+}
+
+void jpeg_mem_term(j_common_ptr info) {
+  (void)info;
 }
 
 static struct jpeg_error_mgr *jpeg_errors(JpegError *error) {
@@ -158,8 +240,15 @@ int alloo_jpeg_encode(const uint8_t *rgba, uint32_t width, uint32_t height,
 typedef struct {
   struct jpeg_decompress_struct info;
   JpegError error;
+  struct jpeg_progress_mgr progress;
+  Budget budget;
   uint8_t *pixels;
 } Decoder;
+
+/* Progressive files can hold thousands of scans that each revisit every block. */
+static void decode_progress(j_common_ptr info) {
+  if (((j_decompress_ptr)info)->input_scan_number > MAX_SCANS) jpeg_failed(info);
+}
 
 int alloo_jpeg_decode(const uint8_t *jpeg, size_t length, uint8_t **out,
                       uint32_t *width, uint32_t *height) {
@@ -172,23 +261,37 @@ int alloo_jpeg_decode(const uint8_t *jpeg, size_t length, uint8_t **out,
   if (!decoder) return 1;
   j_decompress_ptr info = &decoder->info;
   info->err = jpeg_errors(&decoder->error);
+  decoder->budget.limit = MAX_DECODE_MEMORY;
+  info->client_data = &decoder->budget;
+  last_peak = 0;
   if (setjmp(decoder->error.jump)) {
     jpeg_destroy_decompress(info);
     alloo_free(decoder->pixels);
+    last_peak = decoder->budget.peak;
     free(decoder);
     return 1;
   }
 
   jpeg_create_decompress(info);
+  info->mem->max_memory_to_use = (long)MAX_DECODE_MEMORY;
+  decoder->progress.progress_monitor = decode_progress;
+  info->progress = &decoder->progress;
   jpeg_mem_src(info, jpeg, (unsigned long)length);
   jpeg_read_header(info, TRUE);
   size_t size = rgba_size(info->image_width, info->image_height);
-  if (!size) jpeg_failed((j_common_ptr)info);
+  if (!size || size / 4 > MAX_DECODE_PIXELS) jpeg_failed((j_common_ptr)info);
   const int cmyk = info->jpeg_color_space == JCS_CMYK || info->jpeg_color_space == JCS_YCCK;
   info->out_color_space = cmyk ? JCS_CMYK : JCS_EXT_RGBA;
+  /* Multi-scan files are read whole here, within the memory budget. */
+  jpeg_start_decompress(info);
+  if (info->output_width != info->image_width || info->output_height != info->image_height ||
+      info->output_components != 4) {
+    jpeg_failed((j_common_ptr)info);
+  }
   decoder->pixels = alloo_alloc(size);
   if (!decoder->pixels) jpeg_failed((j_common_ptr)info);
-  jpeg_start_decompress(info);
+  decoder->budget.limit += size;
+  budget_add(&decoder->budget, size);
   while (info->output_scanline < info->output_height) {
     JSAMPROW row = decoder->pixels + (size_t)info->output_scanline * info->output_width * 4;
     jpeg_read_scanlines(info, &row, 1);
@@ -208,6 +311,7 @@ int alloo_jpeg_decode(const uint8_t *jpeg, size_t length, uint8_t **out,
   *width = info->output_width;
   *height = info->output_height;
   jpeg_destroy_decompress(info);
+  last_peak = decoder->budget.peak;
   free(decoder);
   return 0;
 }
