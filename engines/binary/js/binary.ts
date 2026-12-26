@@ -9,12 +9,13 @@ interface BinaryExports extends WebAssembly.Exports {
   alloo_detect_label(id: number): number;
   alloo_compare(a: number, aLength: number, b: number, bLength: number, countPointer: number): bigint;
   alloo_photo_details(pointer: number, length: number, detailsPointer: number, clean: number): number;
+  alloo_photo_report(pointer: number, length: number, detailsPointer: number, clean: number): number;
 }
 
 /** Bits reported by photoDetails(). Matches enum alloo_photo_detail in alloo_binary.h. */
 export const photoDetail = {
   exif: 1 << 0, gps: 1 << 1, model: 1 << 2, date: 1 << 3, xmp: 1 << 4,
-  iptc: 1 << 5, text: 1 << 6, time: 1 << 7, trailing: 1 << 8,
+  iptc: 1 << 5, text: 1 << 6, time: 1 << 7, trailing: 1 << 8, c2pa: 1 << 9, other: 1 << 10,
 } as const;
 
 const chunkSize = 8 * 1024 * 1024;
@@ -97,13 +98,14 @@ export async function createBinaryEngine(bytes: ArrayBuffer | ArrayBufferView) {
     return { equal: diffCount === 0, firstDiff, diffCount };
   }
 
-  /** Lists the details in a JPG, PNG or WebP; with clean, also returns the photo without them. */
+  /** Lists the details in a JPG, PNG or WebP; with clean, also returns the photo without them.
+   * An Exif block that only says which way up the photo is (and is kept) is not listed. */
   function photoDetails(input: Uint8Array, clean = false) {
     if (input.length < 12) return null;
     return withAllocation(8 + input.length, (pointer, memory) => {
       const data = pointer + 8;
       memory.set(input, data);
-      const length = wasm.alloo_photo_details(data, input.length, pointer, clean ? 1 : 0) >>> 0;
+      const length = wasm.alloo_photo_report(data, input.length, pointer, clean ? 1 : 0) >>> 0;
       if (!length) return null;
       const details = new DataView(memory.buffer).getUint32(pointer, true);
       return { details, bytes: clean ? memory.slice(data, data + length) : undefined };

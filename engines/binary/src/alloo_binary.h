@@ -34,11 +34,18 @@ enum alloo_photo_detail {
     ALLOO_PHOTO_TEXT = 1 << 6,
     ALLOO_PHOTO_TIME = 1 << 7,
     ALLOO_PHOTO_TRAILING = 1 << 8,
+    ALLOO_PHOTO_C2PA = 1 << 9,  /* Content Credentials (JUMBF) */
+    ALLOO_PHOTO_OTHER = 1 << 10, /* other maker or app blocks */
 };
 
-/* Return the cleaned length, or zero for invalid input. Inspect with clean=0. */
+/* Return the cleaned length, or zero for invalid input. Inspect with clean=0.
+ * ALLOO_PHOTO_EXIF is set for every Exif block, even one that only holds the orientation. */
 ALLOO_EXPORT(alloo_photo_details)
 size_t alloo_photo_details(uint8_t *data, size_t length, uint32_t *details, int clean);
+/* The same cleaning, but ALLOO_PHOTO_EXIF is only set when an Exif block holds more than
+ * the orientation, or cannot be read. Cleaning the result again reports nothing. */
+ALLOO_EXPORT(alloo_photo_report)
+size_t alloo_photo_report(uint8_t *data, size_t length, uint32_t *details, int clean);
 
 #if defined(__wasm__)
 ALLOO_EXPORT(alloo_alloc)

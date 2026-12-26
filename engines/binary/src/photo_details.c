@@ -33,6 +33,26 @@ static bool ascii_value(const uint8_t *entry, size_t length, bool little) {
     return offset >= 8 && offset <= length && count <= length - offset;
 }
 
+/* Set by exif_details when the block holds nothing but the orientation. Never leaves this file:
+ * the entry points turn it into ALLOO_PHOTO_EXIF or drop it. */
+#define ROTATION_ONLY (UINT32_C(1) << 31)
+
+/* True when IFD0 sits right after the header and holds at most a well-formed orientation
+ * entry, followed by nothing or by a zero next-IFD pointer. Needs length >= 8. */
+static bool rotation_only(const uint8_t *tiff, size_t length, bool little) {
+    if (read32(tiff + 4, little) != 8 || length - 8 < 2) return false;
+    size_t count = read16(tiff + 8, little);
+    if (count > 1 || count > (length - 10) / 12) return false;
+    if (count == 1) {
+        const uint8_t *entry = tiff + 10;
+        if (read16(entry, little) != 0x0112 || read16(entry + 2, little) != 3 ||
+            read32(entry + 4, little) != 1 || read16(entry + 10, little) != 0) return false;
+    }
+    size_t end = 10 + 12 * count;
+    size_t rest = length - end;
+    return rest == 0 || (rest == 4 && read32(tiff + end, little) == 0);
+}
+
 /* Reads which details an Exif block holds. Every offset is checked against `length`.
  * When `orientation` is not NULL it receives the IFD0 orientation (1 when absent). */
 static uint32_t exif_details(const uint8_t *tiff, size_t length, uint16_t *orientation) {
@@ -74,7 +94,7 @@ static uint32_t exif_details(const uint8_t *tiff, size_t length, uint16_t *orien
             break;
         }
     }
-    return flags;
+    return flags == ALLOO_PHOTO_EXIF && rotation_only(tiff, length, little) ? ROTATION_ONLY : flags;
 }
 
 /* Retained bytes only move left, so forward copying also works when ranges overlap. */
@@ -98,22 +118,73 @@ static size_t next_jpeg_marker(const uint8_t *data, size_t length, size_t pos) {
     return length;
 }
 
-/* A minimal Exif block that only says which way up the photo is. */
-enum { ROTATION_SEGMENT = 36 };
+/* A minimal Exif (TIFF) block that only says which way up the photo is: 26 bytes, or 22
+ * without the optional next-IFD pointer when that is all the space there is. */
+enum { ROTATION_TIFF = 26, ROTATION_TIFF_SHORT = 22 };
 
-static size_t write_rotation(uint8_t *data, size_t out, uint16_t orientation, bool clean) {
-    static const uint8_t segment[ROTATION_SEGMENT] = {
-        0xff, 0xe1, 0x00, 0x22, 'E', 'x', 'i', 'f', 0, 0,
+/* `room` is space already read and free to reuse; `header` is the block's own framing. */
+static size_t rotation_size(size_t room, size_t header) {
+    if (room >= header + ROTATION_TIFF) return ROTATION_TIFF;
+    return room >= header + ROTATION_TIFF_SHORT ? ROTATION_TIFF_SHORT : 0;
+}
+
+static void put_rotation(uint8_t *out, uint16_t orientation, size_t size) {
+    static const uint8_t tiff[ROTATION_TIFF] = {
         'M', 'M', 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08,
         0x00, 0x01, 0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00,
     };
+    for (size_t i = 0; i < size; ++i) out[i] = tiff[i];
+    out[18] = (uint8_t)(orientation >> 8);
+    out[19] = (uint8_t)orientation;
+}
+
+/* The writers below fill exactly `header + size` bytes at `out`; callers get `size` from
+ * rotation_size() with the space already read, so the writer never passes the reader. */
+static size_t write_jpeg_rotation(uint8_t *data, size_t out, uint16_t orientation, size_t size,
+                                  bool clean) {
     if (clean) {
-        for (size_t i = 0; i < ROTATION_SEGMENT; ++i) data[out + i] = segment[i];
-        data[out + 28] = (uint8_t)(orientation >> 8);
-        data[out + 29] = (uint8_t)orientation;
+        static const uint8_t header[10] = { 0xff, 0xe1, 0, 0, 'E', 'x', 'i', 'f', 0, 0 };
+        for (size_t i = 0; i < 10; ++i) data[out + i] = header[i];
+        data[out + 3] = (uint8_t)(size + 8);
+        put_rotation(data + out + 10, orientation, size);
     }
-    return out + ROTATION_SEGMENT;
+    return out + 10 + size;
+}
+
+static size_t write_png_rotation(uint8_t *data, size_t out, uint16_t orientation, size_t size,
+                                 bool clean) {
+    if (clean) {
+        static const uint8_t header[8] = { 0, 0, 0, 0, 'e', 'X', 'I', 'f' };
+        for (size_t i = 0; i < 8; ++i) data[out + i] = header[i];
+        data[out + 3] = (uint8_t)size;
+        put_rotation(data + out + 8, orientation, size);
+        uint32_t crc = alloo_crc32(data + out + 4, 4 + size, 0);
+        for (size_t i = 0; i < 4; ++i) data[out + 8 + size + i] = (uint8_t)(crc >> (24 - 8 * i));
+    }
+    return out + 12 + size;
+}
+
+static size_t write_webp_rotation(uint8_t *data, size_t out, uint16_t orientation, size_t size,
+                                  bool clean) {
+    if (clean) {
+        static const uint8_t header[8] = { 'E', 'X', 'I', 'F', 0, 0, 0, 0 };
+        for (size_t i = 0; i < 8; ++i) data[out + i] = header[i];
+        data[out + 4] = (uint8_t)size;
+        put_rotation(data + out + 8, orientation, size);
+    }
+    return out + 8 + size;
+}
+
+/* APP blocks that change how the picture looks (JFIF, colour profile, Adobe colour info)
+ * are kept; everything else in APP0 and APP2 to APP15 is removed. APP1 is handled apart. */
+static uint32_t jpeg_app_details(uint8_t marker, const uint8_t *payload, size_t size) {
+    if (marker == 0xe0) return starts_with(payload, size, "JFIF\0", 5) ? 0 : ALLOO_PHOTO_OTHER;
+    if (marker == 0xe2) return starts_with(payload, size, "ICC_PROFILE\0", 12) ? 0 : ALLOO_PHOTO_OTHER;
+    if (marker == 0xee) return starts_with(payload, size, "Adobe", 5) ? 0 : ALLOO_PHOTO_OTHER;
+    if (marker == 0xeb && starts_with(payload, size, "JP", 2)) return ALLOO_PHOTO_C2PA;
+    if (marker == 0xed) return ALLOO_PHOTO_IPTC;
+    return marker >= 0xe3 && marker <= 0xef ? ALLOO_PHOTO_OTHER : 0;
 }
 
 static size_t jpeg(uint8_t *data, size_t length, uint32_t *details, bool clean) {
@@ -144,23 +215,23 @@ static size_t jpeg(uint8_t *data, size_t length, uint32_t *details, bool clean) 
         if (length - pos < 2) return 0;
         size_t segment = read16(data + pos, false);
         if (segment < 2 || segment > length - pos) return 0;
-        uint32_t removed = 0;
         uint16_t orientation = 1;
+        const uint8_t *payload = data + pos + 2;
+        size_t size = segment - 2;
+        uint32_t removed = jpeg_app_details(marker, payload, size);
         if (marker == 0xe1) {
-            const uint8_t *payload = data + pos + 2;
-            size_t size = segment - 2;
             removed = starts_with(payload, size, "Exif\0\0", 6)
                 ? exif_details(payload, size, &orientation) : ALLOO_PHOTO_XMP;
         }
-        if (marker == 0xed) removed = ALLOO_PHOTO_IPTC;
         if (marker == 0xfe) removed = ALLOO_PHOTO_TEXT;
         pos += segment;
         if (removed) {
             *details |= removed;
             /* Keep the photo the right way up. Bytes before `pos` are already read,
              * so the new block may only use the space the old one freed. */
-            if (orientation != 1 && !kept_rotation && pos - out >= ROTATION_SEGMENT) {
-                out = write_rotation(data, out, orientation, clean);
+            size_t rotation = rotation_size(pos - out, 10);
+            if (orientation != 1 && !kept_rotation && rotation) {
+                out = write_jpeg_rotation(data, out, orientation, rotation, clean);
                 kept_rotation = true;
             }
         } else out = keep(data, out, start, pos, clean);
@@ -172,7 +243,7 @@ static size_t jpeg(uint8_t *data, size_t length, uint32_t *details, bool clean) 
 
 static size_t png(uint8_t *data, size_t length, uint32_t *details, bool clean) {
     size_t pos = 8, out = 8;
-    bool saw_image = false;
+    bool saw_image = false, kept_rotation = false;
     while (length - pos >= 12) {
         size_t size = read32(data + pos, false);
         if (size > length - pos - 12 || size > INT32_MAX) return 0;
@@ -180,7 +251,9 @@ static size_t png(uint8_t *data, size_t length, uint32_t *details, bool clean) {
         size_t end = pos + size + 12;
         if (pos == 8 && (size != 13 || !starts_with(type, 4, "IHDR", 4))) return 0;
         uint32_t removed = 0;
-        if (starts_with(type, 4, "eXIf", 4)) removed = exif_details(type + 4, size, NULL);
+        uint16_t orientation = 1;
+        if (starts_with(type, 4, "eXIf", 4)) removed = exif_details(type + 4, size, &orientation);
+        if (starts_with(type, 4, "caBX", 4)) removed = ALLOO_PHOTO_C2PA;
         if (starts_with(type, 4, "tIME", 4)) removed = ALLOO_PHOTO_TIME;
         if (starts_with(type, 4, "tEXt", 4) || starts_with(type, 4, "iTXt", 4) ||
             starts_with(type, 4, "zTXt", 4)) removed = ALLOO_PHOTO_TEXT;
@@ -189,8 +262,15 @@ static size_t png(uint8_t *data, size_t length, uint32_t *details, bool clean) {
             if (end < length) *details |= ALLOO_PHOTO_TRAILING;
             return saw_image && size == 0 ? keep(data, out, pos, end, clean) : 0;
         }
-        if (removed) *details |= removed;
-        else out = keep(data, out, pos, end, clean);
+        if (removed) {
+            *details |= removed;
+            /* As for JPG, the new chunk only reuses space that is already read. */
+            size_t rotation = rotation_size(end - out, 12);
+            if (orientation != 1 && !kept_rotation && rotation) {
+                out = write_png_rotation(data, out, orientation, rotation, clean);
+                kept_rotation = true;
+            }
+        } else out = keep(data, out, pos, end, clean);
         pos = end;
     }
     return 0;
@@ -200,7 +280,8 @@ static size_t webp(uint8_t *data, size_t length, uint32_t *details, bool clean) 
     size_t riff_size = read32(data + 4, true);
     if (riff_size < 4 || riff_size > length - 8) return 0;
     size_t limit = riff_size + 8, pos = 12, out = 12;
-    bool saw_image = false;
+    bool saw_image = false, saw_extended = false, kept_rotation = false;
+    size_t extended_at = 0;
     while (pos < limit) {
         if (limit - pos < 8) return 0;
         size_t size = read32(data + pos + 4, true);
@@ -208,8 +289,19 @@ static size_t webp(uint8_t *data, size_t length, uint32_t *details, bool clean) 
         if (size > limit - pos - 8 || padding > limit - pos - 8 - size) return 0;
         size_t end = pos + 8 + size + padding;
         const uint8_t *type = data + pos;
-        if (starts_with(type, 4, "EXIF", 4)) *details |= exif_details(type + 8, size, NULL);
-        else if (starts_with(type, 4, "XMP ", 4)) *details |= ALLOO_PHOTO_XMP;
+        if (starts_with(type, 4, "EXIF", 4)) {
+            uint16_t orientation = 1;
+            *details |= exif_details(type + 8, size, &orientation);
+            /* Only an extended file can hold EXIF, and its flag must then say so. The new
+             * chunk is even-sized and only reuses space that is already read. */
+            size_t rotation = rotation_size(end - out, 8);
+            if (orientation != 1 && !kept_rotation && saw_extended && rotation) {
+                out = write_webp_rotation(data, out, orientation, rotation, clean);
+                if (clean) data[extended_at + 8] |= 0x08;
+                kept_rotation = true;
+            }
+        } else if (starts_with(type, 4, "XMP ", 4)) *details |= ALLOO_PHOTO_XMP;
+        else if (starts_with(type, 4, "C2PA", 4)) *details |= ALLOO_PHOTO_C2PA;
         else {
             bool extended = starts_with(type, 4, "VP8X", 4);
             if (extended && size != 10) return 0;
@@ -217,7 +309,11 @@ static size_t webp(uint8_t *data, size_t length, uint32_t *details, bool clean) 
                 starts_with(type, 4, "ANMF", 4)) saw_image = true;
             size_t previous = out;
             out = keep(data, out, pos, end, clean);
-            if (extended && clean) data[previous + 8] &= (uint8_t)~0x0c;
+            if (extended) {
+                if (clean) data[previous + 8] &= (uint8_t)~0x0c;
+                saw_extended = true;
+                extended_at = previous;
+            }
         }
         pos = end;
     }
@@ -230,13 +326,26 @@ static size_t webp(uint8_t *data, size_t length, uint32_t *details, bool clean) 
     return out;
 }
 
-size_t alloo_photo_details(uint8_t *data, size_t length, uint32_t *details, int clean) {
+static size_t photo(uint8_t *data, size_t length, uint32_t *details, bool clean, bool any_exif) {
     if (details == NULL) return 0;
     *details = 0;
     const char *ext = alloo_detect_ext(alloo_detect(data, length));
     if (ext == NULL) return 0;
-    if (starts_with((const uint8_t *)ext, 4, "jpg", 4)) return jpeg(data, length, details, clean);
-    if (starts_with((const uint8_t *)ext, 4, "png", 4)) return png(data, length, details, clean);
-    if (starts_with((const uint8_t *)ext, 4, "webp", 4)) return webp(data, length, details, clean);
-    return 0;
+    size_t result = 0;
+    if (starts_with((const uint8_t *)ext, 4, "jpg", 4)) result = jpeg(data, length, details, clean);
+    else if (starts_with((const uint8_t *)ext, 4, "png", 4)) result = png(data, length, details, clean);
+    else if (starts_with((const uint8_t *)ext, 4, "webp", 4)) result = webp(data, length, details, clean);
+    if (*details & ROTATION_ONLY) {
+        *details &= ~ROTATION_ONLY;
+        if (any_exif) *details |= ALLOO_PHOTO_EXIF;
+    }
+    return result;
+}
+
+size_t alloo_photo_details(uint8_t *data, size_t length, uint32_t *details, int clean) {
+    return photo(data, length, details, clean != 0, true);
+}
+
+size_t alloo_photo_report(uint8_t *data, size_t length, uint32_t *details, int clean) {
+    return photo(data, length, details, clean != 0, false);
 }
