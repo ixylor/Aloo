@@ -100,7 +100,8 @@ function makeTool(details: ToolDetails, status: ToolMeta["status"]): ToolMeta {
 }
 
 export const tools = [
-  ...[...planned, ...soon].map((details) => makeTool(details, details[0] === "compress-image" ? "available" : "soon")),
+  ...[...planned, ...soon].map((details) => makeTool(details,
+    ["compress-image", "photo-for-forms"].includes(details[0]) ? "available" : "soon")),
 ];
 
 const byId = new Map(tools.map((tool) => [tool.id, tool]));
