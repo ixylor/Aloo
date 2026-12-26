@@ -63,6 +63,8 @@ test("centimetres at a chosen DPI (forms often ask for 3.5 × 4.5 cm at 300 DPI)
 test("rejects silly sizes with a plain message", async ({ page }) => {
   await page.goto("/resize-image");
   await page.locator("input[type=file]").first().setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: await jpeg(page, 400, 300) });
+  // Wait until the photo is open (its size fills the boxes), as a person would.
+  await expect(page.getByLabel(/width/i).first()).toHaveValue("400");
   await page.getByLabel(/width/i).first().fill("0");
   await expect(page.getByText(/between 1 and|at least 1/i).first()).toBeVisible();
 });
