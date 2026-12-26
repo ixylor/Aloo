@@ -47,16 +47,19 @@ test("word counter: Hindi, times, an opened file, and nothing sent anywhere", as
 test("a big text is worked on in the background", async ({ page }) => {
   needs("sort-text");
   test.setTimeout(60_000);
+  const workers: string[] = [];
+  page.on("worker", (w) => workers.push(w.url()));
   await page.goto("/sort-text");
   // Over 2 MB in 20,000 long lines (text boxes get slow with hundreds of thousands of lines).
   const lines = Array.from({ length: 20_000 }, (_, i) => `line ${20_000 - i} `.padEnd(110, "x"));
   await paste(page, lines.join("\n"));
-  await expect(page.getByText("Working on a big text…")).toBeVisible();
   await expect(output(page)).toHaveValue(/^line 1 x+\nline 2 x+\nline 3 x+\n/, { timeout: 20_000 });
   expect((await output(page).inputValue()).endsWith(lines[0])).toBe(true);
   await page.getByRole("button", { name: "Z → A" }).click();
   await expect(output(page)).toHaveValue(/^line 20000 x+\nline 19999 x+\n/, { timeout: 20_000 });
   await expect(page.getByText("Working on a big text…")).toBeHidden();
+  // The work ran off the main thread (the brief "Working…" note can be too quick to see).
+  expect(workers.length).toBeGreaterThan(0);
 });
 
 test("json formatter: marks the line, goes to it, minifies, indents with tabs and downloads", async ({ page }) => {
