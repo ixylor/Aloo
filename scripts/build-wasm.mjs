@@ -6,6 +6,7 @@ import { fetchMozjpeg } from "./fetch-mozjpeg.mjs";
 import { jpegIncludes, jpegSources, jpegWarnings } from "./mozjpeg.mjs";
 import { qrSources, qrWasmIncludes } from "./qrcodegen.mjs";
 import { archiveIncludes, archiveSources, archiveWasmIncludes } from "./miniz.mjs";
+import { buildPdfeditWasm, pdfeditDir } from "./qpdf.mjs";
 
 try {
   const zig = findZig();
@@ -14,10 +15,15 @@ try {
   const manifest = {};
   const outputs = new Set();
 
-  for (const { name, dir, build, sources } of engineSources()) {
+  const engines = engineSources();
+  // The page editor is C++ (qpdf) and is built by scripts/qpdf.mjs.
+  engines.push({ name: "pdfedit", dir: pdfeditDir, build: join(pdfeditDir, "build"), sources: [] });
+  for (const { name, dir, build, sources } of engines) {
     mkdirSync(build, { recursive: true });
     const output = join(build, `${name}.wasm`);
-    if (name === "image") {
+    if (name === "pdfedit") {
+      await buildPdfeditWasm(zig, output);
+    } else if (name === "image") {
       await fetchMozjpeg();
       const flags = ["-target", "wasm32-wasi", "-std=c17", "-O2", "-msimd128"];
       const exceptions = ["-Xclang", "-target-feature", "-Xclang", "+exception-handling"];

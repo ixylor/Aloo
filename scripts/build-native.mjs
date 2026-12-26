@@ -7,6 +7,7 @@ import { fetchMozjpeg } from "./fetch-mozjpeg.mjs";
 import { jpegIncludes, jpegSources, jpegWarnings } from "./mozjpeg.mjs";
 import { qrSources } from "./qrcodegen.mjs";
 import { archiveIncludes, archiveSources } from "./miniz.mjs";
+import { pdfeditDir, pdfeditNativeObjects } from "./qpdf.mjs";
 
 try {
   const zig = findZig();
@@ -42,6 +43,25 @@ try {
       run(zig, [...flags, ...extra, ...sources, testFile, ...libraries, "-o", output]);
       if (test) run(output, []);
     }
+  }
+
+  // The page editor is C++ (qpdf): its C test and the PDF writer it uses to make test files
+  // are compiled on their own and linked with zig c++.
+  const build = join(pdfeditDir, "build");
+  mkdirSync(build, { recursive: true });
+  const cOnly = ["cc", "-std=c17", "-Wall", "-Wextra", "-Werror", "-O2"];
+  const objects = await pdfeditNativeObjects(zig);
+  const helpers = cFiles(join(root, "engines", "pdf", "src")).map((source) => {
+    const object = join(build, "test-" + basename(source, ".c") + ".o");
+    run(zig, [...cOnly, "-c", source, "-o", object]);
+    return object;
+  });
+  for (const testFile of cFiles(join(pdfeditDir, "tests"))) {
+    const testObject = join(build, basename(testFile, ".c") + ".o");
+    const output = join(build, basename(testFile, ".c") + nativeSuffix);
+    run(zig, [...cOnly, "-c", testFile, "-o", testObject]);
+    run(zig, ["c++", "-O2", testObject, ...helpers, ...objects, "-o", output]);
+    if (test) run(output, []);
   }
 } catch (error) {
   console.error(`Native build failed: ${error.message}`);
