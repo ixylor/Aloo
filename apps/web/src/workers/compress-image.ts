@@ -5,6 +5,7 @@ import { createEngineLoader } from "../../../../packages/engine-loader/src/index
 import manifest from "../generated/wasm-manifest.json";
 import { compressToTarget } from "../lib/target-size";
 import { encodeCanvas, openImage, saveImage } from "./image";
+import { loadBinary } from "./binary";
 import { openPhoto, preparePhoto } from "./photo-for-forms";
 import { inspectResize, resize } from "./resize-image";
 import { openCrop, saveCrop } from "./crop-image";
@@ -22,15 +23,6 @@ function loadJpeg(signal: AbortSignal) {
     const response = await fetch(manifest.image, { signal });
     if (!response.ok) throw new Error("The JPG encoder could not be loaded.");
     return createJpegEngine(await response.arrayBuffer());
-  }, { signal });
-}
-
-function loadBinary(signal: AbortSignal) {
-  return engines.load("binary", async ({ signal }) => {
-    const { createBinaryEngine } = await import("../../../../engines/binary/js/binary");
-    const response = await fetch(manifest.binary, { signal });
-    if (!response.ok) throw new Error("The photo reader could not be loaded.");
-    return createBinaryEngine(await response.arrayBuffer());
   }, { signal });
 }
 
@@ -157,6 +149,6 @@ serveTasks<{
       files[unique] = new Uint8Array(await blob.arrayBuffer());
     }
     const bytes = zipSync(files, { level: 0 });
-    return new Blob([bytes], { type: "application/zip" });
+    return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "application/zip" });
   },
 });

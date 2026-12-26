@@ -18,7 +18,12 @@ export function imageWorker() {
   };
 }
 
-export function listenForImages(add: (files: FileList | File[]) => void) {
+/** Wires up the drop area from ImageDrop: choosing, dropping, and pasting files.
+ * Pasted files are kept only when `accept` returns true (images by default). */
+export function listenForImages(
+  add: (files: FileList | File[]) => void,
+  accept = (file: File) => file.type.startsWith("image/"),
+) {
   const picker = document.querySelector<HTMLInputElement>("#images")!;
   const drop = document.querySelector<HTMLElement>("#drop-image")!;
   picker.addEventListener("change", () => {
@@ -39,7 +44,7 @@ export function listenForImages(add: (files: FileList | File[]) => void) {
     }
   });
   document.addEventListener("paste", (event) => {
-    const pasted = Array.from(event.clipboardData?.files ?? []).filter((file) => file.type.startsWith("image/"));
+    const pasted = Array.from(event.clipboardData?.files ?? []).filter(accept);
     if (!pasted.length) return;
     event.preventDefault();
     add(pasted);
