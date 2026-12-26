@@ -6,6 +6,7 @@ import manifest from "../generated/wasm-manifest.json";
 import { compressToTarget } from "../lib/target-size";
 import { encodeCanvas, openImage, saveImage } from "./image";
 import { loadBinary } from "./binary";
+import { loadArchive } from "./archive-engine";
 import { openPhoto, preparePhoto } from "./photo-for-forms";
 import { inspectResize, resize } from "./resize-image";
 import { openCrop, saveCrop } from "./crop-image";
@@ -140,15 +141,10 @@ serveTasks<{
     }
   },
 
-  async zip(entries) {
-    const { zipSync } = await import("fflate");
-    const files: Record<string, Uint8Array> = Object.create(null);
-    for (const { name, blob } of entries) {
-      let unique = name.replace(/[/\\\u0000-\u001f]/g, "_");
-      while (Object.hasOwn(files, unique)) unique = "_" + unique;
-      files[unique] = new Uint8Array(await blob.arrayBuffer());
-    }
-    const bytes = zipSync(files, { level: 0 });
-    return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "application/zip" });
+  async zip(entries, { signal }) {
+    // Pictures are already compressed, so they are stored as they are. Names stay flat.
+    const engine = await loadArchive(signal);
+    const inputs = entries.map(({ name, blob }) => ({ path: name.replace(/[/\\]/g, "_"), file: blob }));
+    return (await engine.zip(inputs, "store", { signal })).blob;
   },
 });
