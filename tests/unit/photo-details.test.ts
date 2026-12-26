@@ -60,7 +60,53 @@ describe("binary engine: photo details", () => {
   });
 });
 
+/** A JPEG with a rotation-only Exif block, Content Credentials and an APP3 block. */
+function jpegWithCredentials(orientation: number) {
+  const tiff = [
+    ...ascii("MM"), 0, 42, ...be32(8), ...be16(1),
+    ...be16(0x0112), ...be16(3), ...be32(1), ...be16(orientation), 0, 0, ...be32(0),
+  ];
+  const exif = [...ascii("Exif\0\0"), ...tiff];
+  const jumbf = [...ascii("JP"), 0, 1, 0, 0, 0, 1, ...be32(16), ...ascii("jumbc2pa"), 0, 0];
+  const meta = ascii("Meta\0secret");
+  return new Uint8Array([
+    0xff, 0xd8, 0xff, 0xe1, ...be16(exif.length + 2), ...exif,
+    0xff, 0xeb, ...be16(jumbf.length + 2), ...jumbf,
+    0xff, 0xe3, ...be16(meta.length + 2), ...meta,
+    0xff, 0xda, 0, 2, 1, 2, 3, 0xff, 0xd9,
+  ]);
+}
+
+describe("binary engine: Content Credentials and orientation", () => {
+  it("removes Content Credentials and other camera blocks, keeps only the orientation", () => {
+    const input = jpegWithCredentials(6);
+    const cleaned = eng.photoDetails(input, true)!;
+    expect(cleaned.details).toBe(photoDetail.c2pa | photoDetail.other);
+    const text = new TextDecoder("latin1").decode(cleaned.bytes);
+    expect(text).not.toMatch(/jumb|c2pa|Meta|secret/);
+    expect(text).toContain("Exif");
+    expect(photoDetailsSummary(cleaned.details)).toBe(
+      "Removed: Content Credentials (may include location, camera and creator), Other camera data");
+    // The tool's own output has nothing left to report.
+    const again = eng.photoDetails(cleaned.bytes!, true)!;
+    expect(again.details).toBe(0);
+    expect([...again.bytes!]).toEqual([...cleaned.bytes!]);
+    expect(photoDetailsSummary(again.details)).toBe("No hidden details found");
+  });
+
+  it("does not call an upright orientation-only block camera settings", () => {
+    const cleaned = eng.photoDetails(jpegWithCredentials(1), true)!;
+    expect(cleaned.details & photoDetail.exif).toBe(0);
+    expect(new TextDecoder("latin1").decode(cleaned.bytes)).not.toContain("Exif");
+  });
+});
+
 describe("photo details in plain words", () => {
+  it("names Content Credentials and other camera data", () => {
+    expect(describePhotoDetails(photoDetail.c2pa | photoDetail.other)).toEqual([
+      "Content Credentials (may include location, camera and creator)", "Other camera data"]);
+  });
+
   it("names what was found, location first", () => {
     expect(describePhotoDetails(photoDetail.exif | photoDetail.gps | photoDetail.date))
       .toEqual(["Location (GPS)", "Date taken", "Camera settings"]);

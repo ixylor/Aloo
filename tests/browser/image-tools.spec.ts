@@ -135,4 +135,22 @@ test.describe("remove-exif", () => {
     expect(out.includes(Buffer.from("secret-location"))).toBe(false);
     expect(await imageInfo(page, out)).toEqual({ width: 50, height: 50 });
   });
+  test("Content Credentials and other camera blocks are removed, and the result is clean", async ({ page }) => {
+    await page.goto("/remove-exif");
+    const clean = await makeImage(page, 60, 40);
+    const block = (marker: number, payload: Buffer) =>
+      Buffer.concat([Buffer.from([0xff, marker, (payload.length + 2) >> 8, (payload.length + 2) & 255]), payload]);
+    const credentials = block(0xeb, Buffer.from("JP\0\x01\0\0\0\x01\0\0\0\x18jumb\0\0\0\x10jumdc2pa-creator", "latin1"));
+    const maker = block(0xe3, Buffer.from("Meta\0secret-device", "latin1"));
+    const dirty = Buffer.concat([clean.subarray(0, 2), credentials, maker, clean.subarray(2)]);
+    await page.locator("input[type=file]").first().setInputFiles({ name: "signed.jpg", mimeType: "image/jpeg", buffer: dirty });
+    await expect(page.getByText(/Content Credentials/).first()).toBeVisible();
+    await expect(page.getByText(/Other camera data/).first()).toBeVisible();
+    const out = (await download(page)).data;
+    expect(out.includes(Buffer.from("c2pa-creator"))).toBe(false);
+    expect(out.includes(Buffer.from("secret-device"))).toBe(false);
+    expect(await imageInfo(page, out)).toEqual({ width: 60, height: 40 });
+    await page.locator("input[type=file]").first().setInputFiles({ name: "signed-clean.jpg", mimeType: "image/jpeg", buffer: out });
+    await expect(page.getByText(/No hidden details found/).first()).toBeVisible();
+  });
 });
