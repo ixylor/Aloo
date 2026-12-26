@@ -50,9 +50,9 @@ const planned: ToolDetails[] = [
   ["file-type-detector", "Find file type", "Find out what kind of file you have, even if its name looks wrong.", "files", "extension signature identify mime what file is this wrong unknown format magic", "file", "file-type", "binary", true, true, "checksum hex-viewer"],
   ["checksum", "File checksum", "Make a checksum to check whether a file has changed.", "files", "sha256 sha-256 sha-1 sha-512 crc32 hash verify", "file", "text", "binary", true, false, "file-type-detector compare-files encrypt-file"],
   ["compare-files", "Compare two files", "Check whether two files match and see where they differ.", "files", "binary difference bytes match", "file", "comparison", "binary", false, false, "checksum hex-viewer"],
-  ["hex-viewer", "Hex viewer", "Look at the raw bytes inside a file.", "files", "binary bytes inspect hexadecimal", "file", "text", "none", false, false, "file-type-detector compare-files"],
-  ["split-file", "Split file", "Break a large file into smaller pieces.", "files", "parts chunks divide", "file", "file", "none", false, false, "join-files"],
-  ["join-files", "Join file parts", "Put the pieces of a split file back together.", "files", "parts chunks combine", "file", "file", "none", false, false, "split-file"],
+  ["hex-viewer", "Look inside a file", "See the raw bytes inside a file, in hex and as text.", "files", "hex viewer dump binary bytes inspect hexadecimal offset", "file", "text", "none", false, false, "file-type-detector compare-files"],
+  ["split-file", "Split file", "Break a large file into smaller parts that are easier to send or store.", "files", "parts chunks divide pieces 001", "file", "file", "none", false, false, "join-files"],
+  ["join-files", "Join file parts", "Put the parts of a split file back together.", "files", "parts chunks combine merge pieces 001", "file", "file", "none", false, false, "split-file"],
   ["encrypt-file", "Lock a file", "Protect a file with a password before sharing it.", "security", "encrypt secure aes privacy", "file", "encrypted-file", "crypto", false, true, "decrypt-file password-generator"],
   ["decrypt-file", "Unlock a file", "Open a file locked with Alloo using its password.", "security", "decrypt open aes password", "encrypted-file", "file", "crypto", false, false, "encrypt-file"],
   ["word-counter", "Word counter", "Count words, characters, lines, sentences, and paragraphs.", "text", "length characters count essay", "text", "stats", "none", false, true, "case-converter remove-duplicate-lines"],
@@ -101,7 +101,7 @@ function makeTool(details: ToolDetails, status: ToolMeta["status"]): ToolMeta {
 
 export const tools = [
   ...[...planned, ...soon].map((details) => makeTool(details,
-    ["compress-image", "photo-for-forms", "resize-image", "crop-image", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files"].includes(details[0]) ? "available" : "soon")),
+    ["compress-image", "photo-for-forms", "resize-image", "crop-image", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files", "hex-viewer", "split-file", "join-files"].includes(details[0]) ? "available" : "soon")),
 ];
 
 const byId = new Map(tools.map((tool) => [tool.id, tool]));

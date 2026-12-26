@@ -10,17 +10,23 @@ import RemoveExif from "../tools/remove-exif/RemoveExif.astro";
 import Checksum from "../tools/checksum/Checksum.astro";
 import FileTypeDetector from "../tools/file-type-detector/FileTypeDetector.astro";
 import CompareFiles from "../tools/compare-files/CompareFiles.astro";
+import HexViewer from "../tools/hex-viewer/HexViewer.astro";
+import SplitFile from "../tools/split-file/SplitFile.astro";
+import JoinFiles from "../tools/join-files/JoinFiles.astro";
 
 const views = {
   "compress-image": CompressImage, "photo-for-forms": PhotoForForms, "resize-image": ResizeImage, "crop-image": CropImage,
   "convert-image": ConvertImage, "remove-exif": RemoveExif, checksum: Checksum, "file-type-detector": FileTypeDetector,
-  "compare-files": CompareFiles,
+  "compare-files": CompareFiles, "hex-viewer": HexViewer, "split-file": SplitFile, "join-files": JoinFiles,
 };
 // The limits line under a tool; image tools use the default.
 const limits: Record<string, string> = {
   checksum: "Files of any size, as many as you like. SHA-1 works for files up to 256 MB.",
   "file-type-detector": "Files of any size, as many as you like. Only the first 64 KB of each file is read.",
   "compare-files": "Two files of any size. They are read a few megabytes at a time.",
+  "hex-viewer": "One file of any size. Only the part on screen is read, 64 KB at a time.",
+  "split-file": "One file of any size, into up to 999 parts.",
+  "join-files": "Up to 999 parts of any size.",
 };
 export function getStaticPaths() {
   return availableTools().map((tool) => ({ params: { tool: tool.id }, props: { tool } }));

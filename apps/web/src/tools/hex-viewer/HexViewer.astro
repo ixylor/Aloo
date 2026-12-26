@@ -1,0 +1,40 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop accept="" action="Choose a file" />
+<p id="hex-status" role="status"></p>
+<section aria-label="Results" id="hex-results" hidden>
+  <p id="hex-about"></p>
+  <form id="hex-go">
+    <label for="hex-offset">Go to offset</label>
+    <input id="hex-offset" type="text" autocomplete="off" spellcheck="false" placeholder="for example 1A2B or 0x1A2B" aria-describedby="hex-go-note" />
+    <button type="submit">Go</button>
+    <small id="hex-go-note">Offsets are in hex, counted from 0.</small>
+  </form>
+  <div class="hex-frame">
+    <div class="hex-row hex-head" aria-hidden="true"><span>Offset</span><span>00 01 02 03 04 05 06 07  08 09 0a 0b 0c 0d 0e 0f</span><span>Text</span></div>
+    <div id="hex-view" tabindex="0" role="region" aria-label="Bytes of the file" aria-describedby="hex-keys">
+      <div id="hex-spacer"><div id="hex-rows"></div></div>
+    </div>
+  </div>
+  <small id="hex-keys">Scroll, or use Page Up, Page Down, Home and End inside the bytes.</small>
+</section>
+<p class="quiet">Each row shows 16 bytes: where they start in the file, their values in hex, and the same bytes as text ("." for anything that is not a plain letter, digit or sign). Only the part you are looking at is read, so files of any size open at once.</p>
+<style>
+  #hex-go { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; margin-block: .5rem }
+  #hex-go small { flex-basis: 100% }
+  #hex-offset { inline-size: 14rem; max-inline-size: 100% }
+  .hex-frame { overflow-x: auto; border: 1px solid var(--line); border-radius: .5rem; font: .875rem/22px ui-monospace, "Cascadia Mono", Consolas, monospace }
+  #hex-view { max-block-size: calc(22px * 20); overflow-y: auto; overflow-x: hidden; min-inline-size: 80ch; overscroll-behavior: contain }
+  #hex-view:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px }
+  #hex-spacer { position: relative }
+  #hex-rows { position: absolute; inset-inline: 0 }
+  .hex-row, #hex-rows :global(div) { display: flex; gap: 2ch; padding-inline: 1ch; block-size: 22px; white-space: pre }
+  .hex-head { color: var(--muted); border-block-end: 1px solid var(--line); min-inline-size: 80ch }
+  .hex-row span:first-child, #hex-rows :global(span:first-child) { color: var(--muted); min-inline-size: 8ch }
+  .hex-row span:nth-child(2), #hex-rows :global(span:nth-child(2)) { min-inline-size: 48ch }
+  #hex-rows :global(div[data-mark]) { background: var(--highlight) }
+</style>
+<script>
+  import "./client";
+</script>
