@@ -1,0 +1,31 @@
+---
+import TextTool from "../shared/TextTool.astro";
+---
+<TextTool inputs={["Original", "Changed"]} output={false} placeholder="Type or paste text here">
+  <fieldset id="diff-view" slot="options">
+    <legend>Show changes</legend>
+    <label><input type="radio" name="view" value="side" checked /> Side by side</label>
+    <label><input type="radio" name="view" value="inline" /> In one column</label>
+  </fieldset>
+  <section id="diff-section" slot="before-result" aria-labelledby="diff-summary" hidden>
+    <h2 id="diff-summary"></h2>
+    <p id="diff-note" class="quiet"></p>
+    <div id="diff" class="diff" tabindex="0" role="region" aria-label="Changes"></div>
+  </section>
+  <p class="quiet">Lines are compared whole. Removed lines are marked in red with a line through them, added lines in green. Copy result gives the changes as text, with "-" before removed lines and "+" before added ones.</p>
+</TextTool>
+<style>
+  #diff-section { margin-block: .5rem 1rem }
+  .diff { border: 1px solid var(--line); border-radius: .5rem; max-block-size: 36rem; overflow: auto; font: .875rem/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace }
+  .diff :global(table) { inline-size: 100%; border-collapse: collapse; table-layout: fixed }
+  .diff :global(td), .diff :global(.row) { white-space: pre-wrap; overflow-wrap: anywhere; padding: 0 .4rem; vertical-align: top }
+  .diff :global(.num) { inline-size: 3.2rem; color: var(--muted); text-align: end; user-select: none; font-weight: 400; padding-inline: .25rem .5rem }
+  .diff :global(.row) { display: grid; grid-template-columns: 3.2rem 3.2rem 1fr; padding: 0 }
+  .diff :global(:is(del, ins)) { display: block; text-decoration: none; min-block-size: 1.5em }
+  .diff :global(del) { background: light-dark(#fdecea, #442526); color: light-dark(#92211b, #ffc3be); text-decoration: line-through; text-decoration-thickness: 1px }
+  .diff :global(ins) { background: light-dark(#eaf6f0, #15352b); color: light-dark(#0e6146, #b5eed8) }
+  .diff :global(td + td.num), .diff :global(.row > .num + .num) { border-inline-start: 1px solid var(--line) }
+</style>
+<script>
+  import "./client";
+</script>
