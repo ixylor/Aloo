@@ -1,4 +1,5 @@
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
+import { sizeNote } from "../../lib/convert-note";
 import { takeFile } from "../../lib/saved-data";
 import { maxFiles } from "../compress-image/types";
 import { imageResult, pendingImage, runImageBatch } from "../shared/image-batch";
@@ -67,12 +68,27 @@ async function convert() {
     return { ...pendingImage(imageResult(results, name), file, name), file };
   });
   await runImageBatch(jobs, signal, downloads, ({ file }) =>
-    runTask<Blob>(worker.start(), "convert", { file, type: selected.type }, { signal }), "Could not convert this image.");
+    runTask<Blob>(worker.start(), "convert", { file, type: selected.type }, { signal }), "Could not convert this image.",
+    ({ file }, blob) => sizeNote(file.size, blob.size, selected.extension));
+}
+
+function sameFormat(file: File, type: string) {
+  return file.type === type || (type === "image/jpeg" && file.type === "image/jpg");
+}
+
+function showFormats() {
+  const value = format.value;
+  format.replaceChildren(...supported.map(({ label, extension, type }) => new Option(
+    files.length && files.every((file) => sameFormat(file, type)) ? `${label} (same format, saves again)` : label,
+    extension,
+  )));
+  if (value) format.value = value;
 }
 
 function add(selection: FileList | File[]) {
   selectionNote = selection.length > maxFiles ? `Only the first ${maxFiles} images will be processed.` : "";
   files = Array.from({ length: Math.min(selection.length, maxFiles) }, (_, index) => selection[index]);
+  showFormats();
   void convert();
 }
 
@@ -81,7 +97,7 @@ format.addEventListener("change", convert);
 takeFile("/convert-image").then((file) => {
   if (file && !files.length) add([file]);
 }).catch(() => {
-  if (!files.length && !format.disabled) {
+  if (!files.length) {
     status.textContent = "Could not check for a file from the homepage. You can add it here.";
   }
 });
@@ -91,7 +107,7 @@ window.addEventListener("pagehide", (event) => {
 
 supportedFormats().catch(() => []).then((available) => {
   supported = available;
-  format.replaceChildren(...available.map(({ label, extension }) => new Option(label, extension)));
+  showFormats();
   format.disabled = !available.length;
   if (format.disabled) status.textContent = "This browser cannot save images. Try another browser.";
   else void convert();

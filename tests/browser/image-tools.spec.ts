@@ -81,6 +81,30 @@ test.describe("convert-image", () => {
     }, out.data.toString("base64"));
     expect(px[0]).toBeGreaterThan(240);
   });
+  test("says in plain words when the new file is larger than the original", async ({ page }) => {
+    await page.goto("/convert-image");
+    const jpg = await makeImage(page, 300, 200);
+    await page.locator("input[type=file]").first().setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer: jpg });
+    await page.getByLabel(/convert to|save as|format/i).first().selectOption("png");
+    await expect(page.getByText(/Larger than the original \(.+ → .+\)\. PNG keeps every detail, so it is often bigger\./)).toBeVisible();
+  });
+  test("marks the option that matches the original format", async ({ page }) => {
+    await page.goto("/convert-image");
+    const png = await makeImage(page, 40, 30, "image/png");
+    await page.locator("input[type=file]").first().setInputFiles({ name: "p.png", mimeType: "image/png", buffer: png });
+    const select = page.getByLabel(/convert to|save as|format/i).first();
+    await expect(select.locator("option[value=png]")).toHaveText(/PNG \(same format, saves again\)/);
+    await expect(select.locator("option[value=jpg]")).toHaveText(/^JPG$/);
+  });
+  test("shows a homepage hand-off error while formats are still being checked", async ({ page }) => {
+    await page.addInitScript(() => {
+      IDBFactory.prototype.open = () => { throw new Error("blocked"); };
+      OffscreenCanvas.prototype.convertToBlob = () => new Promise<Blob>(() => {});
+    });
+    await page.goto("/convert-image");
+    await expect(page.getByLabel(/convert to|save as|format/i).first()).toBeDisabled();
+    await expect(page.getByText(/Could not check for a file from the homepage/)).toBeVisible();
+  });
 });
 
 test.describe("remove-exif", () => {

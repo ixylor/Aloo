@@ -21,6 +21,7 @@ export function pendingImage(result: ReturnType<typeof imageResult>, file: File,
 export async function runImageBatch<Job extends ReturnType<typeof pendingImage>>(
   jobs: Job[], signal: AbortSignal, downloads: ReturnType<typeof imageDownloads>,
   process: (job: Job) => Promise<Blob>, fallback: string,
+  note?: (job: Job, blob: Blob) => string,
 ) {
   for (const job of jobs) {
     if (signal.aborted) return;
@@ -30,6 +31,12 @@ export async function runImageBatch<Job extends ReturnType<typeof pendingImage>>
       if (signal.aborted) return;
       row.dataset.state = "done";
       message.textContent += ` · ${formatBytes(blob.size)}`;
+      const extra = note?.(job, blob);
+      if (extra) {
+        const detail = document.createElement("p");
+        detail.textContent = extra;
+        message.after(detail);
+      }
       row.append(downloads.add(blob, name));
     } catch (error) {
       if (signal.aborted) return;
