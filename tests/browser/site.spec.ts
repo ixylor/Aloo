@@ -72,3 +72,15 @@ test("layout works on a narrow phone without horizontal scrolling", async ({ pag
     expect(overflow, path).toBeLessThanOrEqual(1);
   }
 });
+
+test("Your tools recovers from bad saved data", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("alloo:usage", "null"));
+  await page.goto("/compress-image");
+  await page.goto("/");
+  await expect(page.getByRole("navigation", { name: /your tools/i }).getByRole("link").first()).toHaveText(/compress image/i);
+  await page.evaluate(() => localStorage.setItem("alloo:usage", "{not json"));
+  await page.goto("/compress-image");
+  await page.goto("/");
+  await expect(page.getByRole("navigation", { name: /your tools/i }).getByRole("link").first()).toHaveText(/compress image/i);
+});

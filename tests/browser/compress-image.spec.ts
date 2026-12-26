@@ -40,3 +40,11 @@ test("image handoff runs once, and batch ZIP loads when requested", async ({ pag
   expect(zip.includes("second.jpg")).toBe(true);
   expect(scripts.length).toBeGreaterThan(beforeZip);
 });
+test("refuses a giant image from its header, without decoding it", async ({ page }) => {
+  await page.goto("/compress-image");
+  // PNG header claiming 30000 x 30000 pixels (900 megapixels); body is tiny.
+  const be32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, ...be32(30000), ...be32(30000), 8, 6, 0, 0, 0, ...new Array(64).fill(0)]);
+  await page.locator("input[type=file]").first().setInputFiles({ name: "huge.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByText(/too large|megapixels|too many pixels/i).first()).toBeVisible({ timeout: 5000 });
+});
