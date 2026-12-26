@@ -6,6 +6,7 @@ import { cFiles, engineSources, findZig, nativeSuffix, root, run } from "./zig.m
 import { fetchMozjpeg } from "./fetch-mozjpeg.mjs";
 import { jpegIncludes, jpegSources, jpegWarnings } from "./mozjpeg.mjs";
 import { qrSources } from "./qrcodegen.mjs";
+import { archiveIncludes, archiveSources } from "./miniz.mjs";
 
 try {
   const zig = findZig();
@@ -33,7 +34,8 @@ try {
     mkdirSync(build, { recursive: true });
     const jpeg = name === "image";
     if (jpeg) await fetchMozjpeg();
-    const extra = jpeg ? [...jpegWarnings, ...jpegIncludes, ...jpegSources] : name === "qr" ? qrSources : [];
+    const extra = jpeg ? [...jpegWarnings, ...jpegIncludes, ...jpegSources]
+      : name === "qr" ? qrSources : name === "archive" ? [...archiveIncludes, ...archiveSources] : [];
     const libraries = jpeg && process.platform !== "win32" ? ["-lm"] : [];
     for (const testFile of cFiles(join(dir, "tests"))) {
       const output = join(build, basename(testFile, ".c") + nativeSuffix);

@@ -5,6 +5,7 @@ import { engineSources, findZig, root, run } from "./zig.mjs";
 import { fetchMozjpeg } from "./fetch-mozjpeg.mjs";
 import { jpegIncludes, jpegSources, jpegWarnings } from "./mozjpeg.mjs";
 import { qrSources, qrWasmIncludes } from "./qrcodegen.mjs";
+import { archiveIncludes, archiveSources, archiveWasmIncludes } from "./miniz.mjs";
 
 try {
   const zig = findZig();
@@ -45,7 +46,8 @@ try {
     } else run(zig, [
       "cc", "-target", "wasm32-freestanding", "-std=c17", "-Wall", "-Wextra", "-Werror",
       "-O2", "-nostdlib", "-Wl,--no-entry", "-Wl,--export-dynamic", "-Wl,--export-memory",
-      "-Wl,--strip-all", ...(name === "qr" ? [...qrWasmIncludes, ...qrSources] : []), ...sources, "-o", output,
+      "-Wl,--strip-all", ...(name === "qr" ? [...qrWasmIncludes, ...qrSources] : []),
+      ...(name === "archive" ? [...archiveWasmIncludes, ...archiveIncludes, ...archiveSources] : []), ...sources, "-o", output,
     ]);
     const hash = createHash("sha256").update(readFileSync(output)).digest("hex").slice(0, 16);
     const filename = `${name}.${hash}.wasm`;
