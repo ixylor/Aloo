@@ -1,0 +1,18 @@
+---
+import { availableTools, categories, getTool } from "../../../../packages/tool-registry/src/index";
+import Tool from "../layouts/Tool.astro";
+import CompressImage from "../tools/compress-image/CompressImage.astro";
+
+const views = { "compress-image": CompressImage };
+export function getStaticPaths() {
+  return availableTools().map((tool) => ({ params: { tool: tool.id }, props: { tool } }));
+}
+
+const { tool } = Astro.props;
+const View = views[tool.id as keyof typeof views];
+const category = categories.find(({ id }) => id === tool.category)!;
+const related = tool.related.map((id: string) => getTool(id)!);
+---
+<Tool {tool} {category} {related}>
+  <View />
+</Tool>

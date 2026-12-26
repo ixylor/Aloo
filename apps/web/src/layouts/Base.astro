@@ -1,0 +1,52 @@
+---
+import { createHash } from "node:crypto";
+import { availableTools, type ToolMeta } from "../../../../packages/tool-registry/src/index";
+import ClearData from "../components/ClearData.astro";
+import usage from "./usage.js?raw";
+import "../styles/site.css";
+
+interface Props { title: string; description: string; tool?: ToolMeta; home?: boolean }
+const { title, description, tool, home } = Astro.props;
+const canonical = new URL(tool?.route ?? Astro.url.pathname, Astro.site);
+const data = home
+  ? { "@context": "https://schema.org", "@type": "WebSite", name: "Alloo", url: canonical.href }
+  : tool && {
+      "@context": "https://schema.org", "@type": "SoftwareApplication", name: tool.name,
+      url: canonical.href, description, operatingSystem: "Any", applicationCategory: "UtilitiesApplication",
+      offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+    };
+const structured = data && JSON.stringify(data).replaceAll("<", "\\u003c");
+for (const script of [usage, structured]) {
+  if (script) Astro.csp.insertScriptHash(`sha256-${createHash("sha256").update(script).digest("base64")}`);
+}
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={home ? "/" : canonical.href} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical.href} />
+    <meta property="og:site_name" content="Alloo" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#151529" media="(prefers-color-scheme: dark)" />
+    {structured && <script is:inline type="application/ld+json" set:html={structured} />}
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="/" aria-label="Alloo home" title="Alloo home">all<span></span><span></span></a>
+      <a href="/#all-tools">All tools</a>
+    </header>
+    <nav id="usage" aria-label="Your tools" hidden data-current={tool?.id}
+      data-tools={JSON.stringify(availableTools().map(({id, name, route}) => [id, name, route]))}></nav>
+    <script is:inline set:html={usage}></script>
+    <main><slot /></main>
+    <footer><a href="https://github.com/ixylor/Aloo">Source code</a><ClearData /></footer>
+  </body>
+</html>

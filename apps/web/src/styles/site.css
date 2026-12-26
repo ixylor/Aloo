@@ -1,0 +1,104 @@
+@layer base, layout, controls;
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --ink: light-dark(#1a1b4b, #f4f2ff);
+    --paper: light-dark(#fff, #151529);
+    --muted: light-dark(#555a6e, #b9bbcf);
+    --line: light-dark(#d8d9e4, #51536b);
+    --quiet: light-dark(#f6f6f9, #202039);
+    --accent: light-dark(#ffb020, #ffb020);
+    --highlight: light-dark(#fff3d6, #4a361c);
+    background: var(--paper);
+    color: var(--ink);
+    accent-color: var(--accent);
+    font: 1rem/1.55 system-ui, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box }
+  [hidden] { display: none !important }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+  h1, h2 { line-height: 1.15; text-wrap: balance }
+  h1 { font-size: clamp(2rem, 6vw, 2.65rem); letter-spacing: -.035em; margin: .3rem 0 .65rem }
+  h2 { font-size: 1.2rem; margin: 0 0 .65rem }
+  p { margin: .55rem 0; text-wrap: pretty }
+  a { color: inherit; text-underline-offset: .16em }
+  button, input, select { font: inherit; color: inherit }
+  input, select { max-inline-size: 100% }
+  progress { max-inline-size: 100% }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+  .quiet, small { color: var(--muted); font-size: .875rem }
+}
+
+@layer layout {
+  body { max-inline-size: 792px; margin: auto; padding-inline: 16px; overflow-wrap: anywhere }
+  header, footer { display: flex; align-items: center; gap: 1rem; padding-block: 1rem }
+  header { justify-content: space-between; border-bottom: 1px solid var(--line) }
+  footer { flex-wrap: wrap; border-top: 1px solid var(--line); font-size: .875rem; margin-block-start: 2.5rem }
+  main { padding-block-start: clamp(1.5rem, 5vw, 3rem) }
+  section { margin-block-start: 1.85rem }
+  .logo {
+    display: inline-flex; align-items: baseline; gap: .06em;
+    font-size: 1.85rem; font-weight: 800; letter-spacing: -.065em; line-height: 1; text-decoration: none;
+    & span { inline-size: .53em; block-size: .53em; border-radius: 50%; background: var(--accent) }
+    & span + span { background: none; border: .11em solid var(--ink) }
+  }
+  #usage {
+    display: flex; gap: .5rem; flex-wrap: wrap; margin-block-start: .8rem;
+    & a { background: var(--quiet); border-radius: 99px; padding: .3rem .8rem; font-size: .875rem; text-decoration: none }
+    & a:first-child { background: var(--highlight) }
+    & a[aria-current] { background: var(--ink); color: var(--paper) }
+    & a:hover { text-decoration: underline }
+  }
+  .plain { list-style: none; padding: 0; margin: 0 }
+  .plain li + li { margin-block-start: .35rem }
+  #all-tools { container-type: inline-size }
+  @container (min-width: 35rem) {
+    .tool-list { columns: 2; column-gap: 1.5rem }
+    .tool-list li { break-inside: avoid }
+  }
+}
+
+@layer controls {
+  button, .button, input:not([type=file]), select {
+    border: 1px solid var(--line); border-radius: .65rem; background: var(--paper);
+    min-block-size: 44px; padding: .45rem .75rem;
+  }
+  button, .button { cursor: pointer }
+  button:hover, .button:hover { background: var(--quiet) }
+  button:disabled { cursor: wait; opacity: .7 }
+  .primary { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 650 }
+  .primary:hover { text-decoration: underline; background: var(--ink) }
+  .composer {
+    display: flex; align-items: center; gap: .4rem;
+    border: 1.5px solid var(--ink); border-radius: 14px; padding: .35rem; margin-block-start: 1rem;
+    anchor-name: --composer;
+    & input[type=search] { flex: 1; min-inline-size: 0; field-sizing: content; border: 0; background: none }
+    & .pick { display: inline-flex; align-items: center; white-space: nowrap }
+  }
+  .pick:has(:focus-visible), .drop:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px }
+  .matches { margin-block-start: .75rem; position-anchor: --composer; min-inline-size: anchor-size(width) }
+  .matches a { font-weight: 700 }
+  .drop {
+    display: grid; place-items: center; min-block-size: 7rem; padding: 1rem; margin-block: 1rem;
+    border: 2px dashed var(--line); border-radius: 14px; cursor: pointer; text-align: center;
+    & small { display: block }
+    &:hover, &[data-drag] { background: var(--quiet); border-color: var(--ink) }
+  }
+  fieldset { min-inline-size: 0; border: 1px solid var(--line); border-radius: 14px; padding: .75rem 1rem 1rem }
+  legend { padding-inline: .35rem; font-weight: 650 }
+  .options, .sizes { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem }
+  .options label { display: grid; gap: .2rem }
+  .options input { inline-size: 9rem }
+  .sizes { margin-block-start: .65rem }
+  .sizes button { border-radius: 99px; font-size: .875rem }
+  .result { padding: .85rem; border-radius: .75rem; margin-block: .75rem; background: var(--quiet) }
+  .result[data-state=done] { background: light-dark(#eaf6f0, #15352b); color: light-dark(#0e6146, #b5eed8) }
+  .result[data-state=error] { background: light-dark(#fdecea, #442526); color: light-dark(#92211b, #ffc3be) }
+  .download { display: inline-flex; align-items: center; min-block-size: 44px; padding: .35rem .8rem; border: 1px solid; border-radius: 99px }
+}
+
+@view-transition { navigation: auto }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) { animation: none }
+}

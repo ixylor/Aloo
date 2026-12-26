@@ -1,0 +1,20 @@
+---
+import type { Category, ToolMeta } from "../../../../packages/tool-registry/src/index";
+import Base from "./Base.astro";
+
+interface Props { tool: ToolMeta; category: Category; related: ToolMeta[] }
+const { tool, category, related } = Astro.props;
+---
+<Base title={tool.name + " – Alloo"} description={tool.description} {tool}>
+  <a class="quiet" href={`/#${category.id}`}>{category.name}</a>
+  <h1>{tool.name}</h1>
+  <p>{tool.description}</p>
+  <slot />
+  <section aria-label="Related tools">
+    <h2>Related tools</h2>
+    <ul class="plain tool-list">
+      {related.map((item) => <li>{item.status === "available" ? <a href={item.route}>{item.name}</a> : <>{item.name}<small>&nbsp;(soon)</small></>}</li>)}
+    </ul>
+  </section>
+  <p class="quiet">Your files stay on this device. Up to 20 images at a time, 25 MB and 32 megapixels each.</p>
+</Base>
