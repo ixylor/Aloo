@@ -1,0 +1,39 @@
+---
+import TextTool from "../shared/TextTool.astro";
+---
+<TextTool mono type="json" placeholder='Paste JSON here, like {"name": "Asha"}'>
+  <Fragment slot="options">
+    <div class="choices" id="json-modes">
+      <button type="button" data-minify="false" aria-pressed="true">Format</button>
+      <button type="button" data-minify="true" aria-pressed="false">Minify</button>
+      <label class="indent">Indent
+        <select id="json-indent">
+          <option value="2" selected>2 spaces</option>
+          <option value="4">4 spaces</option>
+          <option value="tab">Tab</option>
+        </select>
+      </label>
+    </div>
+  </Fragment>
+  <Fragment slot="before-result">
+    <p id="json-ok" hidden>Valid JSON.</p>
+    <div id="json-where" hidden>
+      <pre id="json-excerpt" aria-label="The line with the problem"></pre>
+      <button type="button" id="json-go">Go to the line</button>
+    </div>
+  </Fragment>
+  <p class="quiet">The JSON is checked as you type. Format lays it out with one item on each line; Minify removes all spaces and line breaks to make it as small as possible.</p>
+</TextTool>
+<style>
+  .indent { display: inline-flex; align-items: center; gap: .4rem; margin-inline-start: .5rem }
+  #json-ok { color: light-dark(#0e6146, #b5eed8); font-weight: 650 }
+  #json-excerpt {
+    margin: .25rem 0 .5rem; padding: .5rem .75rem; overflow-x: auto; border-radius: .5rem; background: var(--quiet);
+    font: .875rem/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  #json-excerpt :global(mark) { display: block; background: light-dark(#fdecea, #442526); color: inherit; outline: 1px solid light-dark(#c0362c, #ff8a80) }
+  #json-excerpt :global(span) { color: var(--muted); user-select: none }
+</style>
+<script>
+  import "./client";
+</script>
