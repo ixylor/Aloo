@@ -47,7 +47,7 @@ const planned: ToolDetails[] = [
   ["crop-image", "Crop image", "Keep the part of the picture you want.", "images", "trim picture aspect ratio", "image", "image", "image", false, false, "resize-image photo-for-forms compress-image"],
   ["photo-for-forms", "Photo for forms", "Size a passport photo or signature for an exam or job form.", "images", "passport signature exam ssc upsc pan kb ibps", "image", "jpg", "image", false, true, "compress-image crop-image resize-image"],
   ["remove-exif", "Remove photo details", "Remove hidden details like the location where a photo was taken.", "images", "exif metadata gps location privacy", "image", "image", "binary", true, false, "convert-image compress-image"],
-  ["file-type-detector", "Find file type", "Find out what kind of file you have, even if its name looks wrong.", "files", "extension signature identify mime", "file", "file-type", "binary", false, true, "checksum hex-viewer"],
+  ["file-type-detector", "Find file type", "Find out what kind of file you have, even if its name looks wrong.", "files", "extension signature identify mime what file is this wrong unknown format magic", "file", "file-type", "binary", true, true, "checksum hex-viewer"],
   ["checksum", "File checksum", "Make a checksum to check whether a file has changed.", "files", "sha256 sha-256 sha-1 sha-512 crc32 hash verify", "file", "text", "binary", true, false, "file-type-detector compare-files encrypt-file"],
   ["compare-files", "Compare files", "Check whether two files match and see where they differ.", "files", "binary difference bytes match", "file", "comparison", "binary", false, false, "checksum hex-viewer"],
   ["hex-viewer", "Hex viewer", "Look at the raw bytes inside a file.", "files", "binary bytes inspect hexadecimal", "file", "text", "none", false, false, "file-type-detector compare-files"],
@@ -101,7 +101,7 @@ function makeTool(details: ToolDetails, status: ToolMeta["status"]): ToolMeta {
 
 export const tools = [
   ...[...planned, ...soon].map((details) => makeTool(details,
-    ["compress-image", "photo-for-forms", "resize-image", "crop-image", "convert-image", "remove-exif", "checksum"].includes(details[0]) ? "available" : "soon")),
+    ["compress-image", "photo-for-forms", "resize-image", "crop-image", "convert-image", "remove-exif", "checksum", "file-type-detector"].includes(details[0]) ? "available" : "soon")),
 ];
 
 const byId = new Map(tools.map((tool) => [tool.id, tool]));

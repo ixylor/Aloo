@@ -1,0 +1,19 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop multiple accept="" action="Choose files" />
+<p id="type-status" role="status"></p>
+<section aria-label="Results" id="type-results" hidden></section>
+<p class="quiet">Alloo looks at the first bytes inside each file, which show what it really is, whatever its name says. Nothing is opened or run.</p>
+<style>
+  #type-results :global(.result[data-state=warn]) { background: light-dark(#fff3d6, #3b2f12); color: light-dark(#5c3d00, #ffe2a8) }
+  #type-results :global(h2) { font-size: 1.1rem; margin: 0 0 .35rem }
+  #type-results :global(p) { margin: .35rem 0 }
+  #type-results :global(dl) { display: grid; grid-template-columns: auto 1fr; gap: .2rem .75rem; margin: .5rem 0 0 }
+  #type-results :global(dt) { font-weight: 650 }
+  #type-results :global(dd) { margin: 0; min-inline-size: 0; overflow-wrap: anywhere }
+  #type-results :global(.download) { margin-block-start: .4rem }
+</style>
+<script>
+  import "./client";
+</script>
