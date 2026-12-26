@@ -7,7 +7,7 @@ const ivOffset = saltOffset + saltLength;
 const headerLength = ivOffset + ivLength;
 const tagLength = 16;
 
-async function deriveKey(password: string, salt: Uint8Array<ArrayBuffer>, rounds: number, usage: "encrypt" | "decrypt") {
+export async function deriveKey(password: string, salt: Uint8Array<ArrayBuffer>, rounds: number, usage: "encrypt" | "decrypt") {
   const baseKey = await crypto.subtle.importKey(
     "raw", new TextEncoder().encode(password.normalize("NFC")), "PBKDF2", false, ["deriveKey"],
   );
