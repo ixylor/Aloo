@@ -66,3 +66,10 @@
 - Added Free, Square, Passport, 4:3, and 16:9 options. The shared image worker keeps the original file type.
 - Measured 9.77 KiB gzipped before adding a file, including HTML, CSS, and JavaScript. Convert image remains planned.
 - The build, unit and budget tests, and native tests passed. On both browser projects, the exact crop check stops when its Y-field locator matches the “Your tools” navigation.
+
+## Convert image
+
+- Convert images to JPG, PNG, WebP, or AVIF when the browser can save that format. The format check runs once per tab session. JPG fills transparent areas with white.
+- Reused the image worker and batch downloads. Output files keep their base names, and a batch can be downloaded as a ZIP.
+- Measured 8.88 KiB gzipped before adding a file, including HTML, CSS, and JavaScript.
+- Remove photo details remains planned. The browser suite’s transparency fixture needs a canvas context before it can create the test PNG. A separate browser check verified white JPG backgrounds on both browser profiles.
