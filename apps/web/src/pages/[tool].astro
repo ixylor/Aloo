@@ -15,13 +15,26 @@ import SplitFile from "../tools/split-file/SplitFile.astro";
 import JoinFiles from "../tools/join-files/JoinFiles.astro";
 import EncryptFile from "../tools/encrypt-file/EncryptFile.astro";
 import DecryptFile from "../tools/decrypt-file/DecryptFile.astro";
+import WordCounter from "../tools/word-counter/WordCounter.astro";
+import CaseConverter from "../tools/case-converter/CaseConverter.astro";
+import JsonFormatter from "../tools/json-formatter/JsonFormatter.astro";
+import CsvToJson from "../tools/csv-to-json/CsvToJson.astro";
+import JsonToCsv from "../tools/json-to-csv/JsonToCsv.astro";
+import Base64 from "../tools/base64/Base64.astro";
+import UrlEncode from "../tools/url-encode/UrlEncode.astro";
+import RemoveDuplicateLines from "../tools/remove-duplicate-lines/RemoveDuplicateLines.astro";
+import SortText from "../tools/sort-text/SortText.astro";
+import TextCompare from "../tools/text-compare/TextCompare.astro";
 
 const views = {
   "compress-image": CompressImage, "photo-for-forms": PhotoForForms, "resize-image": ResizeImage, "crop-image": CropImage,
   "convert-image": ConvertImage, "remove-exif": RemoveExif, checksum: Checksum, "file-type-detector": FileTypeDetector,
   "compare-files": CompareFiles, "hex-viewer": HexViewer, "split-file": SplitFile, "join-files": JoinFiles,
-  "encrypt-file": EncryptFile, "decrypt-file": DecryptFile,
+  "encrypt-file": EncryptFile, "decrypt-file": DecryptFile, "word-counter": WordCounter, "case-converter": CaseConverter,
+  "json-formatter": JsonFormatter, "csv-to-json": CsvToJson, "json-to-csv": JsonToCsv, base64: Base64, "url-encode": UrlEncode,
+  "remove-duplicate-lines": RemoveDuplicateLines, "sort-text": SortText, "text-compare": TextCompare,
 };
+const textLimits = "Type, paste or open text files up to 25 MB. Very long text is worked on in the background.";
 // The limits line under a tool; image tools use the default.
 const limits: Record<string, string> = {
   checksum: "Files of any size, as many as you like. SHA-1 works for files up to 256 MB.",
@@ -32,6 +45,16 @@ const limits: Record<string, string> = {
   "join-files": "Up to 999 parts of any size.",
   "encrypt-file": "Files of any size, as many as you like. Each file is read 1 MB at a time.",
   "decrypt-file": "Files of any size, as many as you like. Files in Alloo's first locked format open up to 256 MB.",
+  "word-counter": textLimits,
+  "case-converter": textLimits,
+  "json-formatter": textLimits,
+  "csv-to-json": textLimits,
+  "json-to-csv": textLimits,
+  "base64": textLimits,
+  "url-encode": textLimits,
+  "remove-duplicate-lines": textLimits,
+  "sort-text": textLimits,
+  "text-compare": textLimits,
 };
 export function getStaticPaths() {
   return availableTools().map((tool) => ({ params: { tool: tool.id }, props: { tool } }));

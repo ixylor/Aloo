@@ -101,7 +101,9 @@ function makeTool(details: ToolDetails, status: ToolMeta["status"]): ToolMeta {
 
 export const tools = [
   ...[...planned, ...soon].map((details) => makeTool(details,
-    ["compress-image", "photo-for-forms", "resize-image", "crop-image", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files", "hex-viewer", "split-file", "join-files", "encrypt-file", "decrypt-file"].includes(details[0]) ? "available" : "soon")),
+    ["compress-image", "photo-for-forms", "resize-image", "crop-image", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files", "hex-viewer", "split-file", "join-files", "encrypt-file", "decrypt-file",
+      "word-counter", "case-converter", "json-formatter", "csv-to-json", "json-to-csv", "base64", "url-encode",
+      "remove-duplicate-lines", "sort-text", "text-compare"].includes(details[0]) ? "available" : "soon")),
 ];
 
 const byId = new Map(tools.map((tool) => [tool.id, tool]));
