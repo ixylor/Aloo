@@ -1,0 +1,25 @@
+---
+import TextTool from "../shared/TextTool.astro";
+---
+<TextTool mono placeholder="Type or paste text, or Base64 to decode">
+  <div class="choices" id="base64-direction" slot="options">
+    <button type="button" data-decode="false" aria-pressed="true">Encode</button>
+    <button type="button" data-decode="true" aria-pressed="false">Decode</button>
+  </div>
+  <fieldset>
+    <legend>Turn a file into Base64</legend>
+    <p class="file-row">
+      <label class="button pick">Choose a file<input type="file" id="base64-file" class="sr-only" /></label>
+      <label><input type="checkbox" id="base64-data-url" /> As a data URL (starts with data:…;base64,)</label>
+    </p>
+    <small>Any file up to 25 MB, like a picture or a PDF. The Base64 appears in the Result box.</small>
+  </fieldset>
+  <p class="quiet">Text is turned into bytes as UTF-8 first, so letters in any language, and emoji, come back exactly. Decoding accepts line breaks and the link-safe letters - and _.</p>
+</TextTool>
+<style>
+  .file-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-block: .25rem }
+  .file-row label:last-child { font-weight: 400 }
+</style>
+<script>
+  import "./client";
+</script>
