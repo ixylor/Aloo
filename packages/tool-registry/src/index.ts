@@ -1,3 +1,5 @@
+import { rankTools } from "./search";
+
 export interface Category {
   id: string;
   name: string;
@@ -38,16 +40,15 @@ type ToolDetails = [
   batch?: boolean, popular?: boolean, related?: string,
 ];
 
-const available: ToolDetails[] = [
-  ["compress-image", "Compress image", "Make a photo smaller so it fits an upload limit.", "images", "kb reduce size jpg jpeg compress", "image", "image", "image", true, true, "resize-image photo-for-forms convert-image"],
+const planned: ToolDetails[] = [
+  ["compress-image", "Compress image", "Make a photo smaller so it fits an upload limit.", "images", "kb 20kb 50kb 100kb reduce size smaller photo jpg jpeg compress", "image", "image", "image", true, true, "resize-image photo-for-forms convert-image"],
   ["resize-image", "Resize image", "Change the width and height of a photo.", "images", "pixels dimensions scale", "image", "image", "image", true, true, "crop-image compress-image"],
   ["convert-image", "Convert image", "Save a picture as JPG, PNG, or WebP.", "images", "jpg jpeg png webp format", "image", "image", "image", true, false, "compress-image resize-image"],
   ["crop-image", "Crop image", "Keep the part of the picture you want.", "images", "trim picture aspect ratio", "image", "image", "image", false, false, "resize-image photo-for-forms"],
   ["photo-for-forms", "Photo for forms", "Size a passport photo or signature for an exam or job form.", "images", "passport signature exam ssc upsc pan kb ibps", "image", "jpg", "image", false, true, "compress-image crop-image resize-image"],
   ["remove-exif", "Remove photo details", "Remove hidden details like the location where a photo was taken.", "images", "exif metadata gps privacy", "image", "image", "image", true, false, "convert-image compress-image"],
-  ["pdf-check", "Check PDF file type", "Check whether a file is marked as a PDF inside.", "pdf", "pdf document header type", "file", "file-type", "binary", false, false, "file-type-detector"],
-  ["file-type-detector", "Find file type", "Find out what kind of file you have, even if its name looks wrong.", "files", "extension signature identify mime", "file", "file-type", "binary", false, true, "pdf-check checksum hex-viewer"],
-  ["checksum", "File checksum", "Make a checksum to check whether a file has changed.", "files", "sha-256 sha-1 sha-512 crc32 hash verify", "file", "text", "binary", false, false, "compare-files file-type-detector"],
+  ["file-type-detector", "Find file type", "Find out what kind of file you have, even if its name looks wrong.", "files", "extension signature identify mime", "file", "file-type", "binary", false, true, "checksum hex-viewer"],
+  ["checksum", "File checksum", "Make a checksum to check whether a file has changed.", "files", "sha256 sha-256 sha-1 sha-512 crc32 hash verify", "file", "text", "binary", false, false, "compare-files file-type-detector"],
   ["compare-files", "Compare files", "Check whether two files match and see where they differ.", "files", "binary difference bytes match", "file", "comparison", "binary", false, false, "checksum hex-viewer"],
   ["hex-viewer", "Hex viewer", "Look at the raw bytes inside a file.", "files", "binary bytes inspect hexadecimal", "file", "text", "none", false, false, "file-type-detector compare-files"],
   ["split-file", "Split file", "Break a large file into smaller pieces.", "files", "parts chunks divide", "file", "file", "none", false, false, "join-files"],
@@ -99,8 +100,7 @@ function makeTool(details: ToolDetails, status: ToolMeta["status"]): ToolMeta {
 }
 
 export const tools = [
-  ...available.map((details) => makeTool(details, "available")),
-  ...soon.map((details) => makeTool(details, "soon")),
+  ...[...planned, ...soon].map((details) => makeTool(details, details[0] === "compress-image" ? "available" : "soon")),
 ];
 
 const byId = new Map(tools.map((tool) => [tool.id, tool]));
@@ -120,23 +120,6 @@ export function relatedTools(id: string, limit = 4) {
     .slice(0, Math.max(0, limit));
 }
 
-const normalize = (value: string) => value.toLowerCase().replace(/[\s-]+/g, "");
-
 export function searchTools(query: string): ToolMeta[] {
-  const needle = normalize(query);
-  if (!needle) return [];
-
-  function score(tool: ToolMeta) {
-    const name = normalize(tool.name);
-    if (name === needle) return 5;
-    if (name.startsWith(needle)) return 4;
-    if (name.includes(needle)) return 3;
-    if (tool.keywords.some((keyword) => normalize(keyword).includes(needle))) return 2;
-    return normalize(tool.description).includes(needle) ? 1 : 0;
-  }
-
-  return availableTools().map((tool) => ({ tool, rank: score(tool) }))
-    .filter(({ rank }) => rank > 0)
-    .sort((a, b) => b.rank - a.rank)
-    .map(({ tool }) => tool);
+  return rankTools(availableTools(), query);
 }
