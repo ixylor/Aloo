@@ -2,8 +2,8 @@
 import type { Category, ToolMeta } from "../../../../packages/tool-registry/src/index";
 import Base from "./Base.astro";
 
-interface Props { tool: ToolMeta; category: Category; related: ToolMeta[] }
-const { tool, category, related } = Astro.props;
+interface Props { tool: ToolMeta; category: Category; related: ToolMeta[]; limits?: string }
+const { tool, category, related, limits } = Astro.props;
 ---
 <Base title={tool.name + " – Alloo"} description={tool.description} {tool}>
   <a class="quiet" href={`/#${category.id}`}>{category.name}</a>
@@ -16,7 +16,7 @@ const { tool, category, related } = Astro.props;
       {related.map((item) => <li>{item.status === "available" ? <a href={item.route}>{item.name}</a> : <>{item.name}<small>&nbsp;(soon)</small></>}</li>)}
     </ul>
   </section>
-  <p class="quiet">Your files stay on this device. {tool.batch
+  <p class="quiet">Your files stay on this device. {limits ?? (tool.batch
     ? "Up to 20 images at a time, 25 MB and 32 megapixels each."
-    : "One image at a time, up to 25 MB and 32 megapixels."}</p>
+    : "One image at a time, up to 25 MB and 32 megapixels.")}</p>
 </Base>

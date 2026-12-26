@@ -7,10 +7,15 @@ import ResizeImage from "../tools/resize-image/ResizeImage.astro";
 import CropImage from "../tools/crop-image/CropImage.astro";
 import ConvertImage from "../tools/convert-image/ConvertImage.astro";
 import RemoveExif from "../tools/remove-exif/RemoveExif.astro";
+import Checksum from "../tools/checksum/Checksum.astro";
 
 const views = {
   "compress-image": CompressImage, "photo-for-forms": PhotoForForms, "resize-image": ResizeImage, "crop-image": CropImage,
-  "convert-image": ConvertImage, "remove-exif": RemoveExif,
+  "convert-image": ConvertImage, "remove-exif": RemoveExif, checksum: Checksum,
+};
+// The limits line under a tool; image tools use the default.
+const limits: Record<string, string> = {
+  checksum: "Files of any size, as many as you like. SHA-1 works for files up to 256 MB.",
 };
 export function getStaticPaths() {
   return availableTools().map((tool) => ({ params: { tool: tool.id }, props: { tool } }));
@@ -21,6 +26,6 @@ const View = views[tool.id as keyof typeof views];
 const category = categories.find(({ id }) => id === tool.category)!;
 const related = tool.related.map((id: string) => getTool(id)!);
 ---
-<Tool {tool} {category} {related}>
+<Tool {tool} {category} {related} limits={limits[tool.id]}>
   <View />
 </Tool>
