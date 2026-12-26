@@ -4,7 +4,7 @@ import { takeFile } from "../../lib/saved-data";
 import { maxFiles, type FormatChoice, type CompressedImage } from "./types";
 
 import { imageWorker, listenForImages } from "../shared/image-client";
-import { imageDownloads } from "../shared/image-downloads";
+import { imageDownloads, imageStem } from "../shared/image-downloads";
 
 const target = document.querySelector<HTMLInputElement>("#target")!;
 const format = document.querySelector<HTMLSelectElement>("#image-format")!;
@@ -36,7 +36,7 @@ function showResult(row: HTMLElement, file: File, result: CompressedImage, bytes
   const saved = Math.round((1 - blob.size / file.size) * 100);
   const change = saved > 0 ? `${saved}% smaller` : blob.size > file.size ? "Larger than the original" : "About the same size";
   const sizeNote = usesTarget && hitTarget ? ` · ${blob.size === bytes ? "at" : "under"} ${formatBytes(bytes)}` : "";
-  const name = keptOriginal ? file.name : `${file.name.replace(/\.[^.]+$/, "") || "image"}.${extensions[blob.type]}`;
+  const name = keptOriginal ? file.name : `${imageStem(file)}.${extensions[blob.type]}`;
   row.replaceChildren(
     line(`${file.name}: ${formatBytes(file.size)} → ${formatBytes(blob.size)}`),
     line(`${change}${sizeNote} · ${width} × ${height} · ${seconds.toFixed(1)} s`),

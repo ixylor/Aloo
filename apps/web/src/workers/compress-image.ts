@@ -4,7 +4,7 @@ import { serveTasks } from "../../../../packages/worker-runtime/src/index";
 import { createEngineLoader } from "../../../../packages/engine-loader/src/index";
 import manifest from "../generated/wasm-manifest.json";
 import { compressToTarget } from "../lib/target-size";
-import { encodeCanvas, openImage } from "./image";
+import { encodeCanvas, openImage, saveImage } from "./image";
 import { openPhoto, preparePhoto } from "./photo-for-forms";
 import { inspectResize, resize } from "./resize-image";
 import { openCrop, saveCrop } from "./crop-image";
@@ -29,6 +29,7 @@ serveTasks<{
   compress: CompressRequest; zip: ZipEntry[]; openPhoto: File; preparePhoto: PhotoRequest;
   inspectResize: File; resize: ResizeRequest;
   openCrop: File; saveCrop: CropRect;
+  convert: { file: File; type: ImageFormat | "image/avif" };
 }>(worker, {
   openPhoto,
   preparePhoto,
@@ -36,6 +37,15 @@ serveTasks<{
   resize,
   openCrop,
   saveCrop,
+
+  async convert({ file, type }, { signal }) {
+    const bitmap = await openImage(file, signal);
+    try {
+      return await saveImage(bitmap, type, bitmap.width, bitmap.height);
+    } finally {
+      bitmap.close();
+    }
+  },
 
   async compress({ file, format, targetBytes }, { signal, progress }) {
     const start = performance.now();

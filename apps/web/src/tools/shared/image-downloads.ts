@@ -2,10 +2,14 @@ import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import type { ZipEntry } from "../compress-image/types";
 import type { imageWorker } from "./image-client";
 
+export function imageStem(file: File) {
+  const dot = file.name.lastIndexOf(".");
+  return (dot > 0 ? file.name.slice(0, dot) : file.name) || "image";
+}
+
 export function editedImageName(file: File, suffix: string, extension: string) {
-  const stem = file.name.replace(/\.[^.]+$/, "") || "image";
   const ext = extension === "jpg" && /\.jpeg$/i.test(file.name) ? "jpeg" : extension;
-  return `${stem}-${suffix}.${ext}`;
+  return `${imageStem(file)}-${suffix}.${ext}`;
 }
 
 export function imageDownloadLinks() {

@@ -67,10 +67,17 @@ export async function imagePreview(bitmap: ImageBitmap, type: ImageFormat) {
 export async function saveEditedImage(
   bitmap: ImageBitmap, type: "jpeg" | "png" | "webp", width: number, height: number, crop?: CropRect,
 ) {
-  const canvas = resizeCanvas(bitmap, width, height, type !== "jpeg", crop).canvas as OffscreenCanvas;
+  return saveImage(bitmap, `image/${type}`, width, height, crop,
+    "This browser cannot save the original file type. Try another browser.");
+}
+
+export async function saveImage(
+  bitmap: ImageBitmap, type: ImageFormat | "image/avif", width: number, height: number,
+  crop?: CropRect, unsupported?: string,
+) {
+  const canvas = resizeCanvas(bitmap, width, height, type !== "image/jpeg", crop).canvas as OffscreenCanvas;
   try {
-    return await encodeCanvas(canvas, `image/${type}`, 0.92,
-      "This browser cannot save the original file type. Try another browser.");
+    return await encodeCanvas(canvas, type, 0.92, unsupported);
   } finally {
     canvas.width = canvas.height = 1;
   }
@@ -114,7 +121,7 @@ function checkPixelCount(width: number, height: number) {
   }
 }
 
-export async function encodeCanvas(canvas: OffscreenCanvas, type: ImageFormat, quality: number,
+export async function encodeCanvas(canvas: OffscreenCanvas, type: ImageFormat | "image/avif", quality: number,
   unsupported = "This browser cannot save that file type. Choose another format.") {
   const blob = await canvas.convertToBlob({ type, quality });
   if (blob.type !== type) throw new Error(unsupported);

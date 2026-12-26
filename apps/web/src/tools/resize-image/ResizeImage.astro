@@ -1,5 +1,6 @@
 ---
 import ImageDrop from "../shared/ImageDrop.astro";
+import ImageBatchResults from "../shared/ImageBatchResults.astro";
 ---
 <ImageDrop multiple accept="image/jpeg,image/png,image/webp" />
 <fieldset id="resize-settings">
@@ -24,11 +25,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
   </div>
   <p id="resize-warning" hidden>Making a photo bigger can look blurry</p>
 </fieldset>
-<p id="image-status" role="status"></p>
-<section aria-label="Results" id="image-results" hidden></section>
-<div id="image-zip" hidden>
-  <button type="button">Download all as ZIP</button>
-</div>
+<ImageBatchResults />
 <p class="quiet">Choose JPG, PNG, or WebP. Each image keeps its file type.</p>
 <style>
   .modes { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-block-end: .6rem }

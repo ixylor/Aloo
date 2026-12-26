@@ -1,0 +1,8 @@
+---
+const { live = false } = Astro.props;
+---
+<p id="image-status" role="status"></p>
+<section aria-label="Results" id="image-results" aria-live={live ? "polite" : undefined} hidden></section>
+<div id="image-zip" hidden>
+  <button type="button">Download all as ZIP</button>
+</div>

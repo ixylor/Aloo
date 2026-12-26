@@ -1,8 +1,8 @@
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
-import { formatBytes } from "../../lib/format";
 import { takeFile } from "../../lib/saved-data";
 import { maxFiles } from "../compress-image/types";
 import { imageWorker, listenForImages } from "../shared/image-client";
+import { imageResult, pendingImage, runImageBatch } from "../shared/image-batch";
 import { editedImageName, imageDownloads } from "../shared/image-downloads";
 import { maxSide, sizeProblem, type Dimensions, type ResizeSource } from "./settings";
 
@@ -98,12 +98,8 @@ function refresh() {
   warning.hidden = true;
   let invalid: string | false = false;
   const jobs = files.flatMap((item) => {
-    const row = document.createElement("article");
-    row.className = "result";
-    const message = document.createElement("p");
-    message.textContent = item.file.name;
-    row.append(message);
-    results.append(row);
+    const result = imageResult(results, item.file.name);
+    const { row, message } = result;
     if ("error" in item) {
       row.dataset.state = "error";
       message.textContent += ` — ${item.error}`;
@@ -121,10 +117,7 @@ function refresh() {
     if (width > item.source.width || height > item.source.height) warning.hidden = false;
     const name = editedImageName(item.file, `${width}x${height}`, item.source.extension);
     message.textContent = `${width} × ${height} · ${name}`;
-    const progress = document.createElement("progress");
-    progress.setAttribute("aria-label", `Preparing ${item.file.name}`);
-    row.append(progress);
-    return [{ file: item.file, dimensions, name, row, message, progress }];
+    return [{ ...pendingImage(result, item.file, name), file: item.file, dimensions }];
   });
   const note = lock.checked && mode !== "percent" && files.length > 1
     ? ` Each image keeps its proportions using the same ${axis}.`
@@ -137,22 +130,9 @@ function refresh() {
   timer = setTimeout(async () => {
     resizing = true;
     const { signal } = controller;
-    for (const { file, dimensions, name, row, message, progress } of jobs) {
-      try {
-        const blob = await runTask<Blob>(worker.start(), "resize", { file, ...dimensions }, { signal });
-        if (signal.aborted) return;
-        row.dataset.state = "done";
-        message.textContent += ` · ${formatBytes(blob.size)}`;
-        row.append(downloads.add(blob, name));
-      } catch (error) {
-        if (signal.aborted) return;
-        row.dataset.state = "error";
-        message.textContent += ` — ${error instanceof Error ? error.message : "Could not resize this image."}`;
-      }
-      progress.remove();
-    }
-    resizing = false;
-    downloads.finish();
+    await runImageBatch(jobs, signal, downloads, ({ file, dimensions }) =>
+      runTask<Blob>(worker.start(), "resize", { file, ...dimensions }, { signal }), "Could not resize this image.");
+    if (!signal.aborted) resizing = false;
   }, 250);
 }
 
