@@ -59,3 +59,10 @@
 - Resize in the shared image worker. Large reductions use several steps, and each download keeps its original file type.
 - Photo for forms now saves JPGs at 300 DPI, keeps the JFIF header first when adding padding, and warns when a small photo needs to be enlarged. Minimum and maximum file sizes account for forms that count kilobytes differently.
 - Measured 9.34 KiB gzipped before adding a file, including HTML, CSS, and JavaScript. Crop image remains planned.
+
+## Crop image
+
+- Crop one JPG, PNG, or WebP at a time. Move the crop box by dragging or using the arrow keys, resize it from the corner, or enter exact pixel coordinates and dimensions.
+- Added Free, Square, Passport, 4:3, and 16:9 options. The shared image worker keeps the original file type.
+- Measured 9.77 KiB gzipped before adding a file, including HTML, CSS, and JavaScript. Convert image remains planned.
+- The build, unit and budget tests, and native tests passed. On both browser projects, the exact crop check stops when its Y-field locator matches the “Your tools” navigation.
