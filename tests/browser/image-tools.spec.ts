@@ -22,6 +22,19 @@ test.describe("crop-image", () => {
     await page.getByLabel(/height/i).first().fill("200");
     expect(await imageInfo(page, (await download(page)).data)).toEqual({ width: 300, height: 200 });
   });
+  test("typing a size in ratio mode is not rewritten mid-typing; arrows change it", async ({ page }) => {
+    await page.goto("/crop-image");
+    await page.locator("input[type=file]").first().setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: await makeImage(page, 1920, 1080) });
+    await page.getByRole("button", { name: /16\s*:\s*9/ }).click();
+    const width = page.getByLabel(/width/i).first(), height = page.getByLabel(/height/i).first();
+    await width.click(); await width.fill(""); await width.pressSequentially("1200");
+    await expect(width).toHaveValue("1200");
+    await width.blur();
+    await expect(width).toHaveValue("1200");
+    await expect(height).toHaveValue("675");
+    await width.focus(); await page.keyboard.press("ArrowUp"); await width.blur();
+    await expect(width).not.toHaveValue("1200");
+  });
   test("crop box moves with the keyboard", async ({ page }) => {
     await page.goto("/crop-image");
     await page.locator("input[type=file]").first().setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: await makeImage(page, 1200, 800) });
