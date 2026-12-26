@@ -10,3 +10,4 @@ playwright-report/
 .pnpm-store/
 node-compile-cache/
 benchmarks/results/*.tmp
+apps/web/src/generated/
