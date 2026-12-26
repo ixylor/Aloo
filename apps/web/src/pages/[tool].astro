@@ -37,6 +37,7 @@ import ImagesToPdf from "../tools/images-to-pdf/ImagesToPdf.astro";
 import MergePdf from "../tools/merge-pdf/MergePdf.astro";
 import SplitPdf from "../tools/split-pdf/SplitPdf.astro";
 import RotatePdf from "../tools/rotate-pdf/RotatePdf.astro";
+import RemoveBackground from "../tools/remove-background/RemoveBackground.astro";
 
 const views = {
   "compress-image": CompressImage, "photo-for-forms": PhotoForForms, "resize-image": ResizeImage, "crop-image": CropImage,
@@ -49,6 +50,7 @@ const views = {
   "password-generator": PasswordGenerator, "uuid-generator": UuidGenerator, "qr-code-generator": QrCodeGenerator,
   "zip-files": ZipFiles, "extract-zip": ExtractZip, "images-to-pdf": ImagesToPdf,
   "merge-pdf": MergePdf, "split-pdf": SplitPdf, "rotate-pdf": RotatePdf,
+  "remove-background": RemoveBackground,
 };
 const textLimits = "Type, paste or open text files up to 25 MB. Very long text is worked on in the background.";
 // The limits line under a tool; image tools use the default.

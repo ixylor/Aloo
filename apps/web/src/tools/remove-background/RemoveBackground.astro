@@ -1,0 +1,72 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+import { tolerance } from "./settings";
+---
+<ImageDrop action="Choose a photo" accept="image/jpeg,image/png,image/webp" />
+<p id="bg-status" role="status"></p>
+<fieldset id="bg-settings">
+  <legend>Settings</legend>
+  <fieldset class="choice">
+    <legend>How should Alloo find the background?</legend>
+    <label><input type="radio" name="bg-source" value="plain" checked /> Plain background (wall, sheet, studio)</label>
+    <label><input type="radio" name="bg-source" value="people" disabled /> Automatic for people (coming next)</label>
+  </fieldset>
+  <div class="options">
+    <label>Tolerance
+      <input id="bg-tolerance" type="range" min={tolerance.min} max={tolerance.max} value={tolerance.initial} aria-describedby="bg-tolerance-note" />
+    </label>
+    <label class="check"><input id="bg-smooth" type="checkbox" checked /> Smooth edges</label>
+  </div>
+  <p class="quiet" id="bg-tolerance-note">Move it right to remove more shades of the background, left if parts of the subject go missing.</p>
+  <fieldset class="choice">
+    <legend>Background</legend>
+    <label><input type="radio" name="bg-fill" value="transparent" checked /> Transparent (PNG)</label>
+    <label><input type="radio" name="bg-fill" value="white" /> White (JPG)</label>
+    <label><input type="radio" name="bg-fill" value="colour" /> Colour (JPG) <input id="bg-colour" type="color" value="#2f6fde" aria-label="Background colour" /></label>
+    <label><input type="radio" name="bg-fill" value="image" /> Picture (JPG)</label>
+    <label class="picture" hidden>Background picture <input id="bg-picture" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+  </fieldset>
+</fieldset>
+<section id="bg-editor" aria-label="Check and fix" hidden>
+  <h2>Check and fix</h2>
+  <div class="options">
+    <label class="check"><input id="bg-before" type="checkbox" /> Show the original</label>
+    <label>Brush
+      <select id="bg-brush" aria-label="Brush">
+        <option value="">Off</option>
+        <option value="erase">Erase</option>
+        <option value="keep">Keep</option>
+      </select>
+    </label>
+    <label>Brush size <input id="bg-size" type="range" min="4" max="120" value="28" /></label>
+  </div>
+  <canvas id="bg-canvas" role="img" aria-label="Preview of the photo without its background" aria-describedby="bg-help"></canvas>
+  <div class="options">
+    <button type="button" id="bg-undo" disabled>Undo</button>
+    <button type="button" id="bg-redo" disabled>Redo</button>
+    <button type="button" id="bg-grow">Grow selection</button>
+    <button type="button" id="bg-shrink">Shrink selection</button>
+  </div>
+  <p class="quiet" id="bg-help">Pick Erase or Keep and paint on the preview to fix spots. Grow and shrink move the whole edge a little. The checks show see-through parts.</p>
+</section>
+<Fragment set:html={'<progress id="bg-progress" aria-label="Removing background" hidden></progress>'} />
+<section class="result" id="bg-result" aria-label="Result" aria-live="polite" hidden></section>
+<p class="quiet">Works best when the background is one plain colour, like a wall, a bed sheet or a studio backdrop, and clearly different from the subject. Hair and see-through things may need the brushes.</p>
+<style>
+  .choice { border: 0; padding: 0; margin: .25rem 0 .75rem; display: grid; gap: .1rem }
+  .choice legend { padding: 0; margin-block-end: .2rem }
+  .choice label, .check { display: inline-flex; align-items: center; gap: .45rem; min-block-size: 40px }
+  .choice input, .check input { min-block-size: auto }
+  input[type=color] { inline-size: 3rem; padding: .15rem }
+  input[type=range] { inline-size: 11rem; padding-inline: 0 }
+  label:has(:disabled) { color: var(--muted) }
+  #bg-canvas {
+    display: block; max-inline-size: 100%; max-block-size: 420px; margin-block: .75rem; touch-action: none;
+    background: repeating-conic-gradient(#d9d9e0 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+  }
+  #bg-editor:has(#bg-brush option[value=""]:checked) #bg-canvas { touch-action: auto }
+  #bg-editor:has(#bg-brush option:not([value=""]):checked) #bg-canvas { cursor: crosshair }
+</style>
+<script>
+  import "./client";
+</script>

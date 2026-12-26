@@ -88,6 +88,6 @@ test("Your tools recovers from bad saved data", async ({ page }) => {
 
 test("searching for a planned tool says it is coming, not just 'no match'", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("searchbox").fill("remove background");
-  await expect(page.getByText(/coming soon: .*background/i).first()).toBeVisible();
+  await page.getByRole("searchbox").fill("video to gif");
+  await expect(page.getByText(/coming soon: .*gif/i).first()).toBeVisible();
 });
