@@ -8,7 +8,14 @@ interface BinaryExports extends WebAssembly.Exports {
   alloo_detect_mime(id: number): number;
   alloo_detect_label(id: number): number;
   alloo_compare(a: number, aLength: number, b: number, bLength: number, countPointer: number): bigint;
+  alloo_photo_details(pointer: number, length: number, detailsPointer: number, clean: number): number;
 }
+
+/** Bits reported by photoDetails(). Matches enum alloo_photo_detail in alloo_binary.h. */
+export const photoDetail = {
+  exif: 1 << 0, gps: 1 << 1, model: 1 << 2, date: 1 << 3, xmp: 1 << 4,
+  iptc: 1 << 5, text: 1 << 6, time: 1 << 7, trailing: 1 << 8,
+} as const;
 
 const chunkSize = 8 * 1024 * 1024;
 const headerSize = 16;
@@ -90,5 +97,18 @@ export async function createBinaryEngine(bytes: ArrayBuffer | ArrayBufferView) {
     return { equal: diffCount === 0, firstDiff, diffCount };
   }
 
-  return { crc32, detect, compare, memoryBytes: () => wasm.memory.buffer.byteLength };
+  /** Lists the details in a JPG, PNG or WebP; with clean, also returns the photo without them. */
+  function photoDetails(input: Uint8Array, clean = false) {
+    if (input.length < 12) return null;
+    return withAllocation(8 + input.length, (pointer, memory) => {
+      const data = pointer + 8;
+      memory.set(input, data);
+      const length = wasm.alloo_photo_details(data, input.length, pointer, clean ? 1 : 0) >>> 0;
+      if (!length) return null;
+      const details = new DataView(memory.buffer).getUint32(pointer, true);
+      return { details, bytes: clean ? memory.slice(data, data + length) : undefined };
+    });
+  }
+
+  return { crc32, detect, compare, photoDetails, memoryBytes: () => wasm.memory.buffer.byteLength };
 }
