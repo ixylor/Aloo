@@ -1,0 +1,142 @@
+export interface Category {
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+}
+
+export interface ToolMeta {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  route: string;
+  keywords: string[];
+  inputs: string[];
+  outputs: string[];
+  engine: "none" | "binary" | "image" | "pdf" | "archive" | "crypto" | "qr";
+  batch: boolean;
+  offline: boolean;
+  status: "available" | "soon";
+  related: string[];
+  popular?: boolean;
+  icon: string;
+}
+
+export const categories: Category[] = [
+  { id: "images", name: "Images", description: "Resize, crop, and convert pictures.", icon: "M3 4h18v16H3z M3 17l5-5 4 4 4-5 5 6 M8 8h.01" },
+  { id: "pdf", name: "PDFs", description: "Work with PDF documents.", icon: "M6 2h8l4 4v16H6z M14 2v5h4 M9 12h6m-6 4h6" },
+  { id: "files", name: "Files", description: "Check, compare, split, and join files.", icon: "M3 6h7l2 3h9v11H3z" },
+  { id: "security", name: "Security", description: "Protect files and make strong passwords.", icon: "M12 2l8 3v6c0 5-3 8-8 11-5-3-8-6-8-11V5z M9 12l2 2 4-4" },
+  { id: "text", name: "Text", description: "Clean up, count, and convert text.", icon: "M4 6h16M4 10h12M4 14h16M4 18h10" },
+  { id: "everyday", name: "Everyday", description: "Do quick calculations and conversions.", icon: "M5 3h14v18H5z M8 7h8 M8 12h2m4 0h2m-8 4h2m4 0h2" },
+];
+
+type ToolDetails = [
+  id: string, name: string, description: string, category: string, keywords: string,
+  input: string, output: string, engine: ToolMeta["engine"],
+  batch?: boolean, popular?: boolean, related?: string,
+];
+
+const available: ToolDetails[] = [
+  ["compress-image", "Compress image", "Make a photo smaller so it fits an upload limit.", "images", "kb reduce size jpg jpeg compress", "image", "image", "image", true, true, "resize-image photo-for-forms convert-image"],
+  ["resize-image", "Resize image", "Change the width and height of a photo.", "images", "pixels dimensions scale", "image", "image", "image", true, true, "crop-image compress-image"],
+  ["convert-image", "Convert image", "Save a picture as JPG, PNG, or WebP.", "images", "jpg jpeg png webp format", "image", "image", "image", true, false, "compress-image resize-image"],
+  ["crop-image", "Crop image", "Keep the part of the picture you want.", "images", "trim picture aspect ratio", "image", "image", "image", false, false, "resize-image photo-for-forms"],
+  ["photo-for-forms", "Photo for forms", "Size a passport photo or signature for an exam or job form.", "images", "passport signature exam ssc upsc pan kb ibps", "image", "jpg", "image", false, true, "compress-image crop-image resize-image"],
+  ["remove-exif", "Remove photo details", "Remove hidden details like the location where a photo was taken.", "images", "exif metadata gps privacy", "image", "image", "image", true, false, "convert-image compress-image"],
+  ["pdf-check", "Check PDF file type", "Check whether a file is marked as a PDF inside.", "pdf", "pdf document header type", "file", "file-type", "binary", false, false, "file-type-detector"],
+  ["file-type-detector", "Find file type", "Find out what kind of file you have, even if its name looks wrong.", "files", "extension signature identify mime", "file", "file-type", "binary", false, true, "pdf-check checksum hex-viewer"],
+  ["checksum", "File checksum", "Make a checksum to check whether a file has changed.", "files", "sha-256 sha-1 sha-512 crc32 hash verify", "file", "text", "binary", false, false, "compare-files file-type-detector"],
+  ["compare-files", "Compare files", "Check whether two files match and see where they differ.", "files", "binary difference bytes match", "file", "comparison", "binary", false, false, "checksum hex-viewer"],
+  ["hex-viewer", "Hex viewer", "Look at the raw bytes inside a file.", "files", "binary bytes inspect hexadecimal", "file", "text", "none", false, false, "file-type-detector compare-files"],
+  ["split-file", "Split file", "Break a large file into smaller pieces.", "files", "parts chunks divide", "file", "file", "none", false, false, "join-files"],
+  ["join-files", "Join file parts", "Put the pieces of a split file back together.", "files", "parts chunks combine", "file", "file", "none", false, false, "split-file"],
+  ["encrypt-file", "Lock a file", "Protect a file with a password before sharing it.", "security", "encrypt secure aes privacy", "file", "encrypted-file", "crypto", false, true, "decrypt-file password-generator"],
+  ["decrypt-file", "Unlock a file", "Open a file locked with Alloo using its password.", "security", "decrypt open aes password", "encrypted-file", "file", "crypto", false, false, "encrypt-file"],
+  ["word-counter", "Word counter", "Count words, characters, lines, sentences, and paragraphs.", "text", "length characters count essay", "text", "stats", "none", false, true, "case-converter remove-duplicate-lines"],
+  ["case-converter", "Change text case", "Switch text to uppercase, lowercase, title case, and more.", "text", "uppercase lowercase title sentence camel snake kebab", "text", "text", "none", false, false, "word-counter sort-text"],
+  ["json-formatter", "Format JSON", "Tidy up JSON so it’s easier to read, or make it smaller.", "text", "indent minify pretty validate", "json", "json", "none", false, false, "json-to-csv csv-to-json"],
+  ["csv-to-json", "CSV to JSON", "Turn spreadsheet rows from a CSV file into JSON.", "text", "spreadsheet table convert", "csv", "json", "none", false, false, "json-to-csv json-formatter"],
+  ["json-to-csv", "JSON to CSV", "Turn a JSON list into a CSV file you can open in a spreadsheet.", "text", "spreadsheet table convert", "json", "csv", "none", false, false, "csv-to-json json-formatter"],
+  ["base64", "Base64 encoder", "Turn text into Base64 or decode it back to readable text.", "text", "decode encode unicode", "text", "text", "none", false, false, "url-encode"],
+  ["url-encode", "URL encoder", "Make text safe to use in a link or turn it back into readable text.", "text", "decode percent escape link", "text", "text", "none", false, false, "base64 qr-code-generator"],
+  ["remove-duplicate-lines", "Remove duplicate lines", "Keep one copy of each line in a list.", "text", "dedupe unique repeated", "text", "text", "none", false, false, "sort-text word-counter"],
+  ["sort-text", "Sort text", "Put lines in alphabetical or number order.", "text", "alphabetize list natural reverse", "text", "text", "none", false, false, "remove-duplicate-lines"],
+  ["text-compare", "Compare text", "See which lines were added or removed between two versions.", "text", "diff changes lines", "text", "comparison", "none", false, false, "compare-files sort-text"],
+  ["password-generator", "Password generator", "Make a random password using the characters you choose.", "security", "random strong secure", "options", "text", "crypto", false, true, "encrypt-file uuid-generator"],
+  ["uuid-generator", "UUID generator", "Make a random ID for a record or project.", "everyday", "guid random identifier", "options", "text", "crypto", false, false, "password-generator"],
+  ["percentage-calculator", "Percentage calculator", "Work out a percentage or see how much a number changed.", "everyday", "percent discount increase decrease", "number", "number", "none", false, false, "unit-converter age-calculator"],
+  ["age-calculator", "Age calculator", "Find your age on any date in years, months, and days.", "everyday", "birthday date days calendar", "date", "stats", "none", false, false, "percentage-calculator"],
+  ["unit-converter", "Unit converter", "Convert lengths, weights, temperatures, and file sizes.", "everyday", "length weight mass temperature data", "number", "number", "none", false, false, "percentage-calculator"],
+  ["qr-code-generator", "QR code generator", "Make a QR code for a link or a piece of text.", "everyday", "barcode scan url", "text", "image", "qr", false, true, "url-encode"],
+];
+
+const soon: ToolDetails[] = [
+  ["merge-pdf", "Merge PDFs", "Combine several PDF documents into one.", "pdf", "combine join", "pdf", "pdf", "pdf"],
+  ["split-pdf", "Split PDF", "Save PDF pages as separate documents.", "pdf", "extract pages", "pdf", "pdf", "pdf"],
+  ["images-to-pdf", "Images to PDF", "Put photos together into a PDF document.", "pdf", "jpg png convert", "image", "pdf", "pdf"],
+  ["rotate-pdf", "Rotate PDF", "Turn sideways PDF pages the right way up.", "pdf", "orientation pages", "pdf", "pdf", "pdf"],
+  ["pdf-to-images", "PDF to images", "Save each page of a PDF as a picture.", "pdf", "jpg png convert", "pdf", "image", "pdf"],
+  ["remove-background", "Remove image background", "Remove the background from a photo.", "images", "transparent cutout", "image", "image", "image"],
+  ["send-files", "Send files", "Share a file with another device.", "files", "share transfer", "file", "file", "none"],
+  ["zip-files", "Zip files", "Pack several files into a ZIP archive.", "files", "archive compress", "file", "zip", "archive"],
+  ["extract-zip", "Extract ZIP", "Open a ZIP archive to get the files inside.", "files", "unzip unpack", "zip", "file", "archive"],
+  ["video-to-gif", "Video to GIF", "Turn a short video clip into an animated picture.", "files", "animation convert", "video", "gif", "none"],
+  ["trim-audio", "Trim audio", "Keep just the part of a sound recording you want.", "files", "cut clip mp3", "audio", "audio", "none"],
+];
+
+function makeTool(details: ToolDetails, status: ToolMeta["status"]): ToolMeta {
+  const [id, name, description, category, keywords, input, output, engine,
+    batch = false, popular = false, related = ""] = details;
+  return {
+    id, name, description, category, engine, batch, popular, status,
+    route: `/${id}`, offline: id !== "send-files",
+    keywords: keywords.split(" "), inputs: [input], outputs: [output],
+    related: related ? related.split(" ") : [],
+    icon: categories.find((entry) => entry.id === category)!.icon,
+  };
+}
+
+export const tools = [
+  ...available.map((details) => makeTool(details, "available")),
+  ...soon.map((details) => makeTool(details, "soon")),
+];
+
+const byId = new Map(tools.map((tool) => [tool.id, tool]));
+
+export function getTool(id: string) {
+  return byId.get(id);
+}
+
+export function availableTools() {
+  return tools.filter((tool) => tool.status === "available");
+}
+
+export function relatedTools(id: string, limit = 4) {
+  return (getTool(id)?.related ?? [])
+    .map(getTool)
+    .filter((tool): tool is ToolMeta => tool?.status === "available")
+    .slice(0, Math.max(0, limit));
+}
+
+const normalize = (value: string) => value.toLowerCase().replace(/[\s-]+/g, "");
+
+export function searchTools(query: string): ToolMeta[] {
+  const needle = normalize(query);
+  if (!needle) return [];
+
+  function score(tool: ToolMeta) {
+    const name = normalize(tool.name);
+    if (name === needle) return 5;
+    if (name.startsWith(needle)) return 4;
+    if (name.includes(needle)) return 3;
+    if (tool.keywords.some((keyword) => normalize(keyword).includes(needle))) return 2;
+    return normalize(tool.description).includes(needle) ? 1 : 0;
+  }
+
+  return availableTools().map((tool) => ({ tool, rank: score(tool) }))
+    .filter(({ rank }) => rank > 0)
+    .sort((a, b) => b.rank - a.rank)
+    .map(({ tool }) => tool);
+}
