@@ -82,3 +82,7 @@
 - Every length and offset is checked before it is read. Native tests cover valid files, every truncated prefix, lying segment, chunk, and RIFF sizes, and bad Exif offsets.
 - Measured 8.79 KiB gzipped for the page before adding a file, including HTML, CSS, and JavaScript.
 - Not done: other APP blocks such as APP3 to APP12 and multi-picture data are kept, and HEIC, AVIF, and GIF files are not supported.
+
+## Convert image polish
+
+- A converted file that is larger than the original now says so in plain words, the matching format is marked "(same format, saves again)", WebP and AVIF save at their own quality, and a homepage hand-off error shows while formats are still being checked.
