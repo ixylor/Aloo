@@ -24,6 +24,22 @@ ALLOO_EXPORT(alloo_compare)
 int64_t alloo_compare(const uint8_t *a, size_t na, const uint8_t *b, size_t nb,
                       uint64_t *diff_count);
 
+enum alloo_photo_detail {
+    ALLOO_PHOTO_EXIF = 1 << 0,
+    ALLOO_PHOTO_GPS = 1 << 1,
+    ALLOO_PHOTO_MODEL = 1 << 2,
+    ALLOO_PHOTO_DATE = 1 << 3,
+    ALLOO_PHOTO_XMP = 1 << 4,
+    ALLOO_PHOTO_IPTC = 1 << 5,
+    ALLOO_PHOTO_TEXT = 1 << 6,
+    ALLOO_PHOTO_TIME = 1 << 7,
+    ALLOO_PHOTO_TRAILING = 1 << 8,
+};
+
+/* Return the cleaned length, or zero for invalid input. Inspect with clean=0. */
+ALLOO_EXPORT(alloo_photo_details)
+size_t alloo_photo_details(uint8_t *data, size_t length, uint32_t *details, int clean);
+
 #if defined(__wasm__)
 ALLOO_EXPORT(alloo_alloc)
 void *alloo_alloc(size_t size);
