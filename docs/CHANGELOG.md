@@ -38,3 +38,9 @@
 - Keep the original file when encoding would fail to make it smaller. Stop shrinking at the minimum scale or when pixel dimensions stop changing. Choose MozJPEG below 0.02 target bytes per output pixel and fall back to the browser encoder if it fails.
 - Recover from a stopped image worker and malformed usage data. Build each batch ZIP once and release download URLs when results change. Use the system temporary directory for benchmark binaries and native compiler probes.
 - Added the JPG padding helper covered by the existing unit suite. The build, 125 unit and performance tests, and native tests passed. The browser suite still has two ZIP filename failures because the fixture now keeps its original PNG format.
+
+## Photo for forms
+
+- Added form presets, custom pixel and KB ranges, and a crop frame that moves with dragging or arrow keys. Photos start slightly higher in the frame and signatures start centered.
+- Reused the image worker for exact-size JPG downloads and padding when a file falls below the minimum. The optional white background setting works on plain, light backdrops. Custom output is limited to 4 megapixels and 4096 px per side.
+- Measured 9.2 KiB gzipped for the page before adding a file. The worker starts with the first file.
