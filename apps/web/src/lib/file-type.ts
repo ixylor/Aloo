@@ -64,6 +64,15 @@ const alsoFine: Record<string, string[]> = {
   "7z": ["cb7"],
   tar: ["cbt"],
   iso: ["img"],
+  txt: ["text", "log", "md", "markdown", "csv", "tsv", "json", "yaml", "yml", "html", "htm", "svg", "xml", "ini", "cfg", "conf"],
+  html: ["htm", "xhtml", "shtml", "txt"],
+  svg: ["xml", "txt"],
+  json: ["txt", "map", "geojson", "webmanifest", "jsonc", "ipynb"],
+  csv: ["tsv", "tab", "txt"],
+  yaml: ["yml", "txt"],
+  ttf: ["otf"],
+  otf: ["ttf"],
+  ttc: ["otc"],
 };
 
 /** Extensions for types the engine can find. A name ending in one of these is a clear claim
@@ -73,11 +82,12 @@ const known = new Set([
   "zip", "gz", "7z", "rar", "bz2", "xz", "tar", "iso", "mp4", "m4v", "m4a", "m4b", "3gp", "mov",
   "avi", "mkv", "webm", "wav", "mp3", "aac", "flac", "ogg", "opus", "ogv", "mid", "exe", "sqlite",
   "docx", "xlsx", "pptx", "doc", "xls", "ppt", "odt", "ods", "odp", "epub", "rtf", "xml", "txt",
-  "woff", "woff2", "wasm", "jpeg", "tiff", "midi", "dll", "msi",
+  "woff", "woff2", "wasm", "jpeg", "tiff", "midi", "dll", "msi", "svg", "html", "htm", "json",
+  "csv", "tsv", "yaml", "yml", "ttf", "otf", "ttc",
 ]);
 
 /** Text files can have almost any ending. */
-const textLike = new Set(["txt", "xml"]);
+const textLike = new Set(["txt", "xml", "svg", "html", "json", "csv", "yaml"]);
 /** Opening one of these runs it. */
 const programs = new Set(["exe", "elf", "macho", "wasm"]);
 /** One usual extension can't be named, so a new name is not offered. */
@@ -95,11 +105,13 @@ export function withExtension(name: string, ext: string) {
   return `${base || "file"}.${ext}`;
 }
 
-/** "a PNG image", "an MP4 video", "a bitmap image": the label as it reads in a sentence. */
+/** "a PNG image", "an MP4 video", "a bitmap image", "JSON data": the label as it reads in a
+ * sentence. */
 export function withArticle(label: string) {
-  const generic = /^(Bitmap|Icon|Text|Rich|Older|Web|Disc|Linux|Mac)\b/.test(label);
+  if (/ data$/.test(label)) return label;
+  const generic = /^(Bitmap|Icon|Text|Rich|Older|Web|Disc|Linux|Mac|Font)\b/.test(label);
   const phrase = generic ? label[0].toLowerCase() + label.slice(1) : label;
-  const an = /^([aeiou]|MP\d|M4|SQL|XML|XZ)/i.test(phrase);
+  const an = /^([aeiou]|MP\d|M4|SQL|XML|XZ|SVG|HTML)/i.test(phrase);
   return `${an ? "an" : "a"} ${phrase}`;
 }
 

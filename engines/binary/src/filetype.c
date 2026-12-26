@@ -67,6 +67,13 @@ static const struct format formats[] = {
     INNER("doc", "application/msword", "Word document (older format)"),
     INNER("xls", "application/vnd.ms-excel", "Excel spreadsheet (older format)"),
     INNER("ppt", "application/vnd.ms-powerpoint", "PowerPoint presentation (older format)"),
+    /* Text without a byte order mark: see detect_text(). */
+    INNER("txt", "text/plain", "Text file"),
+    INNER("svg", "image/svg+xml", "SVG image"),
+    INNER("html", "text/html", "HTML page"),
+    INNER("json", "application/json", "JSON data"),
+    INNER("csv", "text/csv", "CSV table"),
+    INNER("yaml", "application/yaml", "YAML file"),
 
     BRAND("heic", "image/heic", "HEIC photo", "heic"),
     BRAND("heic", "image/heic", "HEIC photo", "heix"),
@@ -113,6 +120,10 @@ static const struct format formats[] = {
     MAGIC("xz", "application/x-xz", "XZ archive", "\xfd" "7zXZ\0"),
     AT("tar", "application/x-tar", "TAR archive", 257, "ustar"),
     AT("iso", "application/x-iso9660-image", "Disc image", 32769, "CD001"),
+    MAGIC("ttf", "font/ttf", "TrueType font", "\0\1\0\0"),
+    MAGIC("ttf", "font/ttf", "TrueType font", "true"),
+    MAGIC("otf", "font/otf", "OpenType font", "OTTO"),
+    MAGIC("ttc", "font/collection", "Font collection", "ttcf"),
     MAGIC("woff", "font/woff", "Web font", "wOFF"),
     MAGIC("woff2", "font/woff2", "Web font", "wOF2"),
     MAGIC("wasm", "application/wasm", "WebAssembly module", "\0asm"),
@@ -320,8 +331,330 @@ static int refine_cfb(const uint8_t *data, size_t length, int cfb) {
     return cfb;
 }
 
+/* Fonts: "true" and "OTTO" are also everyday words, so the table count after them must be a
+ * small binary number. A collection names version 1 or 2. */
+static int plausible(const uint8_t *data, size_t length, const struct format *format) {
+    if (same_text(format->ext, "ttf") || same_text(format->ext, "otf")) {
+        return length >= 6 && data[4] == 0 && data[5] != 0;
+    }
+    if (same_text(format->ext, "ttc")) {
+        if (length < 8) {
+            return 0;
+        }
+        uint32_t version = read_be32(data + 4);
+        return version == 0x00010000 || version == 0x00020000;
+    }
+    return 1;
+}
+
+/* ---- Text without a binary signature ---- */
+
+/* Shorter than this, plain text, CSV and YAML are not guessed: a few letters could be the
+ * start of anything. SVG, HTML, XML and JSON have clear marks and are found at any length. */
+#define TEXT_MIN 32
+/* Lines looked at for CSV and YAML. */
+#define TEXT_LINES 20
+
+static int is_space(uint8_t c) {
+    return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v';
+}
+
+static uint8_t lower(uint8_t c) {
+    return c >= 'A' && c <= 'Z' ? (uint8_t)(c + ('a' - 'A')) : c;
+}
+
+static size_t skip_space(const uint8_t *data, size_t length, size_t at) {
+    while (at < length && is_space(data[at])) {
+        ++at;
+    }
+    return at;
+}
+
+/* Does `text` (lower case) start at data[at], ignoring case? */
+static int starts_at(const uint8_t *data, size_t length, size_t at, const char *text) {
+    for (size_t i = 0; text[i] != '\0'; ++i) {
+        if (at > length || i >= length - at || lower(data[at + i]) != (uint8_t)text[i]) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* The offset just past the next `text` from `at`, or 0 when it is not there. */
+static size_t after(const uint8_t *data, size_t length, size_t at, const char *text) {
+    size_t count = 0;
+    while (text[count] != '\0') {
+        ++count;
+    }
+    for (; at < length && count <= length - at; ++at) {
+        if (matches(data, length, at, text, count)) {
+            return at + count;
+        }
+    }
+    return 0;
+}
+
+/* Valid UTF-8 without NUL or other control bytes (tabs, line breaks, form feeds and the escape
+ * byte used for terminal colours are fine). A character cut short by the end is accepted. */
+static int is_utf8_text(const uint8_t *data, size_t length) {
+    size_t i = 0;
+    while (i < length) {
+        uint8_t c = data[i];
+        if (c < 0x80) {
+            if ((c < 0x20 && !is_space(c) && c != 0x1b) || c == 0x7f) {
+                return 0;
+            }
+            ++i;
+            continue;
+        }
+        size_t need;
+        uint32_t code;
+        uint32_t least;
+        if (c >= 0xc2 && c <= 0xdf) {
+            need = 1, code = c & 0x1fu, least = 0x80;
+        } else if (c >= 0xe0 && c <= 0xef) {
+            need = 2, code = c & 0x0fu, least = 0x800;
+        } else if (c >= 0xf0 && c <= 0xf4) {
+            need = 3, code = c & 0x07u, least = 0x10000;
+        } else {
+            return 0;
+        }
+        for (size_t j = 1; j <= need; ++j) {
+            if (j >= length - i) {
+                return 1; /* cut short by the end of the bytes given */
+            }
+            uint8_t next = data[i + j];
+            if ((next & 0xc0) != 0x80) {
+                return 0;
+            }
+            code = code << 6 | (next & 0x3fu);
+        }
+        if (code < least || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) {
+            return 0;
+        }
+        i += need + 1;
+    }
+    return 1;
+}
+
+static int ends_name(const uint8_t *data, size_t length, size_t at) {
+    return at >= length || is_space(data[at]) || data[at] == '>' || data[at] == '/';
+}
+
+/* Past an XML prolog, comments and a doctype, is the first element <svg>? */
+static int is_svg(const uint8_t *data, size_t length, size_t at) {
+    for (int step = 0; step < 64; ++step) {
+        at = skip_space(data, length, at);
+        if (starts_at(data, length, at, "<svg")) {
+            return ends_name(data, length, at + 4);
+        }
+        size_t next;
+        if (starts_at(data, length, at, "<?")) {
+            next = after(data, length, at, "?>");
+        } else if (starts_at(data, length, at, "<!--")) {
+            next = after(data, length, at + 4, "-->");
+        } else if (starts_at(data, length, at, "<!")) {
+            size_t close = after(data, length, at, ">");
+            size_t subset = after(data, length, at, "[");
+            next = subset != 0 && (close == 0 || subset < close) ? after(data, length, subset, "]>") : close;
+        } else {
+            return 0;
+        }
+        if (next == 0) {
+            return 0;
+        }
+        at = next;
+    }
+    return 0;
+}
+
+static int is_html(const uint8_t *data, size_t length, size_t at) {
+    if (starts_at(data, length, at, "<!doctype html")) {
+        return ends_name(data, length, at + 14);
+    }
+    return starts_at(data, length, at, "<html") && ends_name(data, length, at + 5);
+}
+
+/* 1 when `word` (or the start of it, cut short by the end) is at data[at]; sets *next. */
+static int literal(const uint8_t *data, size_t length, size_t at, const char *word, size_t *next) {
+    size_t i = 0;
+    for (; word[i] != '\0'; ++i) {
+        if (at + i >= length) {
+            *next = length;
+            return 1;
+        }
+        if (data[at + i] != (uint8_t)word[i]) {
+            return 0;
+        }
+    }
+    *next = at + i;
+    return 1;
+}
+
+/* Only JSON tokens, with brackets that pair up, from an opening { or [ at data[at]. The end
+ * may be cut short; anything but space after the last closing bracket is not JSON. */
+static int is_json(const uint8_t *data, size_t length, size_t at) {
+    uint8_t open[64];
+    size_t depth = 0;
+    size_t deeper = 0; /* levels past what `open` holds */
+    while (at < length) {
+        uint8_t c = data[at];
+        if (is_space(c) || c == ',' || c == ':') {
+            ++at;
+        } else if (c == '{' || c == '[') {
+            if (depth < sizeof open) {
+                open[depth++] = c;
+            } else {
+                ++deeper;
+            }
+            ++at;
+        } else if (c == '}' || c == ']') {
+            if (deeper > 0) {
+                --deeper;
+            } else if (depth == 0 || (open[--depth] == '{') != (c == '}')) {
+                return 0;
+            }
+            ++at;
+            if (depth == 0 && deeper == 0) {
+                return skip_space(data, length, at) == length;
+            }
+        } else if (c == '"') {
+            ++at;
+            while (at < length && data[at] != '"') {
+                at += data[at] == '\\' ? 2 : 1;
+            }
+            if (at >= length) {
+                return 1;
+            }
+            ++at;
+        } else if (c == '-' || (c >= '0' && c <= '9')) {
+            while (at < length && ((data[at] >= '0' && data[at] <= '9') || data[at] == '-' ||
+                                   data[at] == '+' || data[at] == '.' || data[at] == 'e' || data[at] == 'E')) {
+                ++at;
+            }
+        } else {
+            size_t next = at;
+            if (!literal(data, length, at, "true", &next) && !literal(data, length, at, "false", &next) &&
+                !literal(data, length, at, "null", &next)) {
+                return 0;
+            }
+            at = next;
+        }
+    }
+    return 1;
+}
+
+/* The first lines (up to TEXT_LINES, stopping at a blank one) each hold the same number of
+ * `separator` outside double quotes: at least 2 per line, or at least 1 over 3 or more lines.
+ * A last line without a line break counts only when it agrees (it may be cut short). */
+static int is_table(const uint8_t *data, size_t length, size_t at, uint8_t separator) {
+    size_t lines = 0;
+    size_t want = 0;
+    while (at < length && lines < TEXT_LINES) {
+        size_t start = at;
+        size_t count = 0;
+        int quoted = 0;
+        while (at < length && (quoted || data[at] != '\n')) {
+            if (data[at] == '"') {
+                quoted = !quoted;
+            } else if (!quoted && data[at] == separator) {
+                ++count;
+            }
+            ++at;
+        }
+        if (at == start || (at == start + 1 && data[start] == '\r')) {
+            break; /* a blank line ends the table */
+        }
+        int complete = at < length;
+        if (lines == 0) {
+            want = count;
+        } else if (count != want) {
+            if (complete) {
+                return 0;
+            }
+            break;
+        }
+        ++lines;
+        ++at;
+    }
+    return want > 0 && (lines >= 3 || (lines >= 2 && want >= 2));
+}
+
+/* A line like "name: value", "- name: value" or "name:" (with an indented block after it). */
+static int is_yaml_key(const uint8_t *data, size_t length, size_t at) {
+    while (at < length && data[at] == ' ') {
+        ++at;
+    }
+    if (starts_at(data, length, at, "- ")) {
+        at += 2;
+    }
+    size_t start = at;
+    while (at < length && ((data[at] >= 'a' && data[at] <= 'z') || (data[at] >= 'A' && data[at] <= 'Z') ||
+                           (data[at] >= '0' && data[at] <= '9') || data[at] == '_' || data[at] == '-' ||
+                           data[at] == '.' || data[at] == ' ')) {
+        ++at;
+    }
+    if (at == start || data[start] == ' ' || data[start] == '-' || at >= length || data[at] != ':') {
+        return 0;
+    }
+    ++at;
+    return at >= length || data[at] == ' ' || data[at] == '\n' || data[at] == '\r';
+}
+
+static int is_yaml(const uint8_t *data, size_t length, size_t at) {
+    if (starts_at(data, length, at, "---") && (at + 3 >= length || is_space(data[at + 3]))) {
+        return 1;
+    }
+    size_t lines = 0;
+    size_t keys = 0;
+    while (at < length && lines < TEXT_LINES) {
+        size_t end = at;
+        while (end < length && data[end] != '\n') {
+            ++end;
+        }
+        size_t first = at;
+        while (first < end && (data[first] == ' ' || data[first] == '\t' || data[first] == '\r')) {
+            ++first;
+        }
+        if (first < end && data[first] != '#') {
+            keys += (size_t)is_yaml_key(data, end, at); /* the line's end is its limit */
+            ++lines;
+        }
+        at = end + 1;
+    }
+    return keys >= 2 && keys * 2 > lines;
+}
+
+/* What kind of text this is. `plain` is the answer for text of no special kind, unless it is
+ * shorter than `least` bytes, which gives -1. */
+static int refine_text(const uint8_t *data, size_t length, int plain, size_t least) {
+    size_t at = skip_space(data, length, 0);
+    if (starts_at(data, length, at, "<?xml")) {
+        return is_svg(data, length, at) ? find("svg") : find("xml");
+    }
+    if (is_svg(data, length, at)) return find("svg");
+    if (is_html(data, length, at)) return find("html");
+    if (at < length && (data[at] == '{' || data[at] == '[') && is_json(data, length, at)) {
+        return find("json");
+    }
+    if (length < least) return -1;
+    if (starts_at(data, length, at, "---") && is_yaml(data, length, at)) return find("yaml");
+    if (is_table(data, length, 0, ',') || is_table(data, length, 0, ';') || is_table(data, length, 0, '\t')) {
+        return find("csv");
+    }
+    if (is_yaml(data, length, 0)) return find("yaml");
+    return plain;
+}
+
 static int refine(const uint8_t *data, size_t length, int id) {
     const char *ext = formats[id].ext;
+    if (same_text(ext, "xml")) return is_svg(data, length, 0) ? find("svg") : id;
+    if (same_text(ext, "txt") && formats[id].signature[0] == '\xef') {
+        /* UTF-8 with a byte order mark: what follows it may be a page, data or a table. */
+        const uint8_t *text = data + formats[id].signature_length;
+        size_t left = length - formats[id].signature_length;
+        return is_utf8_text(text, left) ? refine_text(text, left, id, 0) : id;
+    }
     if (same_text(ext, "zip") && formats[id].signature[2] == 3) return refine_zip(data, length, id);
     if (same_text(ext, "mkv")) return refine_ebml(data, length, id);
     if (same_text(ext, "mp3") && formats[id].signature[0] == 'I') return refine_id3(data, length, id);
@@ -343,11 +676,12 @@ int alloo_detect(const uint8_t *data, size_t length) {
             continue;
         }
         if (matches(data, length, 0, format->prefix, format->prefix_length) &&
-            matches(data, length, format->offset, format->signature, format->signature_length)) {
+            matches(data, length, format->offset, format->signature, format->signature_length) &&
+            plausible(data, length, format)) {
             return refine(data, length, (int)i);
         }
     }
-    return -1;
+    return is_utf8_text(data, length) ? refine_text(data, length, find("txt"), TEXT_MIN) : -1;
 }
 
 static const struct format *format_at(int id) {

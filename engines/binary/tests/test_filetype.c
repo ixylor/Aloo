@@ -60,6 +60,20 @@ static void expect_all_prefixes(size_t length, const char *want, int line) {
 
 static void clear(void) { memset(buffer, 0, sizeof buffer); }
 
+/* Text samples: every prefix is checked too, so cut-short text is covered. */
+static void expect_text(const char *text, const char *want, int line) {
+    clear();
+    size_t length = strlen(text);
+    put(0, text, length);
+    expect_all_prefixes(length, want, line);
+}
+#define EXPECT_TEXT(text, want) expect_text(text, want, __LINE__)
+
+static const char *label_of(const char *text) {
+    int id = alloo_detect((const uint8_t *)text, strlen(text));
+    return id < 0 ? "" : alloo_detect_label(id);
+}
+
 int main(void) {
     size_t end;
 
@@ -166,6 +180,72 @@ int main(void) {
     clear(); put(32769, "CD001", 5); EXPECT(32774, "iso");
     clear(); put(0, "wOF2", 4); EXPECT(4, "woff2");
     clear(); put(0, "\xfd" "7zXZ\0", 6); EXPECT(6, "xz");
+
+    /* Desktop fonts: the table count after "true" and "OTTO" must be a small binary number. */
+    clear(); put(0, "\0\1\0\0\0\x0e\0\x80", 8); EXPECT(64, "ttf");
+    clear(); put(0, "true\0\x0b\0\x80", 8); EXPECT(64, "ttf");
+    clear(); put(0, "OTTO\0\x0c\0\x80", 8); EXPECT(64, "otf");
+    clear(); put(0, "ttcf\0\1\0\0\0\0\0\2", 12); EXPECT(64, "ttc");
+    clear(); put(0, "ttcf\0\3\0\0", 8); EXPECT(64, "");            /* unknown version */
+    clear(); put(0, "wOFF\0\1\0\0", 8); EXPECT(8, "woff");
+    EXPECT_TEXT("true story: the whole thing happened on a Monday.", "txt");
+    EXPECT_TEXT("OTTO and friends went to the market to buy bread.", "txt");
+
+    /* Text without a byte order mark. */
+    EXPECT_TEXT("Dear friend,\nThis is a plain letter with no special shape at all.\n", "txt");
+    EXPECT_TEXT("Hindi \xe0\xa4\xa8\xe0\xa4\xae\xe0\xa4\xb8\xe0\xa5\x8d\xe0\xa4\xa4\xe0\xa5\x87 and an emoji \xf0\x9f\x98\x80 are fine.", "txt");
+    EXPECT_TEXT("Short", "");                                       /* too short to tell */
+    EXPECT_TEXT("Bad byte \xc0\xaf in the middle of otherwise normal text.", "");  /* overlong */
+    EXPECT_TEXT("Surrogate \xed\xa0\x80 in the middle of otherwise normal text.", "");
+    EXPECT_TEXT("Bell \x07 control byte in the middle of otherwise normal text.", "");
+    EXPECT_TEXT("Latin-1 caf\xe9 is not UTF-8, so this is not called text at all.", "");
+    /* A character cut short by the end of the bytes given is still text. */
+    EXPECT_TEXT("A long enough line of text that ends in a cut \xe0\xa4", "txt");
+
+    EXPECT_TEXT("<svg xmlns=\"http://www.w3.org/2000/svg\"/>", "svg");
+    EXPECT_TEXT("  <?xml version=\"1.0\"?>\n<!-- drawn by hand -->\n<!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.1//EN\" [ <!ENTITY a \"b\"> ]>\n<svg width=\"1\">", "svg");
+    clear(); put(0, "<?xml version=\"1.0\"?><svg>", 26); EXPECT(26, "svg");          /* signature path */
+    clear(); put(0, "<?xml version=\"1.0\"?><svgx/>", 28); EXPECT(28, "xml");
+    EXPECT_TEXT("<?xml version=\"1.0\"?>\n<note>hello</note>", "xml");
+    EXPECT_TEXT("<!DOCTYPE html>\n<html><body>hi</body></html>", "html");
+    EXPECT_TEXT("\n\t<HTML lang=\"en\"><head><title>x</title></head></HTML>", "html");
+    EXPECT_TEXT("<htmlfoo> is not an html page, it only starts like one", "txt");
+    clear(); put(0, "\xef\xbb\xbf<!doctype html><p>", 21); EXPECT(21, "html");    /* after a BOM */
+    clear(); put(0, "\xef\xbb\xbf" "a,b,c\n1,2,3\n", 15); EXPECT(15, "csv");
+    clear(); put(0, "\xef\xbb\xbfplain", 8); EXPECT(8, "txt");
+
+    EXPECT_TEXT("{\"name\": \"Asha\", \"age\": 31, \"tags\": [\"a\", \"b\\\"c\"], \"ok\": true, \"x\": null}", "json");
+    EXPECT_TEXT("[1, 2.5e3, -4, false]", "json");
+    EXPECT_TEXT("{\"cut\": [1, 2, {\"deep\": tr", "json");       /* cut short */
+    EXPECT_TEXT("[link](https://example.com) is markdown, not JSON data at all", "txt");
+    EXPECT_TEXT("{ this is a brace in prose, not JSON data, written by a person }", "txt");
+    EXPECT_TEXT("[1, 2} is a mismatched bracket and so not JSON data in the end", "txt");
+    EXPECT_TEXT("{\"a\": 1} and then some words after the closing brace here", "txt");
+    clear();
+    for (size_t i = 0; i < 100; ++i) buffer[i] = (uint8_t)'[';
+    buffer[100] = (uint8_t)'1';
+    for (size_t i = 101; i < 201; ++i) buffer[i] = (uint8_t)']';
+    EXPECT(201, "json");                                          /* deeper than the stack */
+    EXPECT_TEXT("[[[[[[[[[[]}]]]]]]]]] closes with the wrong kind of bracket", "txt");
+
+    EXPECT_TEXT("name,age,city\nAsha,31,Pune\nRavi,45,\"Delhi, India\"\n", "csv");
+    EXPECT_TEXT("name;age\nAsha;31\nRavi;45\nMeena;28\n", "csv");
+    EXPECT_TEXT("name\tage\tcity\nAsha\t31\tPune\nRavi\t45\tDelhi\n", "csv");
+    EXPECT_TEXT("name,age,city\nAsha,31,Pune\nRavi,45,Delhi\nMeena,2", "csv");  /* last line cut */
+    EXPECT_TEXT("Hello there, friend.\nI hope you are well, and happy.\nSee you soon\n", "txt");
+
+    EXPECT_TEXT("---\ntitle: Notes about the week\ndate: 2026-01-05\n", "yaml");
+    CHECK(strcmp(label_of("Dear friend,\nThis is a plain letter with nothing special.\n"), "Text file") == 0);
+    CHECK(strcmp(label_of("<svg xmlns=\"http://www.w3.org/2000/svg\"/>"), "SVG image") == 0);
+    CHECK(strcmp(label_of("[1, 2]"), "JSON data") == 0);
+    CHECK(strcmp(label_of("a,b,c\n1,2,3\n4,5,6\n7,8,9\n10,11,12\n"), "CSV table") == 0);
+    CHECK(strcmp(label_of("<!doctype html>"), "HTML page") == 0);
+    EXPECT_TEXT("name: alloo\nversion: 1\n# a comment\nitems:\n  - first: 1\n  - second: 2\n", "yaml");
+    EXPECT_TEXT("Note: this line has a colon\nbut the others are ordinary sentences\nlike this\none\n", "txt");
+    EXPECT_TEXT("see http://example.com and https://example.org for more text here\n", "txt");
+
+    /* UTF-16 with a byte order mark. */
+    clear(); put(0, "\xfe\xff\0h\0i", 6); EXPECT(6, "txt");
 
     /* Unknown stays unknown; ids outside the table give NULL. */
     clear(); put(0, "hello world, just text", 22); EXPECT(64, "");

@@ -156,3 +156,77 @@ describe("file type: names", () => {
     expect(hexBytes(enc("hello world, this is text"))).toBe("68 65 6c 6c 6f 20 77 6f 72 6c 64 2c 20 74 68 69");
   });
 });
+
+describe("binary engine: fonts and text without a signature", () => {
+  const cases: [string, Uint8Array, string, string, string][] = [
+    ["TrueType font", pad(bytes(0, 1, 0, 0, 0, 14, 0, 128)), "ttf", "font/ttf", "TrueType font"],
+    ["TrueType font (Mac)", pad(bytes("true", 0, 11, 0, 128)), "ttf", "font/ttf", "TrueType font"],
+    ["OpenType font", pad(bytes("OTTO", 0, 12, 0, 128)), "otf", "font/otf", "OpenType font"],
+    ["font collection", pad(bytes("ttcf", 0, 1, 0, 0, 0, 0, 0, 2)), "ttc", "font/collection", "Font collection"],
+    ["WOFF", pad(bytes("wOFF", 0, 1, 0, 0)), "woff", "font/woff", "Web font"],
+    ["WOFF2", pad(bytes("wOF2", 0, 1, 0, 0)), "woff2", "font/woff2", "Web font"],
+    ["plain text", enc("Dear friend,\nThis is a plain letter with nothing special in it.\n"), "txt", "text/plain", "Text file"],
+    ["SVG", enc('<svg xmlns="http://www.w3.org/2000/svg" width="10"/>'), "svg", "image/svg+xml", "SVG image"],
+    ["SVG after a prolog", enc('<?xml version="1.0"?>\n<!-- logo -->\n<svg viewBox="0 0 1 1"></svg>'), "svg", "image/svg+xml", "SVG image"],
+    ["HTML", enc("  <!DOCTYPE html>\n<html><body>Hello</body></html>"), "html", "text/html", "HTML page"],
+    ["HTML after a BOM", bytes(0xef, 0xbb, 0xbf, "<html lang=\"en\">"), "html", "text/html", "HTML page"],
+    ["JSON", enc('{"name": "Asha", "tags": ["a", "b"], "ok": true, "n": -1.5e2}'), "json", "application/json", "JSON data"],
+    ["CSV", enc("name,age,city\nAsha,31,Pune\nRavi,45,\"Delhi, India\"\n"), "csv", "text/csv", "CSV table"],
+    ["CSV with semicolons", enc("name;age\nAsha;31\nRavi;45\nMeena;28\n"), "csv", "text/csv", "CSV table"],
+    ["YAML", enc("name: alloo\nversion: 1\nitems:\n  - first: 1\n"), "yaml", "application/yaml", "YAML file"],
+    ["UTF-16 text", bytes(0xff, 0xfe, "h", 0, "i", 0), "txt", "text/plain", "Text file (UTF-16)"],
+  ];
+  for (const [name, data, ext, mime, label] of cases) {
+    it(`detects ${name}`, () => {
+      expect(eng.detect(data)).toEqual({ ext, mime, label });
+    });
+  }
+
+  it("does not call binary or short data text", () => {
+    expect(eng.detect(enc("hi there"))).toBeNull();
+    expect(eng.detect(bytes("Latin-1 caf", 0xe9, " is not UTF-8, so it is not called text"))).toBeNull();
+    expect(eng.detect(bytes("A line of text with a NUL", 0, "byte in it, so it is binary"))).toBeNull();
+    expect(eng.detect(enc("true story: it all happened on a quiet Monday morning."))?.ext).toBe("txt");
+    expect(eng.detect(enc("{ a brace in prose, not JSON data, written by a person }"))?.ext).toBe("txt");
+  });
+
+  it("is safe on every cut-short prefix of text samples", () => {
+    const samples = [
+      '<?xml version="1.0"?><!DOCTYPE svg [ <!ENTITY a "b"> ]><svg/>',
+      '{"cut": [1, 2, {"deep": true}], "x": "\\"q\\""}',
+      "name,age\nAsha,31\nRavi,45\n",
+      "Hindi नमस्ते and an emoji 😀 in the text, long enough to count.",
+    ];
+    for (const sample of samples) {
+      const data = enc(sample);
+      for (let n = 0; n <= data.length; n++) {
+        const r = eng.detect(data.subarray(0, n));
+        if (r) expect(r.mime.length).toBeGreaterThan(0);
+      }
+    }
+  });
+});
+
+describe("file type: names for text and fonts", () => {
+  const json = { ext: "json", mime: "application/json", label: "JSON data" };
+  const plain = { ext: "txt", mime: "text/plain", label: "Text file" };
+  it("reads well in a sentence", () => {
+    expect(withArticle("JSON data")).toBe("JSON data");
+    expect(withArticle("SVG image")).toBe("an SVG image");
+    expect(withArticle("HTML page")).toBe("an HTML page");
+    expect(withArticle("CSV table")).toBe("a CSV table");
+    expect(withArticle("Text file")).toBe("a text file");
+    expect(withArticle("Font collection")).toBe("a font collection");
+    expect(withArticle("OpenType font")).toBe("an OpenType font");
+    expect(judgeName("data.pdf", json).message).toBe("This file is JSON data, but its name ends in .pdf — the extension doesn't match.");
+  });
+  it("accepts usual names for text", () => {
+    expect(judgeName("notes.txt", json).state).toBe("match");
+    expect(judgeName("data.json", plain).state).toBe("match");
+    expect(judgeName("README.md", plain).state).toBe("match");
+    expect(judgeName("page.htm", { ext: "html", mime: "text/html", label: "HTML page" }).state).toBe("match");
+    expect(judgeName("config.yml", { ext: "yaml", mime: "application/yaml", label: "YAML file" }).state).toBe("match");
+    expect(judgeName("photo.jpg", plain).state).toBe("mismatch");
+    expect(judgeName("font.otf", { ext: "ttf", mime: "font/ttf", label: "TrueType font" }).state).toBe("match");
+  });
+});
