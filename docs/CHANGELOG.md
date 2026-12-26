@@ -73,3 +73,12 @@
 - Reused the image worker and batch downloads. Output files keep their base names, and a batch can be downloaded as a ZIP.
 - Measured 8.88 KiB gzipped before adding a file, including HTML, CSS, and JavaScript.
 - Remove photo details remains planned. The browser suite’s transparency fixture needs a canvas context before it can create the test PNG. A separate browser check verified white JPG backgrounds on both browser profiles.
+
+## Remove photo details
+
+- Remove hidden details from JPG, PNG, and WebP photos, one at a time or as a batch with a ZIP download. Each result lists what was found in plain words, such as "Location (GPS)", "Camera model", and "Date taken".
+- The binary engine edits the file bytes directly and never re-saves the picture. JPG loses Exif, XMP, IPTC, and comment blocks and keeps JFIF, colour profile, and Adobe blocks. PNG loses tEXt, iTXt, zTXt, eXIf, and tIME chunks. WebP loses EXIF and XMP chunks, and the RIFF size and VP8X flags are updated. Data after the end of the picture is removed too.
+- A JPG with a rotation setting gets a small new Exif block that holds only that setting, so it still shows the right way up. PNG and WebP rotation settings are removed with the rest.
+- Every length and offset is checked before it is read. Native tests cover valid files, every truncated prefix, lying segment, chunk, and RIFF sizes, and bad Exif offsets.
+- Measured 8.79 KiB gzipped for the page before adding a file, including HTML, CSS, and JavaScript.
+- Not done: other APP blocks such as APP3 to APP12 and multi-picture data are kept, and HEIC, AVIF, and GIF files are not supported.
