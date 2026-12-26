@@ -26,6 +26,10 @@ const undoButton = $<HTMLButtonElement>("#bg-undo");
 const redoButton = $<HTMLButtonElement>("#bg-redo");
 const growButton = $<HTMLButtonElement>("#bg-grow");
 const shrinkButton = $<HTMLButtonElement>("#bg-shrink");
+const peoplePanel = $<HTMLElement>("#bg-people");
+const downloadNote = $<HTMLElement>("#bg-download");
+const findButton = $<HTMLButtonElement>("#bg-find");
+const engineNote = $<HTMLElement>("#bg-engine");
 const draw = canvas.getContext("2d")!;
 const downloads = imageDownloadLinks();
 
@@ -41,6 +45,8 @@ let queue = Promise.resolve();
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let saveVersion = 0;
 let hover: { x: number; y: number } | undefined;
+// Set once the person finder has worked on this page, so new photos use it straight away.
+let peopleReady = false;
 
 function startWorker() {
   if (!worker) {
@@ -52,11 +58,11 @@ function startWorker() {
   return worker;
 }
 
-function task<T>(type: string, payload?: unknown): Promise<T> {
+function task<T>(type: string, payload?: unknown, onProgress?: (value: number) => void): Promise<T> {
   const signal = selection?.signal;
   const run = queue.then(() => {
     if (!signal || signal.aborted) throw new DOMException("Stopped", "AbortError");
-    return runTask<T>(startWorker(), type, payload, { signal });
+    return runTask<T>(startWorker(), type, payload, { signal, onProgress });
   });
   queue = run.then(() => undefined, () => undefined);
   return run;
@@ -122,7 +128,9 @@ function applyView(view: ViewResult) {
   setHistory(view);
   render();
   const notes = [file?.name ?? ""];
-  if (!view.found && source() === "plain") {
+  if (source() === "people") {
+    if (view.coverage < 0.01) notes.push("No person was found in this photo. Try Plain background, or paint the person back with the Keep brush.");
+  } else if (!view.found) {
     notes.push("Alloo could not find one plain colour around the edges of this photo, so nothing was removed. Try a higher tolerance, or paint the background away with the Erase brush.");
   } else if (view.coverage < 0.01) {
     notes.push("Almost everything was removed. Try a lower tolerance.");
@@ -204,6 +212,7 @@ async function add(files: FileList | File[]) {
   file = chosen;
   photo = undefined;
   editor.hidden = true;
+  findButton.disabled = true;
   clearResult();
   setHistory({ canUndo: false, canRedo: false });
   backdrop?.close();
@@ -222,7 +231,9 @@ async function add(files: FileList | File[]) {
     editor.hidden = false;
     status.textContent = files.length > 1 ? `Using the first file, ${chosen.name}.` : chosen.name;
     render();
-    await update("find", { source: source(), tolerance: toleranceInput.valueAsNumber, smooth: smoothInput.checked });
+    findButton.disabled = false;
+    if (source() === "people" && peopleReady) await findPeople();
+    else await findPlain();
   } catch (error) {
     status.textContent = "";
     showError(error);
@@ -231,8 +242,76 @@ async function add(files: FileList | File[]) {
   }
 }
 
+function findPlain() {
+  return update("find", { source: "plain", tolerance: toleranceInput.valueAsNumber, smooth: smoothInput.checked });
+}
+
+function showSource() {
+  const people = source() === "people";
+  peoplePanel.hidden = !people;
+  toleranceInput.disabled = people;
+}
+
+/** Shows the download note only until the files are kept on this device. */
+async function checkDownloaded() {
+  try {
+    const cache = await caches.open(peoplePanel.dataset.cache!);
+    if (await cache.match(peoplePanel.dataset.key!)) downloadNote.hidden = true;
+  } catch {
+    // Without the Cache API the note stays, which is still true.
+  }
+}
+
+async function findPeople() {
+  if (!photo) return;
+  clearResult();
+  result.setAttribute("aria-busy", "true");
+  progress.hidden = false;
+  progress.removeAttribute("value");
+  findButton.disabled = true;
+  status.textContent = peopleReady ? "Finding the person…" : "Getting the person finder ready…";
+  try {
+    const view = await task<ViewResult>("find", { source: "people", tolerance: toleranceInput.valueAsNumber, smooth: smoothInput.checked },
+      (value) => { progress.max = 100; progress.value = value; });
+    peopleReady = true;
+    downloadNote.hidden = true;
+    if (view.engine) {
+      engineNote.textContent = `${view.engine === "gpu" ? "Using your graphics chip" : "Using your processor"} · found in ${(view.seconds ?? 0).toFixed(1)} s`;
+      engineNote.dataset.engine = view.engine;
+      engineNote.hidden = false;
+    }
+    applyView(view);
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") return;
+    // Fall back to the plain background so the photo still gets a result.
+    document.querySelector<HTMLInputElement>("[name=bg-source][value=plain]")!.checked = true;
+    showSource();
+    const reason = error instanceof Error ? error.message : "The person finder could not start.";
+    await findPlain();
+    status.textContent = `${reason} Using Plain background instead.`;
+  } finally {
+    progress.hidden = true;
+    progress.removeAttribute("value");
+    findButton.disabled = !photo;
+  }
+}
+
+for (const input of document.querySelectorAll<HTMLInputElement>("[name=bg-source]")) {
+  input.addEventListener("change", () => {
+    showSource();
+    if (source() === "people") {
+      void checkDownloaded();
+      if (photo && peopleReady) void findPeople();
+    } else if (photo) {
+      void findPlain();
+    }
+  });
+}
+findButton.addEventListener("click", () => { void findPeople(); });
+showSource();
+
 toleranceInput.addEventListener("change", () => {
-  if (photo) update("find", { source: source(), tolerance: toleranceInput.valueAsNumber, smooth: smoothInput.checked });
+  if (photo && source() === "plain") findPlain();
 });
 smoothInput.addEventListener("change", () => {
   if (photo) update("refine", { smooth: smoothInput.checked });

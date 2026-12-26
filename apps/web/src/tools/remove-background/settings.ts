@@ -1,6 +1,6 @@
 import { fitDimensions } from "../../lib/target-size";
 
-/** Where the first guess of the background comes from. "people" is not built yet. */
+/** Where the first guess of the background comes from: one plain colour, or MODNet finding people. */
 export type MaskSourceId = "plain" | "people";
 export type Fill = "transparent" | "white" | "colour" | "image";
 export type BrushMode = "keep" | "erase";
@@ -23,6 +23,9 @@ export interface ViewResult {
   preview: ImageData;
   canUndo: boolean;
   canRedo: boolean;
+  /** For "people": what ran the model (graphics chip or processor) and how long it took. */
+  engine?: "gpu" | "cpu";
+  seconds?: number;
 }
 
 /** Brush points in full-size pixels: x0, y0, x1, y1, … */

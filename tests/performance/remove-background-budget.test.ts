@@ -45,4 +45,17 @@ describe("Remove image background budget (run after `pnpm build`)", () => {
     console.log(`mask.wasm: ${(statSync(join(DIST, "wasm", files[0])).size / 1024).toFixed(1)} KB (${(gz(bytes) / 1024).toFixed(1)} KB gzipped)`);
     expect(gz(bytes)).toBeLessThan(64 * 1024);
   });
+
+  it("the person finder (model and runtime) loads nothing with the page", () => {
+    const html = read("remove-background/index.html").toString();
+    for (const asset of assetsOf(html)) {
+      expect(asset).not.toMatch(/^\/models\//);
+      const js = read(asset).toString();
+      expect(js, asset).not.toMatch(/InferenceSession|onnxruntime|\.onnx/);
+    }
+    expect(html).not.toMatch(/<(?:script|link)[^>]+\/models\//);
+    const files = readdirSync(join(DIST, "models"));
+    for (const file of files) expect(statSync(join(DIST, "models", file)).size, file).toBeLessThanOrEqual(20 * 1024 * 1024);
+    console.log(`person finder files: ${files.map((f) => `${f} ${(statSync(join(DIST, "models", f)).size / 1048576).toFixed(1)} MiB`).join(", ")}`);
+  });
 });
