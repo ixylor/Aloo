@@ -7,6 +7,7 @@ import { jpegIncludes, jpegSources, jpegWarnings } from "./mozjpeg.mjs";
 import { qrSources, qrWasmIncludes } from "./qrcodegen.mjs";
 import { archiveIncludes, archiveSources, archiveWasmIncludes } from "./miniz.mjs";
 import { buildPdfeditWasm, pdfeditDir } from "./qpdf.mjs";
+import { fetchModel } from "./fetch-model.mjs";
 
 try {
   const zig = findZig();
@@ -70,6 +71,8 @@ try {
       unlinkSync(join(wasmDir, filename));
     }
   }
+  // The person finder for Remove image background (MODNet and ONNX Runtime Web).
+  await fetchModel();
 } catch (error) {
   console.error(`WASM build failed: ${error.message}`);
   process.exitCode = 1;
