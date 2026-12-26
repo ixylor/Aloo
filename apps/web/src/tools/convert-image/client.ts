@@ -1,0 +1,98 @@
+import { runTask } from "../../../../../packages/worker-runtime/src/index";
+import { takeFile } from "../../lib/saved-data";
+import { maxFiles } from "../compress-image/types";
+import { imageResult, pendingImage, runImageBatch } from "../shared/image-batch";
+import { imageWorker, listenForImages } from "../shared/image-client";
+import { imageDownloads, imageStem } from "../shared/image-downloads";
+
+const formats = [
+  { extension: "jpg", type: "image/jpeg", label: "JPG" },
+  { extension: "png", type: "image/png", label: "PNG" },
+  { extension: "webp", type: "image/webp", label: "WebP" },
+  { extension: "avif", type: "image/avif", label: "AVIF" },
+] as const;
+const cacheKey = "alloo:convert-formats";
+const format = document.querySelector<HTMLSelectElement>("#convert-format")!;
+const results = document.querySelector<HTMLElement>("#image-results")!;
+const status = document.querySelector<HTMLElement>("#image-status")!;
+const worker = imageWorker();
+let active: AbortController | undefined;
+let files: File[] = [];
+let selectionNote = "";
+let supported: readonly (typeof formats)[number][] = [];
+const downloads = imageDownloads(worker, status, () => active?.signal);
+
+async function supportedFormats() {
+  try {
+    const cached = sessionStorage.getItem(cacheKey);
+    if (cached !== null) return formats.filter(({ extension }) => cached.split(",").includes(extension));
+  } catch {
+    // The tool can still run when storage is blocked.
+  }
+  if (typeof OffscreenCanvas === "undefined") return [];
+  const canvas = new OffscreenCanvas(1, 1);
+  if (!canvas.getContext("2d")) return [];
+  const probes = await Promise.allSettled(formats.map(({ type }) => canvas.convertToBlob({ type })));
+  const available = formats.filter(({ type }, index) => {
+    const probe = probes[index];
+    return probe.status === "fulfilled" && probe.value.type === type;
+  });
+  try {
+    sessionStorage.setItem(cacheKey, available.map(({ extension }) => extension).join(","));
+  } catch {
+    // Reuse the result on this page even when it cannot be saved.
+  }
+  return available;
+}
+
+function reset() {
+  active?.abort();
+  active = undefined;
+  worker.stop();
+  downloads.reset();
+}
+
+async function convert() {
+  reset();
+  results.replaceChildren();
+  results.hidden = true;
+  const selected = supported.find(({ extension }) => extension === format.value);
+  if (!selected || !files.length) return;
+  status.textContent = selectionNote;
+  results.hidden = false;
+  active = new AbortController();
+  const { signal } = active;
+  const jobs = files.map((file) => {
+    const name = `${imageStem(file)}.${selected.extension}`;
+    return { ...pendingImage(imageResult(results, name), file, name), file };
+  });
+  await runImageBatch(jobs, signal, downloads, ({ file }) =>
+    runTask<Blob>(worker.start(), "convert", { file, type: selected.type }, { signal }), "Could not convert this image.");
+}
+
+function add(selection: FileList | File[]) {
+  selectionNote = selection.length > maxFiles ? `Only the first ${maxFiles} images will be processed.` : "";
+  files = Array.from({ length: Math.min(selection.length, maxFiles) }, (_, index) => selection[index]);
+  void convert();
+}
+
+listenForImages(add);
+format.addEventListener("change", convert);
+takeFile("/convert-image").then((file) => {
+  if (file && !files.length) add([file]);
+}).catch(() => {
+  if (!files.length && !format.disabled) {
+    status.textContent = "Could not check for a file from the homepage. You can add it here.";
+  }
+});
+window.addEventListener("pagehide", (event) => {
+  if (!event.persisted) reset();
+});
+
+supportedFormats().catch(() => []).then((available) => {
+  supported = available;
+  format.replaceChildren(...available.map(({ label, extension }) => new Option(label, extension)));
+  format.disabled = !available.length;
+  if (format.disabled) status.textContent = "This browser cannot save images. Try another browser.";
+  else void convert();
+});

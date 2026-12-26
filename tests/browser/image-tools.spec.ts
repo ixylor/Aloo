@@ -54,7 +54,7 @@ test.describe("convert-image", () => {
   test("transparent PNG to JPG gets a white background, not black", async ({ page }) => {
     await page.goto("/convert-image");
     const png = Buffer.from(await page.evaluate(async () => {
-      const c = new OffscreenCanvas(10, 10); // fully transparent
+      const c = new OffscreenCanvas(10, 10); c.getContext("2d"); // fully transparent
       const u = new Uint8Array(await (await c.convertToBlob({ type: "image/png" })).arrayBuffer());
       let s = ""; for (const x of u) s += String.fromCharCode(x); return btoa(s);
     }), "base64");

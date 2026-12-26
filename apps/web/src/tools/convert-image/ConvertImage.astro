@@ -1,0 +1,15 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+import ImageBatchResults from "../shared/ImageBatchResults.astro";
+---
+<ImageDrop multiple accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" />
+<fieldset>
+  <legend>Conversion settings</legend>
+  <label for="convert-format">Convert to</label>
+  <select id="convert-format" disabled></select>
+</fieldset>
+<ImageBatchResults live />
+<p class="quiet">Choose JPG, PNG, WebP, GIF, or BMP. Animated images are saved as a single picture. JPG fills transparent areas with white.</p>
+<script>
+  import "./client";
+</script>
