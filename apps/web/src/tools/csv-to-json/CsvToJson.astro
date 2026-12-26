@@ -1,0 +1,30 @@
+---
+import TextTool from "../shared/TextTool.astro";
+---
+<TextTool mono type="json" placeholder={"Paste CSV here, like\nname,age\nAsha,31"}>
+  <fieldset id="csv-options" class="csv-options" slot="options">
+    <legend>Options</legend>
+    <label>Separator
+      <select name="delimiter">
+        <option value="auto" selected>Find automatically</option>
+        <option value=",">Comma ( , )</option>
+        <option value=";">Semicolon ( ; )</option>
+        <option value="&#9;">Tab</option>
+      </select>
+    </label>
+    <label><input type="checkbox" name="header" checked /> First row is column names</label>
+  </fieldset>
+  <section id="csv-preview-section" aria-labelledby="csv-preview-title" hidden>
+    <h2 id="csv-preview-title">Preview</h2>
+    <p id="csv-preview-note" class="quiet"></p>
+    <div id="csv-preview" class="preview" tabindex="0" role="region" aria-label="Rows of the CSV"></div>
+  </section>
+  <p class="quiet">With column names, each row becomes an object, like {"{"}"name": "Asha"{"}"}. Without them, each row becomes a list of values. All values stay as text.</p>
+</TextTool>
+<style>
+  .csv-options { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem }
+  .csv-options select { margin-inline-start: .4rem }
+</style>
+<script>
+  import "./client";
+</script>
