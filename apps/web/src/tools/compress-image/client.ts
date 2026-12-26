@@ -20,6 +20,12 @@ let worker: Worker | undefined;
 let active: AbortController | undefined;
 let debounce: ReturnType<typeof setTimeout>;
 
+function selectQuickSize(bytes = parseSize(target.value)) {
+  for (const button of sizes) {
+    button.setAttribute("aria-pressed", String(bytes === parseSize(button.dataset.size!)));
+  }
+}
+
 function useWorker() {
   if (!worker) {
     const instance = new Worker(new URL("../../workers/compress-image.ts", import.meta.url), { type: "module" });
@@ -81,6 +87,7 @@ async function compress() {
   zip.hidden = true;
   const selected = format.value as FormatChoice;
   const bytes = parseSize(target.value) ?? 0;
+  selectQuickSize(bytes);
   const needsTarget = selected !== "image/png" &&
     (selected !== "same" || !files.length || files.some((file) => file.type !== "image/png"));
   target.disabled = !needsTarget;
@@ -155,6 +162,7 @@ document.addEventListener("paste", (event) => {
   add(pasted);
 });
 target.addEventListener("input", () => {
+  selectQuickSize();
   active?.abort();
   clearTimeout(debounce);
   releaseDownloads();

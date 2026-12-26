@@ -92,6 +92,9 @@
   .options input { inline-size: 9rem }
   .sizes { margin-block-start: .65rem }
   .sizes button { border-radius: 99px; font-size: .875rem }
+  .sizes button[aria-pressed="true"], #image-results .download {
+    background: #1a1b4b; border-color: #1a1b4b; color: #fff;
+  }
   .result { padding: .85rem; border-radius: .75rem; margin-block: .75rem; background: var(--quiet) }
   .result[data-state=done] { background: light-dark(#eaf6f0, #15352b); color: light-dark(#0e6146, #b5eed8) }
   .result[data-state=error] { background: light-dark(#fdecea, #442526); color: light-dark(#92211b, #ffc3be) }

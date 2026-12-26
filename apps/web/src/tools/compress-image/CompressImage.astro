@@ -16,7 +16,7 @@
     </label>
   </div>
   <div class="sizes" aria-label="Quick sizes" role="group">
-    {["20 KB", "50 KB", "100 KB", "200 KB", "1 MB"].map((size) => <button type="button" data-size={size}>{size}</button>)}
+    {["20 KB", "50 KB", "100 KB", "200 KB", "1 MB"].map((size) => <button type="button" data-size={size} aria-pressed={size === "100 KB" ? "true" : "false"}>{size}</button>)}
   </div>
   <p class="quiet" id="image-settings-note">PNG keeps full quality and ignores the target size. Saved images have their hidden photo details removed.</p>
 </fieldset>

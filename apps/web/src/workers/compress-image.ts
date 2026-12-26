@@ -1,10 +1,23 @@
 /// <reference lib="webworker" />
 
 import { serveTasks } from "../../../../packages/worker-runtime/src/index";
+import { createEngineLoader } from "../../../../packages/engine-loader/src/index";
+import manifest from "../generated/wasm-manifest.json";
 import { compressToTarget } from "../lib/target-size";
 import { imageFormats, maxBytes, type CompressRequest, type ImageFormat, type ZipEntry } from "../tools/compress-image/types";
 
 const worker = self as unknown as DedicatedWorkerGlobalScope;
+const engines = createEngineLoader();
+const JPEG_ENCODER = "browser" as "mozjpeg" | "browser";
+
+function loadJpeg(signal: AbortSignal) {
+  return engines.load("image", async ({ signal }) => {
+    const { createJpegEngine } = await import("../../../../engines/image/js/jpeg");
+    const response = await fetch(manifest.image, { signal });
+    if (!response.ok) throw new Error("The JPG encoder could not be loaded.");
+    return createJpegEngine(await response.arrayBuffer());
+  }, { signal });
+}
 
 serveTasks<{ compress: CompressRequest; zip: ZipEntry[] }>(worker, {
   async compress({ file, format, targetBytes }, { signal, progress }) {
@@ -36,6 +49,10 @@ serveTasks<{ compress: CompressRequest; zip: ZipEntry[] }>(worker, {
       };
 
       let attempts = 0;
+      let pixels: ImageData | undefined;
+      let jpeg = type === "image/jpeg" && JPEG_ENCODER === "mozjpeg"
+        ? await loadJpeg(signal).catch(() => undefined)
+        : undefined;
       async function encode(quality: number, scale: number) {
         signal.throwIfAborted();
         const { width, height } = dimensions(scale);
@@ -47,16 +64,36 @@ serveTasks<{ compress: CompressRequest; zip: ZipEntry[] }>(worker, {
             context!.fillRect(0, 0, width, height);
           }
           context!.drawImage(bitmap, 0, 0, width, height);
+          pixels = undefined;
         }
-        const blob = await canvas.convertToBlob({ type, quality });
+        let blob: Blob;
+        if (jpeg && width <= 16384 && height <= 16384) {
+          pixels ??= context!.getImageData(0, 0, width, height);
+          const encoded = jpeg.encode(pixels.data, width, height, Math.max(1, Math.round(quality * 100)));
+          blob = new Blob([encoded], { type });
+          // Let the worker receive cancellation and post progress between trials.
+          await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        } else {
+          blob = await canvas.convertToBlob({ type, quality });
+        }
         if (blob.type !== type) throw new Error("This browser cannot save that file type. Choose another format.");
         progress(Math.min(95, ++attempts * 5));
         return blob;
       }
 
       const usesTarget = type !== "image/png";
-      const result = usesTarget ? await compressToTarget(encode, { targetBytes })
-        : { blob: await encode(1, 1), scale: 1, hitTarget: true };
+      async function compressLossy() {
+        try {
+          return await compressToTarget(encode, { targetBytes });
+        } catch (error) {
+          signal.throwIfAborted();
+          if (!jpeg) throw error;
+          jpeg = undefined;
+          pixels = undefined;
+          return compressToTarget(encode, { targetBytes });
+        }
+      }
+      const result = usesTarget ? await compressLossy() : { blob: await encode(1, 1), scale: 1, hitTarget: true };
       return {
         blob: result.blob, ...dimensions(result.scale), hitTarget: result.hitTarget, usesTarget,
         seconds: (performance.now() - start) / 1000,
