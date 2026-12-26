@@ -85,3 +85,9 @@ test("Your tools recovers from bad saved data", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("navigation", { name: /your tools/i }).getByRole("link").first()).toHaveText(/compress image/i);
 });
+
+test("searching for a planned tool says it is coming, not just 'no match'", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("searchbox").fill("merge pdf");
+  await expect(page.getByText(/coming soon: .*merge/i).first()).toBeVisible();
+});

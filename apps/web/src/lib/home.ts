@@ -13,6 +13,7 @@ interface Entry {
 
 const search = document.querySelector<HTMLElement>("#tool-search")!;
 const index: Entry[] = JSON.parse(search.dataset.index!);
+const soon: Entry[] = JSON.parse(search.dataset.soon ?? "[]");
 const query = document.querySelector<HTMLInputElement>("#query")!;
 const picker = document.querySelector<HTMLInputElement>("#home-file")!;
 const matches = document.querySelector<HTMLUListElement>("#matches")!;
@@ -38,7 +39,9 @@ function render() {
     return item;
   }));
   matches.hidden = !ranked.length;
-  say(!ranked.length && (query.value.trim() || file) ? "No matching tools." : "");
+  const planned = !ranked.length && query.value.trim() ? rankTools(soon, query.value).slice(0, 4).map((tool) => tool.name) : [];
+  say(planned.length ? `Coming soon: ${planned.join(", ")}. Not ready yet.`
+    : !ranked.length && (query.value.trim() || file) ? "No matching tools." : "");
 }
 
 function selectFile(selected: File) {
