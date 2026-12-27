@@ -3,8 +3,8 @@ import { fitDimensions } from "../lib/target-size";
 import type { CropRect } from "../tools/shared/crop-frame";
 import { maxBytes, type ImageFormat } from "../tools/compress-image/types";
 
-async function imageHeader(file: File, signal: AbortSignal) {
-  if (file.size > maxBytes) throw new Error("Choose an image of 25 MB or less.");
+async function imageHeader(file: File, signal: AbortSignal, byteLimit: number) {
+  if (file.size > byteLimit) throw new Error(`Choose an image of ${byteLimit / 1024 ** 2} MB or less.`);
   const bytes = new Uint8Array(await file.slice(0, 64 * 1024).arrayBuffer());
   signal.throwIfAborted();
   let header = readImageSize(bytes);
@@ -18,12 +18,12 @@ async function imageHeader(file: File, signal: AbortSignal) {
   return header;
 }
 
-export async function openImage(file: File, signal: AbortSignal) {
-  return (await decodeImage(file, signal)).bitmap;
+export async function openImage(file: File, signal: AbortSignal, byteLimit?: number) {
+  return (await decodeImage(file, signal, byteLimit)).bitmap;
 }
 
-export async function decodeImage(file: File, signal: AbortSignal) {
-  const { type } = await imageHeader(file, signal);
+export async function decodeImage(file: File, signal: AbortSignal, byteLimit = maxBytes) {
+  const { type } = await imageHeader(file, signal, byteLimit);
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);

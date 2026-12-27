@@ -28,11 +28,13 @@ export function cornerDialog(subject: "card" | "page") {
   const handles = [...stage.querySelectorAll("button")];
   const cornerError = document.querySelector<HTMLElement>("#corner-corner-error")!;
 
-  let adjustment: { corners: Corners; size: Size; done: (corners: Corners) => void } | undefined;
+  let adjustment: { corners: Corners; size: Size; done: (corners: Corners) => void; validateOnDone: boolean } | undefined;
+  const invalidShape = `Those corners do not make a usable shape. Move them around the edge of the ${subject} without crossing them.`;
 
-  function open(photo: CornerPhoto, heading: string, alt: string, done: (corners: Corners) => void) {
+  function open(photo: CornerPhoto, heading: string, alt: string, done: (corners: Corners) => void,
+    validateOnDone = false) {
     const size = oriented(photo), ratio = size.width / size.height;
-    adjustment = { corners: photo.corners, size, done };
+    adjustment = { corners: photo.corners, size, done, validateOnDone };
     title.textContent = heading;
     photoImage.alt = alt;
     photoImage.src = photo.url;
@@ -77,8 +79,8 @@ export function cornerDialog(subject: "card" | "page") {
     const { size } = adjustment;
     const corners: [Point, Point, Point, Point] = [...adjustment.corners];
     corners[index] = { x: Math.min(size.width, Math.max(0, x)), y: Math.min(size.height, Math.max(0, y)) };
-    if (!usableCorners(corners, size.width, size.height)) {
-      cornerError.textContent = `Those corners do not make a usable shape. Move them around the edge of the ${subject} without crossing them.`;
+    if (!adjustment.validateOnDone && !usableCorners(corners, size.width, size.height)) {
+      cornerError.textContent = invalidShape;
       return;
     }
     cornerError.textContent = "";
@@ -125,8 +127,13 @@ export function cornerDialog(subject: "card" | "page") {
   });
   document.querySelector("#corner-done")!.addEventListener("click", () => {
     const current = adjustment;
+    if (!current) return;
+    if (current.validateOnDone && !usableCorners(current.corners, current.size.width, current.size.height)) {
+      cornerError.textContent = invalidShape;
+      return;
+    }
     dialog.close();
-    if (current) current.done(current.corners);
+    current.done(current.corners);
   });
   dialog.addEventListener("close", () => {
     if (dialog.open) return;

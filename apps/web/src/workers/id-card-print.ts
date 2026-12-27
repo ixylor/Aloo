@@ -4,9 +4,9 @@ import { serveTasks, type TaskContext } from "../../../../packages/worker-runtim
 import { cardSheets, cardSize, maxCardCopies, maxCards, type Side } from "../lib/card-sheet";
 import { checkPaperPixels, maxSheets, mmToPixels } from "../lib/print-sheet";
 import { isWholePhoto, warp } from "../lib/warp";
-import type { CardPhoto, CardRequest } from "../tools/id-card-print/types";
+import type { CardPhoto, CardRequest, PdfPagePreview, PdfPagePreviewRequest } from "../tools/id-card-print/types";
 import type { SheetExport, SheetOutput } from "../tools/shared/sheet-types";
-import { openImage } from "./image";
+import { imagePreview, openImage } from "./image";
 import { drawSheetTile, encodeSheet, exportSheets, sheetCanvas } from "./print-sheet";
 import { drawTurned, previewPhoto, serial } from "./photo-tasks";
 
@@ -21,9 +21,10 @@ function canvasContext(width: number, height: number) {
   return context;
 }
 
-async function prepareSide({ file, turns, corners }: CardPhoto, { blackAndWhite, brighten }: CardRequest,
+async function prepareSide({ file, turns, corners, pdfPage }: CardPhoto, { blackAndWhite, brighten }: CardRequest,
   signal: AbortSignal) {
-  const bitmap = await openImage(file, signal).catch((error: Error) => {
+  // A PNG made from a PDF page can be larger than the photo upload limit.
+  const bitmap = await openImage(file, signal, pdfPage ? 100 * 1024 ** 2 : undefined).catch((error: Error) => {
     throw new Error(`${file.name}: ${error.message}`);
   });
   const width = turns % 2 ? bitmap.height : bitmap.width;
@@ -120,8 +121,29 @@ async function render(request: CardRequest, { signal, progress }: TaskContext): 
   return { paper, sheets };
 }
 
-serveTasks<{ preview: File; render: CardRequest; export: SheetExport }>(self as unknown as DedicatedWorkerGlobalScope, {
+async function previewPdfPage({ bitmap, name }: PdfPagePreviewRequest, { signal }: TaskContext): Promise<PdfPagePreview> {
+  let canvas: OffscreenCanvas | undefined;
+  try {
+    try {
+      signal.throwIfAborted();
+      canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const context = canvas.getContext("2d", { alpha: false });
+      if (!context) throw new Error("This browser could not make a picture of the PDF page.");
+      context.drawImage(bitmap, 0, 0);
+    } finally {
+      bitmap.close();
+    }
+    const png = await canvas.convertToBlob({ type: "image/png" });
+    signal.throwIfAborted();
+    return { ...await imagePreview(canvas, "image/png"), file: new File([png], name, { type: png.type }) };
+  } finally {
+    if (canvas) canvas.width = canvas.height = 1;
+  }
+}
+
+serveTasks<{ preview: File; previewPdfPage: PdfPagePreviewRequest; render: CardRequest; export: SheetExport }>(self as unknown as DedicatedWorkerGlobalScope, {
   preview: serial(previewPhoto),
+  previewPdfPage,
   render: serial(render),
   export: serial(exportSheets),
 });

@@ -57,6 +57,8 @@ export interface RenderPageOptions {
   password?: string;
   /** Extra clockwise quarter turns on top of the page's own rotation. */
   quarterTurns?: 0 | 1 | 2 | 3;
+  /** Scale down before drawing if the requested size would exceed this many pixels. */
+  maxPixels?: number;
   signal?: AbortSignal;
 }
 

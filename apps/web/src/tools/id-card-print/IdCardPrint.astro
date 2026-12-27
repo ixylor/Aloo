@@ -5,7 +5,7 @@ import PrintSheets from "../shared/PrintSheets.astro";
 import PrintSizeNote from "../shared/PrintSizeNote.astro";
 ---
 
-<p class="quiet">Choose, drop, or paste a photo into each side you want to print.</p>
+<p class="quiet">Choose, drop, or paste a file into each side you want to print.</p>
 <div id="card-list"></div>
 <button id="card-add" type="button">Add another card</button>
 <template id="card-template">
@@ -14,11 +14,34 @@ import PrintSizeNote from "../shared/PrintSizeNote.astro";
     <div class="card-sides">
       {([["front", "Front of the card"], ["back", "Back of the card (if it has one)"]] as const).map(([side, title]) => (
         <div data-side={side}>
-          <PhotoSlot {title} />
+          <PhotoSlot {title} accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,application/pdf,.pdf"
+            prompt="Choose a photo or PDF, or drop it here" />
+          <template data-pdf-password>
+            <form data-pdf-password>
+              <label>Password of this PDF
+                <input type="password" autocomplete="off" spellcheck="false" required />
+              </label>
+              <label class="card-check"><input type="checkbox" /> Show password</label>
+              <div class="card-actions">
+                <button type="submit">Open PDF</button>
+                <button type="button" data-cancel>Cancel</button>
+              </div>
+            </form>
+          </template>
+          <template data-pdf-page>
+            <form data-pdf-page>
+              <label>Page of the PDF <select></select></label>
+              <div class="card-actions">
+                <button type="submit">Use this page</button>
+                <button type="button" data-cancel>Cancel</button>
+              </div>
+            </form>
+          </template>
           <div class="card-actions" data-edit hidden>
             <button type="button" data-turn>Turn {side}</button>
             <button type="button" data-adjust>Adjust {side}</button>
           </div>
+          {side === "front" && <button type="button" data-reuse-page hidden>Use the same page for the back</button>}
         </div>
       ))}
     </div>
@@ -84,8 +107,10 @@ import PrintSizeNote from "../shared/PrintSizeNote.astro";
   .card-actions { display: flex; flex-wrap: wrap; gap: .5rem }
   .card > .card-actions { margin-block-start: .75rem }
   .options [data-copies] { inline-size: 5rem }
-  .options .card-check { display: inline-flex; align-items: center; gap: .4rem; min-block-size: 44px }
+  .card-check { display: inline-flex; align-items: center; gap: .4rem; min-block-size: 44px }
   .card-check input { inline-size: auto; min-block-size: auto }
+  [data-pdf-password] input:not([type=checkbox]), [data-pdf-page] select { display: block; max-inline-size: 100%; box-sizing: border-box }
+  [data-pdf-page] .card-actions, [data-reuse-page] { margin-block-start: .5rem }
   #card-preview { display: block; max-inline-size: 100%; max-block-size: 420px; margin-block: .75rem }
 </style>
 

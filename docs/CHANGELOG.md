@@ -1,5 +1,10 @@
 # Changelog
 
+## Official PDFs in ID card print
+
+- Open a photo or an official PDF for either side of a card. Enter the password if the PDF asks for one, pick a page if needed, and mark the card's corners. Reuse the front's PDF page for the back when both sides are on it.
+- The card is marked by hand. Automatic card finding is still to be done. This has yet to be tried with a real e-Aadhaar or e-PAN file.
+
 ## Resume and marriage biodata makers
 
 - Fill in a resume or marriage biodata, choose one of three designs, and preview it in English or Hindi. Add an optional photo and print to A4 or save as PDF from the print window.

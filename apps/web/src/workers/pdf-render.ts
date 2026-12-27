@@ -66,7 +66,11 @@ serveTasks<{
 
   renderPage: tagged(async (request: RenderPageRequest, { signal, transfer }) => {
     const bitmap = await renderPage(request.file, request.pageIndex,
-      { ...sizeOf(request), password: request.password, quarterTurns: request.quarterTurns }, signal);
+      { ...sizeOf(request), password: request.password, quarterTurns: request.quarterTurns, maxPixels: request.maxPixels }, signal);
+    if (signal.aborted) {
+      bitmap.close();
+      signal.throwIfAborted();
+    }
     transfer(bitmap);
     return bitmap;
   }),

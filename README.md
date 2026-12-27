@@ -24,7 +24,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Signature and thumb print**: Clean ink from a paper photo and save a form-sized JPG or a see-through PNG.
 - **Passport photo sheet**: Print true-size photos on 4×6, 5×7, A4, or your own paper size.
 - **Print photos**: Print up to nine photos per page or choose an exact photo size. Save as JPG or PDF.
-- **ID card print**: Straighten photos of the front and back of a card and print them at card size.
+- **ID card print**: Print the front and back at card size from photos or official PDFs, including PDFs that need a password.
 - **Remove photo details**: Remove hidden details like the location where a photo was taken.
 - **Remove image background**: Remove the background from a photo.
 

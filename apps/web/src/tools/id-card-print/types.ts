@@ -4,9 +4,14 @@ import type { Corners } from "../../lib/warp";
 
 export interface CardPhoto {
   file: File;
+  pdfPage?: boolean;
   turns: number;
   corners: Corners;
 }
+
+export interface PdfPagePreviewRequest { bitmap: ImageBitmap; name: string }
+export interface PhotoPreview extends Size { blob: Blob }
+export interface PdfPagePreview extends PhotoPreview { file: File }
 
 export interface CardJob {
   front: CardPhoto;

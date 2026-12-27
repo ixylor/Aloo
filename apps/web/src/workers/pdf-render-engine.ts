@@ -10,7 +10,7 @@
 import { createEngineLoader } from "../../../../packages/engine-loader/src/index";
 import manifest from "../generated/wasm-manifest.json";
 import type { PdfRenderEngine } from "../../../../engines/pdfrender/js/pdfrender";
-import { pageSizeInPixels, type RenderSize } from "../lib/pdf-render-size";
+import { maxRenderPixels, maxRenderSide, pageSizeInPixels, type RenderSize } from "../lib/pdf-render-size";
 
 const engines = createEngineLoader();
 let loaded: PdfRenderEngine | undefined;
@@ -61,6 +61,7 @@ export type RenderOptions = RenderSize & {
   password?: string;
   /** Extra clockwise quarter turns on top of the page's own rotation. */
   quarterTurns?: 0 | 1 | 2 | 3;
+  maxPixels?: number;
 };
 
 /** Draws one page (from 0) as RGBA pixels on white. */
@@ -73,7 +74,14 @@ export function renderPixels(file: Blob, pageIndex: number, options: RenderOptio
     const size = engine.pageSize(pageIndex);
     const shown = turns % 2 ? { width: size.height, height: size.width } : size;
     const { width, height } = pageSizeInPixels(shown, options);
-    return engine.render(pageIndex, width, height, turns);
+    if (options.maxPixels === undefined) return engine.render(pageIndex, width, height, turns);
+    if (!Number.isSafeInteger(options.maxPixels) || options.maxPixels < 1) {
+      throw new RangeError("Choose a whole number of pixels above 0.");
+    }
+    const pixels = Math.min(maxRenderPixels, options.maxPixels);
+    const side = Math.min(maxRenderSide, pixels);
+    const scale = Math.min(1, side / width, side / height, Math.sqrt(pixels / width / height));
+    return engine.render(pageIndex, Math.max(1, Math.floor(width * scale)), Math.max(1, Math.floor(height * scale)), turns);
   });
 }
 
