@@ -1,5 +1,10 @@
 # Changelog
 
+## Name stickers and address labels
+
+- Paste names or addresses, choose a ready size or enter your own, and preview up to three sheets. Print up to 50 A4 sheets or save them as a PDF from the print window. Start at a later sticker on a used sheet or adjust where the labels print. The list stays in the tab.
+- Not done: pictures or QR codes on labels, reading Excel files, and paper other than A4. Not yet tried on a real sticker sheet.
+
 ## Hide part of a picture
 
 - Cover areas with black, white or squares using a mouse, touch or keyboard. Save a JPG, PNG or WebP at its original dimensions with the covered areas replaced and hidden photo details removed.

@@ -1,0 +1,94 @@
+.label-options fieldset, .label-options details { margin-block: .75rem }
+.label-options textarea {
+  display: block;
+  inline-size: 100%;
+  resize: vertical;
+  padding: .45rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+}
+.label-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .5rem 1rem;
+}
+.label-fields label { display: grid; align-content: start; gap: .2rem; min-inline-size: 0 }
+.label-fields small { grid-column: 1 / -1 }
+.label-fields select { inline-size: 100% }
+.label-choices label {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-block-size: 44px;
+  margin-inline-end: 1rem;
+}
+.label-choices input { min-block-size: 0; margin: 0 }
+.label-options summary { cursor: pointer; padding-block: .5rem }
+.label-options [role="status"]:empty { margin: 0 }
+.label-options [data-state="error"], [data-label-warning] { color: light-dark(#92211b, #ffc3be) }
+
+.label-output {
+  position: relative;
+  color: black;
+  color-scheme: light;
+  font: 11pt/1.25 system-ui, "Nirmala UI", Mangal, "Kohinoor Devanagari", "Noto Sans Devanagari", sans-serif;
+}
+.label-measure {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+[data-label-sheet] {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 210mm;
+  height: 297mm;
+  overflow: hidden;
+  background: white;
+}
+.label-box {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  width: var(--label-width);
+  height: var(--label-height);
+  padding: min(2mm, var(--label-padding));
+  overflow: hidden;
+  text-align: var(--label-align);
+}
+.label-box > div { flex: none; white-space: pre-wrap; overflow-wrap: anywhere }
+.label-box span:first-child { font-weight: var(--label-weight) }
+[data-label-lines] [data-label] { outline: .2mm solid black; outline-offset: -.2mm }
+
+@media screen {
+  .label-output { width: min(100%, 210mm); margin-block-start: 1rem }
+  .label-page {
+    position: relative;
+    overflow: hidden;
+    background: white;
+    aspect-ratio: 210 / 297;
+    margin-block: 1rem;
+    outline: 1px solid var(--line);
+  }
+  .label-page:nth-child(n + 4) { display: none }
+  [data-label-sheet] { transform-origin: top left; transform: scale(var(--preview-scale, 1)) }
+}
+
+@media print {
+  .label-measure { display: none }
+  .label-page {
+    position: relative;
+    /* Leave room for page rounding while keeping the sheet itself at full size. */
+    height: 296mm;
+    overflow: clip;
+    overflow-clip-margin: 1mm;
+    break-inside: avoid;
+  }
+  .label-page + .label-page { break-before: page }
+}

@@ -1,0 +1,83 @@
+---
+import { labelSizes } from "../../lib/labels";
+import "../../styles/print-only.css";
+import "./labels.css";
+
+const standard = labelSizes.find(({ id }) => id === "24")!;
+const ownFields = [
+  { name: "width", label: "Width (mm)", min: 0, step: "any" },
+  { name: "height", label: "Height (mm)", min: 0, step: "any" },
+  { name: "columns", label: "Across", min: 1, step: "1" },
+  { name: "rows", label: "Down", min: 1, step: "1" },
+  { name: "gapX", label: "Gap across (mm)", min: 0, step: "any" },
+  { name: "gapY", label: "Gap down (mm)", min: 0, step: "any" },
+] as const;
+---
+<div data-label-options class="label-options">
+  <fieldset class="label-choices">
+    <legend>How is your list written?</legend>
+    <label><input type="radio" name="label-mode" value="blocks" checked /> An empty line between labels</label>
+    <label><input type="radio" name="label-mode" value="lines" /> One label on each line</label>
+  </fieldset>
+  <label for="label-list">Your list</label>
+  <textarea id="label-list" rows="6" autocomplete="off"></textarea>
+  <fieldset>
+    <legend>Sheet and text</legend>
+    <div class="label-fields">
+      <label>Label size
+        <select name="size">
+          {labelSizes.map(({ id, name }) => <option value={id} selected={id === standard.id}>{name}</option>)}
+          <option value="own">Own size</option>
+        </select>
+      </label>
+      <label>Copies of each <input name="copies" type="number" min="1" max="100" value="1" /></label>
+      <label>Start at label
+        <input name="startAt" type="number" min="1" max="24" value="1" aria-describedby="label-start-hint" />
+      </label>
+      <small id="label-start-hint">Use this for a sheet that already has some stickers taken off.</small>
+    </div>
+    <fieldset class="label-fields" data-own-size hidden>
+      <legend>Own size</legend>
+      {ownFields.map(({ name, label, min, step }) =>
+        <label>{label}<input {name} type="number" {min} {step} value={standard[name]} /></label>
+      )}
+    </fieldset>
+    <div class="label-fields">
+      <label>Text size
+        <select name="textSize">
+          <option value="9">Small</option>
+          <option value="11" selected>Medium</option>
+          <option value="14">Large</option>
+        </select>
+      </label>
+      <label>Align
+        <select name="align">
+          <option value="left">Left</option>
+          <option value="center">Centre</option>
+        </select>
+      </label>
+    </div>
+    <div class="label-choices">
+      <label><input name="bold" type="checkbox" /> Bold first line</label>
+      <label><input name="lines" type="checkbox" /> Lines around labels</label>
+    </div>
+    <details>
+      <summary>The print is a little off</summary>
+      <div class="label-fields">
+        <label>Move across (mm) <input name="moveX" type="number" min="-10" max="10" step="any" value="0" /></label>
+        <label>Move down (mm) <input name="moveY" type="number" min="-10" max="10" step="any" value="0" /></label>
+      </div>
+    </details>
+  </fieldset>
+  <p role="status" data-label-status></p>
+  <p role="status" data-label-warning></p>
+  <button type="button" class="primary" data-print-labels disabled>Print or save as PDF</button>
+  <p class="quiet">Print on plain paper first and hold it against your sticker sheet. In the print window choose A4 and Actual size, or 100%.</p>
+</div>
+<div data-paper class="label-output" aria-label="Label sheet preview" hidden>
+  <div class="label-measure" aria-hidden="true"><div class="label-box"></div></div>
+  <div data-label-pages></div>
+</div>
+<script>
+  import "./client";
+</script>
