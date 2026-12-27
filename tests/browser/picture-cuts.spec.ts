@@ -59,10 +59,16 @@ test("shapes: a round photo with clear corners, rounded corners, or a plain back
   const saved = await download(page);
   expect(saved.name).toBe("me-round.png");
   expect(await look(page, saved.data, [[.01, .01], [.99, .99], [.5, .02], [.5, .5]])).toEqual({ width: 600, height: 600, colours: ["clear", "clear", "red", "red"] });
+  // Zooming in keeps a smaller square around the same middle; arrow keys then move it.
+  await page.getByLabel("Zoom in").fill("200");
+  await expect.poll(async () => { const { width, height } = await look(page, (await download(page)).data, []); return [width, height]; }).toEqual([300, 300]);
+  const crop = page.getByRole("button", { name: "Move crop square" }), before = (await crop.boundingBox())!;
+  await crop.press("Shift+ArrowRight");
+  await expect.poll(async () => (await crop.boundingBox())!.x).toBeGreaterThan(before.x);
   await page.getByLabel("Shape").selectOption("rounded");
   await expect.poll(async () => look(page, (await download(page)).data, [[.001, .001], [.5, .01], [.5, .5]])).toEqual({ width: 900, height: 600, colours: ["clear", "red", "red"] });
   await page.getByLabel("Shape").selectOption("circle");
-  await page.getByLabel("Corners").selectOption("white");
+  await page.getByRole("combobox", { name: "Corners", exact: true }).selectOption("white");
   await expect.poll(async () => (await look(page, (await download(page)).data, [[.01, .01], [.5, .5]])).colours).toEqual(["white", "red"]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

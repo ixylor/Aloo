@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 import { serveTasks, type TaskContext } from "../../../../packages/worker-runtime/src/index";
-import { joinPlan, shapeBox, splitGrid, type JoinOptions, type PhotoShape, type SplitOptions } from "../lib/picture-cuts";
+import { joinPlan, splitGrid, type JoinOptions, type PhotoShape, type SplitOptions } from "../lib/picture-cuts";
 import type { CropRect } from "../tools/shared/crop-frame";
 import type { ZipEntry } from "../tools/compress-image/types";
 import { drawImagePreview, imagePreview, openEditableImage, openImage, saveEditedImage, saveImageCanvas } from "./image";
@@ -138,9 +138,13 @@ function shapePath(context: OffscreenCanvasRenderingContext2D, shape: PhotoShape
 
 async function shapePicture({ file, shape, corners, roundness, box }: ShapeRequest, { signal }: TaskContext): Promise<CutResult> {
   const bitmap = await openImage(file, signal);
-  const { width, height } = shapeBox(bitmap.width, bitmap.height, shape);
+  const { x, y, width, height } = box;
   let canvas: OffscreenCanvas | undefined;
   try {
+    if (![x, y, width, height].every(Number.isInteger) || x < 0 || y < 0 || width < 1 || height < 1
+      || x + width > bitmap.width || y + height > bitmap.height) {
+      throw new Error("Choose a part inside the photo.");
+    }
     canvas = new OffscreenCanvas(width, height);
     const context = canvas.getContext("2d");
     if (!context) throw new Error("This browser cannot prepare an image of this size.");
@@ -150,7 +154,7 @@ async function shapePicture({ file, shape, corners, roundness, box }: ShapeReque
     }
     shapePath(context, shape, width, height, roundness);
     context.clip();
-    context.drawImage(bitmap, box.x, box.y, width, height, 0, 0, width, height);
+    context.drawImage(bitmap, x, y, width, height, 0, 0, width, height);
     const { blob: preview } = await imagePreview(canvas, "image/png");
     signal.throwIfAborted();
     return { blob: await saveImageCanvas(canvas, "image/png"), preview, width, height };

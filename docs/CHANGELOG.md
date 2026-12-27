@@ -4,7 +4,7 @@
 
 - Split a picture into numbered parts, choose square parts if needed, and save each part or the full set as a ZIP.
 - Join up to 20 pictures across or down. Change their order, set the gap and its colour, and save as JPG or PNG.
-- Make a circle, oval, rounded rectangle, heart or star. Save as PNG with see-through, white or black corners.
+- Make a circle, oval, rounded rectangle, heart or star, and zoom in on a face. Save as PNG with see-through, white or black corners.
 - Not done: drawing your own shape, and several pictures at once in Split and Round.
 
 ## Shop rate list and photo check

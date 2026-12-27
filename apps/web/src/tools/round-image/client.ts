@@ -10,6 +10,7 @@ const choice = document.querySelector<HTMLSelectElement>("#shape-choice")!;
 const corners = document.querySelector<HTMLSelectElement>("#shape-corners")!;
 const radius = document.querySelector<HTMLInputElement>("#shape-radius")!;
 const radiusLabel = document.querySelector<HTMLLabelElement>("#shape-radius-label")!;
+const zoom = document.querySelector<HTMLInputElement>("#shape-zoom")!;
 const crop = document.querySelector<HTMLElement>("#shape-crop")!;
 const frame = crop.querySelector<HTMLButtonElement>("#crop-frame")!;
 const image = crop.querySelector("img")!;
@@ -41,6 +42,17 @@ function move(box: CropRect, dx: number, dy: number) {
   if (x === square.x && y === square.y) return;
   square = { ...box, x, y };
   refresh();
+}
+
+/** Zooming keeps the middle of the square where it is, as far as the photo's edges allow. */
+function resize() {
+  if (!source) return;
+  const side = Math.max(1, Math.round(Math.min(source.width, source.height) * 100 / zoom.valueAsNumber));
+  const x = Math.round(square.x + (square.width - side) / 2);
+  const y = Math.round(square.y + (square.height - side) / 2);
+  square = {
+    x: Math.max(0, Math.min(source.width - side, x)), y: Math.max(0, Math.min(source.height - side, y)), width: side, height: side,
+  };
 }
 
 listenForCropFrame(frame, () => {
@@ -76,6 +88,7 @@ async function open(file: File) {
     if (signal.aborted) return;
     source = { file, width, height };
     square = shapeBox(width, height, "circle");
+    zoom.value = "100";
     previewUrl = URL.createObjectURL(blob);
     image.src = previewUrl;
     refresh();
@@ -84,7 +97,10 @@ async function open(file: File) {
   }
 }
 
-settings.addEventListener("input", refresh);
+settings.addEventListener("input", (event) => {
+  if (event.target === zoom) resize();
+  refresh();
+});
 singlePicture("/round-image", (file) => void open(file));
 window.addEventListener("pagehide", (event) => {
   if (event.persisted) return;
