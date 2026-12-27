@@ -21,7 +21,7 @@ test("EMI calculator: monthly payment, total interest, yearly table, and simple 
   await page.goto("/emi-calculator");
   await page.getByLabel("Loan amount (₹)").fill("500000");
   await page.getByLabel("Interest rate (% a year)").fill("10");
-  await page.getByLabel("Time").fill("5");
+  await page.getByLabel("Time", { exact: true }).fill("5");
   const result = page.getByRole("region", { name: "Result" });
   await expect(result).toContainText("₹10,623.52");
   await expect(result.getByRole("row")).toHaveCount(6);
