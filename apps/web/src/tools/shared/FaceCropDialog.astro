@@ -1,0 +1,18 @@
+---
+import CropPreview from "./CropPreview.astro";
+
+const { id } = Astro.props;
+const title = id + "-title";
+const help = id + "-help";
+---
+<dialog {id} aria-labelledby={title}>
+  <h2 id={title}></h2>
+  <p id={help}>Drag the frame or move it with the arrow keys.</p>
+  <CropPreview alt="Photo to crop" label="Crop frame" {help} />
+  <label class="zoom">Zoom <input type="range" min="1" max="4" step="0.05" value="1" /></label>
+  <button type="button" data-crop-done>Done</button>
+</dialog>
+<style>
+  dialog { max-inline-size: min(34rem, calc(100% - 2rem)); border: 1px solid var(--line); border-radius: 14px }
+  .zoom { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; margin-block: .65rem }
+</style>

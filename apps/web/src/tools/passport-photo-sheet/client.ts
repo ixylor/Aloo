@@ -1,9 +1,11 @@
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { maxCopies, maxPeople, maxSheets, papers, photoSheetLayout, photoSizes, type Size } from "../../lib/photo-sheet";
 import { takeFile } from "../../lib/saved-data";
-import { cropRect, drawCropFrame, facePosition, listenForCropFrame, type Position } from "../shared/crop-frame";
+import { facePosition, type Position } from "../shared/crop-frame";
+import { faceCropDialog } from "../shared/face-crop-dialog";
 import { listenForImages } from "../shared/image-client";
-import { sheetOutput, sheetWorker } from "../shared/sheet-output";
+import { photoWorker } from "../shared/photo-worker";
+import { sheetOutput } from "../shared/sheet-output";
 import type { PersonPhoto, SheetRequest, SheetResult } from "./types";
 
 const settings = document.querySelector<HTMLFieldSetElement>("#sheet-settings")!;
@@ -20,10 +22,6 @@ const copiesHelp = document.querySelector<HTMLElement>("#sheet-copies-help")!;
 const list = document.querySelector<HTMLUListElement>("#sheet-people")!;
 const template = document.querySelector<HTMLTemplateElement>("#sheet-person")!;
 const dialog = document.querySelector<HTMLDialogElement>("#sheet-crop")!;
-const cropTitle = document.querySelector<HTMLElement>("#sheet-crop-title")!;
-const cropImage = dialog.querySelector("img")!;
-const frame = document.querySelector<HTMLButtonElement>("#crop-frame")!;
-const zoom = document.querySelector<HTMLInputElement>("#sheet-zoom")!;
 const result = document.querySelector<HTMLElement>("#sheet-result")!;
 const status = document.querySelector<HTMLElement>("#sheet-status")!;
 const warning = document.querySelector<HTMLElement>("#sheet-warning")!;
@@ -33,7 +31,7 @@ const print = document.querySelector<HTMLButtonElement>("#sheet-print-button")!;
 const jpg = document.querySelector<HTMLButtonElement>("#sheet-jpg")!;
 const pdf = document.querySelector<HTMLButtonElement>("#sheet-pdf")!;
 const actionStatus = document.querySelector<HTMLElement>("#sheet-action-status")!;
-const worker = sheetWorker(() => new Worker(new URL("../../workers/passport-photo-sheet.ts", import.meta.url), { type: "module" }));
+const worker = photoWorker(() => new Worker(new URL("../../workers/passport-photo-sheet.ts", import.meta.url), { type: "module" }));
 const outputView = sheetOutput({ preview, print, jpg, pdf, actionStatus, startWorker: worker.start, filename: "photo-sheet" });
 
 interface Person {
@@ -52,7 +50,7 @@ const queue: File[] = [];
 const lifetime = new AbortController();
 let loading = false;
 let pickedFiles = false;
-let adjusting: Person | undefined;
+const adjustCrop = faceCropDialog(dialog, selectedPhoto, refresh);
 let timer: ReturnType<typeof setTimeout>;
 let preparing: AbortController | undefined;
 
@@ -182,12 +180,7 @@ function addPerson(file: File, image: Size & { blob: Blob }) {
       showError("Enter a photo size greater than zero before adjusting the crop.");
       return;
     }
-    adjusting = person;
-    cropTitle.textContent = `Adjust ${file.name}`;
-    cropImage.src = url;
-    zoom.value = String(person.zoom);
-    updateFrame();
-    dialog.showModal();
+    adjustCrop(person, `Adjust ${file.name}`);
   });
   people.push(person);
   list.append(row);
@@ -226,53 +219,6 @@ async function add(files: FileList | File[]) {
   opening.textContent = "";
   if (!signal.aborted) refresh();
 }
-
-function photoCrop(person: Person) {
-  return cropRect(person.size.width, person.size.height, selectedPhoto(), person.position, person.zoom);
-}
-
-function updateFrame() {
-  if (adjusting) drawCropFrame(frame, photoCrop(adjusting), adjusting.size);
-}
-
-function move(person: Person, x: number, y: number) {
-  const clamp = (value: number) => Math.max(0, Math.min(1, value));
-  const position = { x: clamp(x), y: clamp(y) };
-  if (position.x === person.position.x && position.y === person.position.y) return;
-  person.position = position;
-  updateFrame();
-  refresh();
-}
-
-listenForCropFrame(frame, () => {
-  const person = adjusting;
-  if (!person) return;
-  const box = photoCrop(person);
-  const travelX = cropImage.clientWidth * (1 - box.width / person.size.width);
-  const travelY = cropImage.clientHeight * (1 - box.height / person.size.height);
-  const start = person.position;
-  return (dx, dy) => {
-    if (adjusting === person) move(person, start.x + (travelX > 0.01 ? dx / travelX : 0),
-      start.y + (travelY > 0.01 ? dy / travelY : 0));
-  };
-}, () => {}, (dx, dy, shift) => {
-  if (!adjusting) return;
-  const box = photoCrop(adjusting);
-  const step = shift ? 0.1 : 0.02;
-  move(adjusting, adjusting.position.x + (box.width < adjusting.size.width ? dx * step : 0),
-    adjusting.position.y + (box.height < adjusting.size.height ? dy * step : 0));
-});
-zoom.addEventListener("input", () => {
-  if (!adjusting) return;
-  adjusting.zoom = zoom.valueAsNumber;
-  updateFrame();
-  refresh();
-});
-document.querySelector("#sheet-crop-done")!.addEventListener("click", () => dialog.close());
-dialog.addEventListener("close", () => {
-  adjusting = undefined;
-  cropImage.removeAttribute("src");
-});
 
 settings.addEventListener("input", () => {
   ownPhoto.hidden = photoSize.value !== "own";

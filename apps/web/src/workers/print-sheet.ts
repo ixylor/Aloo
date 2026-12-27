@@ -5,7 +5,7 @@ import { setJpegDpi } from "../lib/jpeg-pad";
 import { mmToPixels, sheetDpi, type Size } from "../lib/print-sheet";
 import type { SheetExport } from "../tools/shared/sheet-types";
 import { loadArchive } from "./archive-engine";
-import { encodeCanvas, imagePreview, openImage } from "./image";
+import { encodeCanvas } from "./image";
 import { loadPdf } from "./pdf-engine";
 
 export function sheetCanvas(paper: Size) {
@@ -35,15 +35,6 @@ export async function encodeSheet(canvas: OffscreenCanvas, signal: AbortSignal) 
   return new Blob([bytes], { type: "image/jpeg" });
 }
 
-export async function previewSheetPhoto(file: File, { signal }: TaskContext) {
-  const bitmap = await openImage(file, signal);
-  try {
-    return await imagePreview(bitmap, "image/png");
-  } finally {
-    bitmap.close();
-  }
-}
-
 export async function exportSheets({ paper, sheets, format, filename }: SheetExport, { signal }: TaskContext) {
   if (format === "zip") {
     const engine = await loadArchive(signal);
@@ -62,17 +53,3 @@ export async function exportSheets({ paper, sheets, format, filename }: SheetExp
   }
   return pdf.finish();
 }
-
-// A cancelled decode or encode may still be finishing when the next request arrives.
-let previous: Promise<unknown> = Promise.resolve();
-export function serial<P, R>(task: (payload: P, context: TaskContext) => Promise<R>) {
-  return (payload: P, context: TaskContext) => {
-    const next = previous.then(() => {
-      context.signal.throwIfAborted();
-      return task(payload, context);
-    });
-    previous = next.catch(() => {});
-    return next;
-  };
-}
-

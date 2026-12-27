@@ -1,8 +1,10 @@
+import { listenForPhotoSlot, photoSlotPrompt } from "../shared/photo-slot";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { cardSheets, maxCardCopies, maxCards, type CardLayout, type Side } from "../../lib/card-sheet";
 import { checkPaperPixels, maxSheets, papers, type Size } from "../../lib/print-sheet";
 import { usableCorners, wholePhoto, type Corners, type Point } from "../../lib/warp";
-import { sheetOutput, sheetWorker } from "../shared/sheet-output";
+import { photoWorker } from "../shared/photo-worker";
+import { sheetOutput } from "../shared/sheet-output";
 import type { SheetOutput } from "../shared/sheet-types";
 import type { CardJob, CardPhoto, CardRequest } from "./types";
 
@@ -29,7 +31,7 @@ const guides = stage.querySelector("canvas")!;
 const handles = [...stage.querySelectorAll("button")];
 const cornerError = document.querySelector<HTMLElement>("#card-corner-error")!;
 
-const worker = sheetWorker(() => new Worker(new URL("../../workers/id-card-print.ts", import.meta.url), { type: "module" }));
+const worker = photoWorker(() => new Worker(new URL("../../workers/id-card-print.ts", import.meta.url), { type: "module" }));
 const output = sheetOutput({
   preview: document.querySelector<HTMLImageElement>("#card-preview")!,
   print: document.querySelector<HTMLButtonElement>("#card-print")!,
@@ -162,7 +164,7 @@ async function open(slot: Slot, file: File) {
     if (!signal.aborted) {
       slot.opening = undefined;
       message.hidden = edit.hidden = !slot.photo;
-      slot.element.querySelector("[data-prompt]")!.textContent = slot.photo ? "Choose a different photo" : "Choose a photo, or drop it here";
+      photoSlotPrompt(slot.element, Boolean(slot.photo));
       refresh();
     }
   }
@@ -287,23 +289,7 @@ dialog.addEventListener("close", () => {
 function wireSlot(row: HTMLElement, side: Side): Slot {
   const element = row.querySelector<HTMLElement>(`[data-side=${side}]`)!;
   const slot: Slot = { element };
-  const picker = element.querySelector("input")!;
-  const drop = element.querySelector<HTMLElement>(".drop")!;
-  picker.addEventListener("change", () => {
-    if (picker.files?.[0]) void open(slot, picker.files[0]);
-    picker.value = "";
-  });
-  drop.addEventListener("dragover", (event) => {
-    if (!event.dataTransfer?.types.includes("Files")) return;
-    event.preventDefault();
-    drop.dataset.drag = "";
-  });
-  drop.addEventListener("dragleave", () => { delete drop.dataset.drag; });
-  drop.addEventListener("drop", (event) => {
-    delete drop.dataset.drag;
-    const file = event.dataTransfer?.files[0];
-    if (!file) return;
-    event.preventDefault();
+  listenForPhotoSlot(element, (file) => void open(slot, file), (file) => {
     if (!slot.photo && !slot.opening) void open(slot, file);
   });
   element.querySelector("[data-turn]")!.addEventListener("click", () => { if (slot.photo) turn(slot.photo); });

@@ -7,7 +7,8 @@ import { isWholePhoto, warp } from "../lib/warp";
 import type { CardPhoto, CardRequest } from "../tools/id-card-print/types";
 import type { SheetExport, SheetOutput } from "../tools/shared/sheet-types";
 import { openImage } from "./image";
-import { drawSheetTile, encodeSheet, exportSheets, previewSheetPhoto, serial, sheetCanvas } from "./print-sheet";
+import { drawSheetTile, encodeSheet, exportSheets, sheetCanvas } from "./print-sheet";
+import { previewPhoto, serial } from "./photo-tasks";
 
 const tileWidth = mmToPixels(cardSize.width), tileHeight = mmToPixels(cardSize.height);
 
@@ -130,7 +131,7 @@ async function render(request: CardRequest, { signal, progress }: TaskContext): 
 }
 
 serveTasks<{ preview: File; render: CardRequest; export: SheetExport }>(self as unknown as DedicatedWorkerGlobalScope, {
-  preview: serial(previewSheetPhoto),
+  preview: serial(previewPhoto),
   render: serial(render),
   export: serial(exportSheets),
 });

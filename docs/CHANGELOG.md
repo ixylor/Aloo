@@ -1,5 +1,10 @@
 # Changelog
 
+## Joint photo or signature
+
+- Put two photos side by side, place a signature below a photo, or add a name and date. Adjust the crop and save a 300 DPI JPG at the pixel dimensions and within the file size range you enter.
+- Not done: signatures on patterned or coloured paper, more than two people, and built-in official sizes (they change with each notice, so the page asks people to check it).
+
 ## ID card print
 
 - Arrange and straighten card photos at true size, together on one side or lined up for printing on both sides.

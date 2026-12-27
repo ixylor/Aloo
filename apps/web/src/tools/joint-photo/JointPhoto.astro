@@ -1,0 +1,66 @@
+---
+import { maxJointSide, minJointSide } from "../../lib/joint-photo";
+import FaceCropDialog from "../shared/FaceCropDialog.astro";
+import PhotoSlot from "../shared/PhotoSlot.astro";
+import { maxMinimumKB, modes } from "./settings";
+---
+<fieldset id="joint-settings">
+  <legend>Form photo</legend>
+  <label class="joint-mode">What to make
+    <select id="joint-kind">
+      <option value="side">Two people side by side</option>
+      <option value="signature">Photo with signature</option>
+      <option value="caption">Name and date on a photo</option>
+    </select>
+  </label>
+  <div class="joint-slots">
+    <div id="joint-first">
+      <PhotoSlot title="First person" />
+      <button type="button" data-adjust hidden>Adjust first person</button>
+    </div>
+    <div id="joint-second">
+      <PhotoSlot title="Second person" />
+      <button type="button" data-adjust hidden>Adjust second person</button>
+    </div>
+  </div>
+  <button id="joint-swap" type="button" hidden>Swap</button>
+
+  <div class="options joint-options">
+    <label>Name <input id="joint-name" type="text" /></label>
+    <label>Date <input id="joint-date" type="text" /></label>
+  </div>
+  <div class="options joint-options">
+    <label>Width (px) <input id="joint-width" type="number" min={minJointSide} max={maxJointSide} step="1" value={modes.side.width} /></label>
+    <label>Height (px) <input id="joint-height" type="number" min={minJointSide} max={maxJointSide} step="1" value={modes.side.height} /></label>
+  </div>
+  <p id="joint-cm" class="quiet"></p>
+  <div class="options">
+    <label>Largest size (KB) <input id="joint-max" type="number" min="0.001" step="any" value="100" /></label>
+    <label>Smallest size (KB) <input id="joint-min" type="number" min="0" max={maxMinimumKB} step="any" /></label>
+  </div>
+  <p class="quiet">Check the official notice for the photo dimensions and file size.</p>
+</fieldset>
+
+<FaceCropDialog id="joint-crop" />
+
+<section id="joint-result" class="result" aria-label="Result">
+  <p id="joint-status" role="status">Add the first photo.</p>
+  <progress id="joint-progress" max="100" aria-label="Preparing your JPG" hidden></progress>
+  <img id="joint-preview" alt="Result preview" hidden />
+  <div id="joint-download"></div>
+</section>
+
+<p>To print copies, use <a href="/passport-photo-sheet">Passport photo sheet</a>.</p>
+
+<style>
+  .joint-mode { display: grid; justify-items: start; gap: .2rem }
+  .joint-mode select { max-inline-size: 100% }
+  .joint-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: .5rem }
+  .joint-slots > div { min-inline-size: 0; overflow-wrap: anywhere }
+  .joint-options, #joint-swap { margin-block-start: .75rem }
+  #joint-preview { display: block; max-inline-size: 100%; max-block-size: 420px; margin-block: .75rem }
+</style>
+
+<script>
+  import "./client";
+</script>

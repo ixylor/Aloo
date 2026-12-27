@@ -1,6 +1,6 @@
 ---
 import ImageDrop from "../shared/ImageDrop.astro";
-import CropPreview from "../shared/CropPreview.astro";
+import FaceCropDialog from "../shared/FaceCropDialog.astro";
 import PrintSheets from "../shared/PrintSheets.astro";
 import PrintSizeNote from "../shared/PrintSizeNote.astro";
 ---
@@ -66,13 +66,7 @@ import PrintSizeNote from "../shared/PrintSizeNote.astro";
   </li>
 </template>
 
-<dialog id="sheet-crop" aria-labelledby="sheet-crop-title">
-  <h2 id="sheet-crop-title"></h2>
-  <p id="sheet-crop-help">Drag the frame or move it with the arrow keys.</p>
-  <CropPreview alt="Photo to crop" label="Crop frame" help="sheet-crop-help" />
-  <label class="sheet-zoom">Zoom <input id="sheet-zoom" type="range" min="1" max="4" step="0.05" value="1" /></label>
-  <button id="sheet-crop-done" type="button">Done</button>
-</dialog>
+<FaceCropDialog id="sheet-crop" />
 
 <section id="sheet-result" aria-label="Result" class="result" hidden>
   <p id="sheet-status" role="status"></p>
@@ -101,8 +95,6 @@ import PrintSizeNote from "../shared/PrintSizeNote.astro";
   .sheet-actions { display: flex; flex-wrap: wrap; gap: .5rem }
   #sheet-preview { display: block; max-inline-size: 100%; max-block-size: 420px; margin-block: .75rem }
   #sheet-file-errors { white-space: pre-line }
-  #sheet-crop { max-inline-size: min(34rem, calc(100% - 2rem)); border: 1px solid var(--line); border-radius: 14px }
-  .sheet-zoom { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; margin-block: .65rem }
 </style>
 
 <script>

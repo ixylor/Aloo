@@ -6,29 +6,11 @@ import { cropRect } from "../tools/shared/crop-frame";
 import type { PersonPhoto, SheetRequest, SheetResult } from "../tools/passport-photo-sheet/types";
 import type { SheetExport } from "../tools/shared/sheet-types";
 import { openImage, resizeCanvas } from "./image";
-import { drawSheetTile, encodeSheet, exportSheets, previewSheetPhoto, serial, sheetCanvas } from "./print-sheet";
+import { drawSheetTile, encodeSheet, exportSheets, sheetCanvas } from "./print-sheet";
+import { previewPhoto, serial } from "./photo-tasks";
+import { captionHeight, captionLines, type CaptionLines } from "../lib/photo-caption";
+import { addCaption } from "./photo-caption";
 import { replacePlainBackground } from "./photo-background";
-
-function addCaption(context: OffscreenCanvasRenderingContext2D, { name, date }: PersonPhoto) {
-  const lines = [name.trim(), date.trim()].filter(Boolean);
-  if (!lines.length) return;
-  const { width, height } = context.canvas;
-  const strip = Math.ceil(height * (lines.length === 2 ? 0.18 : 0.11));
-  const lineHeight = strip / lines.length;
-  context.fillStyle = "#fff";
-  context.fillRect(0, height - strip, width, strip);
-  context.fillStyle = "#000";
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  const maxWidth = width * 0.92;
-  for (const [index, line] of lines.entries()) {
-    const fontSize = Math.max(1, lineHeight * 0.76);
-    context.font = `${fontSize}px sans-serif`;
-    const fitted = fontSize * maxWidth / context.measureText(line).width;
-    context.font = `${Math.max(1, Math.min(fontSize, fitted))}px sans-serif`;
-    context.fillText(line, width / 2, height - strip + (index + 0.5) * lineHeight, maxWidth);
-  }
-}
 
 async function preparePerson(person: PersonPhoto, photo: Size, background: SheetRequest["background"],
   unchangedBackdrops: string[], signal: AbortSignal) {
@@ -45,7 +27,8 @@ async function preparePerson(person: PersonPhoto, photo: Size, background: Sheet
         if (replacePlainBackground(pixels, target)) context.putImageData(pixels, 0, 0);
         else unchangedBackdrops.push(person.file.name);
       }
-      addCaption(context, person);
+      const strip = captionHeight(height, captionLines(person).length as CaptionLines);
+      if (strip) addCaption(context, person, { x: 0, y: height - strip, width, height: strip });
       return canvas;
     } catch (error) {
       canvas.width = canvas.height = 1;
@@ -98,7 +81,7 @@ async function render(request: SheetRequest, { signal, progress }: TaskContext):
 }
 
 serveTasks<{ preview: File; render: SheetRequest; export: SheetExport }>(self as unknown as DedicatedWorkerGlobalScope, {
-  preview: serial(previewSheetPhoto),
+  preview: serial(previewPhoto),
   render: serial(render),
   export: serial(exportSheets),
 });

@@ -9,7 +9,15 @@ export function whitenBackground(image: ImageData) {
   replacePlainBackground(image, white, false);
 }
 
-export function replacePlainBackground({ data, width, height }: ImageData, target: Colour, plainOnly = true) {
+export function whitenSignaturePaper(image: ImageData) {
+  return changeBackground(image, white, true, true);
+}
+
+export function replacePlainBackground(image: ImageData, target: Colour, plainOnly = true) {
+  return changeBackground(image, target, plainOnly, false);
+}
+
+function changeBackground({ data, width, height }: ImageData, target: Colour, plainOnly: boolean, paper: boolean) {
   const bins = new Map<number, ColourBin>();
   const border: number[] = [];
   for (let x = 0; x < width; x++) {
@@ -26,6 +34,7 @@ export function replacePlainBackground({ data, width, height }: ImageData, targe
     const i = pixel * 4;
     const [red, green, blue] = [data[i], data[i + 1], data[i + 2]];
     if (!plainOnly && (Math.min(red, green, blue) < 165 || Math.max(red, green, blue) < 195)) continue;
+    if (paper && (Math.min(red, green, blue) < 165 || Math.max(red, green, blue) - Math.min(red, green, blue) > 35)) continue;
     const key = ((red >> 5) << 6) | ((green >> 5) << 3) | (blue >> 5);
     const bin = bins.get(key) ?? { red: 0, green: 0, blue: 0, count: 0 };
     bin.red += red;
@@ -40,6 +49,10 @@ export function replacePlainBackground({ data, width, height }: ImageData, targe
   const red = dominant.red / dominant.count;
   const green = dominant.green / dominant.count;
   const blue = dominant.blue / dominant.count;
+  if (paper) {
+    brightenPaper(data, [red, green, blue]);
+    return true;
+  }
   const pixels = width * height;
   // Brightness of the untouched photo, used to find edges such as the outline of a face.
   const light = new Uint8Array(pixels);
@@ -96,4 +109,19 @@ export function replacePlainBackground({ data, width, height }: ImageData, targe
     if (pixel < pixels - width) visit(pixel + width);
   }
   return true;
+}
+
+function brightenPaper(data: Uint8ClampedArray, [red, green, blue]: Colour) {
+  const shadow = Math.min(red, green, blue) - 42;
+  const maxTint = 20;
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    const tint = Math.abs((r - g) - (red - green)) + Math.abs((g - b) - (green - blue));
+    if (tint > maxTint) continue;
+    // Clean light paper inside loops as well as at the edges. Dark ink stays dark.
+    const blend = Math.max(0, Math.min(1, (Math.min(r, g, b) - shadow + 25) / 25));
+    for (let channel = i; channel < i + 3; channel++) {
+      data[channel] += (255 - data[channel]) * blend;
+    }
+  }
 }

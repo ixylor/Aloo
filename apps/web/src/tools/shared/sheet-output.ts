@@ -97,22 +97,3 @@ export function sheetOutput({ preview, print, jpg, pdf, actionStatus, startWorke
   pdf.addEventListener("click", () => void useSheets((output, signal) => download(output, "pdf", signal)));
   return { clear, show };
 }
-
-export function sheetWorker(create: () => Worker) {
-  let worker: Worker | undefined;
-  function stop() {
-    worker?.terminate();
-    worker = undefined;
-  }
-  return {
-    stop,
-    start() {
-      if (!worker) {
-        worker = create();
-        worker.addEventListener("error", stop, { once: true });
-        worker.addEventListener("messageerror", stop, { once: true });
-      }
-      return worker;
-    },
-  };
-}

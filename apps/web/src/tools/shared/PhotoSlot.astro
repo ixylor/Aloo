@@ -1,0 +1,12 @@
+---
+const { title } = Astro.props;
+---
+<label class="drop photo-slot">
+  <input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" aria-label={title} />
+  <span><strong data-file-title>{title}</strong><small data-prompt>Choose a photo, or drop it here</small></span>
+</label>
+<p data-file-status role="status" hidden></p>
+<p data-file-error class="result" data-state="error" role="alert" hidden></p>
+<style>
+  .photo-slot { gap: .3rem; min-block-size: 0; margin-block: .5rem; padding: .5rem }
+</style>
