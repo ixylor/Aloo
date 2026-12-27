@@ -24,6 +24,7 @@ test("one picture becomes favicon.ico, the PNG sizes, a manifest and the lines t
   if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/favicon-maker");
   await page.locator("input[type=file]").first().setInputFiles(await logo(page));
+  await page.getByTestId("action").click();
   const ico = await save(page, "Download favicon.ico");
   expect(ico.name).toBe("favicon.ico");
   expect(ico.data.readUInt16LE(4)).toBe(3);
@@ -50,13 +51,16 @@ test("shape, fill and background", async ({ page }) => {
   await page.locator("input[type=file]").first().setInputFiles(await logo(page));
   const icon = async () => { const { data } = await save(page, "Download favicon.ico"), at = 6 + 2 * 16; return look(page, data.subarray(data.readUInt32LE(at + 12), data.readUInt32LE(at + 12) + data.readUInt32LE(at + 8))); };
   await page.getByRole("combobox", { name: "Fit" }).selectOption("fill");
+  await page.getByTestId("action").click();
   await expect.poll(icon).toMatchObject({ corner: "red", top: "red" });
   await page.getByRole("combobox", { name: "Shape" }).selectOption("circle");
+  await page.getByTestId("action").click();
   await expect.poll(icon).toMatchObject({ corner: "clear", middle: "red", top: "red" });
   await page.getByRole("combobox", { name: "Fit" }).selectOption("whole");
   await page.getByRole("combobox", { name: "Shape" }).selectOption("square");
   await page.getByRole("combobox", { name: "Background" }).selectOption("own");
   await page.getByLabel("Background colour").fill("#1414dc");
+  await page.getByTestId("action").click();
   await expect.poll(icon).toMatchObject({ corner: "blue", middle: "red", top: "blue" });
 });
 
@@ -64,8 +68,10 @@ test("small pictures get a warning, broken ones a plain message, and it fits a p
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/favicon-maker");
   await page.locator("input[type=file]").first().setInputFiles({ name: "bad.png", mimeType: "image/png", buffer: Buffer.from("nope") });
+  await page.getByTestId("action").click();
   await expect(page.getByText(/could not be opened/i)).toBeVisible();
   await page.locator("input[type=file]").first().setInputFiles(await logo(page, 60, 60));
+  await page.getByTestId("action").click();
   await expect(page.getByText(/larger picture.*sharper/i)).toBeVisible();
   await expect(page.getByRole("link", { name: "Download favicon.ico" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

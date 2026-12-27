@@ -31,7 +31,10 @@
 
   const line = get("tool-line").content.firstElementChild;
   const setPin = (button, pinned, name) => {
-    button.setAttribute("aria-label", (pinned ? "Unpin " : "Pin ") + name);
+    // The name says what it does; the tool's name is its description, so it is never taken for the tool's own button.
+    const label = pinned ? "Unpin" : "Pin";
+    button.setAttribute("aria-label", label);
+    button.title = label + " " + name;
     button.querySelector("svg").classList.toggle("on", pinned);
     const caption = button.querySelector("span");
     if (caption) caption.textContent = pinned ? "Pinned" : "Pin";

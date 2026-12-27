@@ -1,0 +1,44 @@
+/* The order is named here too: whichever file comes first in a page decides it. */
+@layer site, tool;
+@layer tool {
+  .file-work .stage:has(> :is([data-selected], [data-finished-preview]):not([hidden])) .drop { padding: .35rem 1rem; min-block-size: 44px; & small { display: none } }
+  .file-work .stage .drop { margin: 0 }
+  .file-work .stage :is(.crop-preview, .cover-stage) { margin-inline: auto }
+  .file-work .stage:has(> #meme-preview:not([hidden])) [data-selected] canvas { display: none }
+  .file-work .download, .file-work .file-next a { text-decoration: none }
+  .file-work .file-panel > * + * { margin-block-start: .75rem }
+  .file-work { display: grid; align-items: start; gap: 1rem; min-inline-size: 0; overflow-wrap: anywhere }
+  .file-work > * { min-inline-size: 0 }
+  .file-work .stage {
+    display: grid; gap: .75rem; padding: clamp(.75rem, 3vw, 2rem);
+    background: var(--tint); border-radius: 24px;
+  }
+  .file-work .drop { margin: 0; min-block-size: 44px }
+  .file-work .stage :is(img, [data-selected] canvas, [data-finished-preview] > canvas) { display: block; margin-inline: auto; max-block-size: 450px; object-fit: contain }
+  .file-work .stage [data-selected] { text-align: center }
+  .file-work .stage .file-label {
+    display: inline-block; margin: .5rem .15rem 0; padding: .35rem .75rem;
+    background: var(--paper); border-radius: 2rem;
+  }
+  .file-work .stage .file-label::before { content: "●"; color: var(--accent); margin-inline-end: .5rem }
+  .file-work .file-action { padding: .85rem; background: var(--paper); border-radius: 20px; box-shadow: var(--lift) }
+  .file-work.has-output [data-testid=action][data-testid=action] { background: var(--soft); color: var(--ink); border-color: transparent; &:hover { background: var(--hover) } }
+  .file-work .file-action p { color: var(--muted); font-size: .875rem }
+  .file-work [data-testid=action], .file-work .download.main { width: 100%; justify-content: center; min-height: 54px; font-weight: 700 }
+  .file-work [data-testid=action]:disabled { opacity: 1; cursor: default; color: var(--muted); background: var(--soft); border-color: transparent }
+  .file-work .file-loader {
+    display: inline-block; width: .9em; height: .9em; border-radius: 50%;
+    border: 3px solid var(--accent); margin-inline-end: .4rem;
+    animation: file-loader 800ms ease-in-out infinite alternate;
+  }
+  .file-work .stage :is(.crop-preview, .cover-stage):not(:has(img[src])) { display: none }
+  .file-work .stage :is(ul, ol):empty { display: none }
+  .file-work #collage-layout-preview { position: relative; overflow: hidden; border-radius: 14px }
+  .file-work #collage-layout-preview > div { position: absolute; overflow: hidden }
+  .file-work #collage-layout-preview img { width: 100%; height: 100%; object-fit: cover }
+  @keyframes file-loader { from { background: var(--accent) } to { background: transparent } }
+  @media (prefers-reduced-motion: reduce) { .file-work .file-loader { animation: none } }
+  @container (min-width: 1100px) {
+    .file-work { grid-template-columns: minmax(0, 1fr) clamp(340px, 30%, 480px); gap: clamp(1rem, 2vw, 1.75rem) }
+  }
+}

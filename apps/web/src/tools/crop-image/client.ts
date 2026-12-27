@@ -1,3 +1,4 @@
+import { setAction } from "../shared/file-steps";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { formatBytes } from "../../lib/format";
 import { takeFile } from "../../lib/saved-data";
@@ -24,7 +25,6 @@ let previewUrl: string | undefined;
 let ratio: number[] = [];
 let box: CropRect;
 let revision = 0;
-let timer: ReturnType<typeof setTimeout>;
 let pending = Promise.resolve();
 
 function clamp(value: number, max: number, min = 0) {
@@ -47,7 +47,7 @@ function centered(image: ResizeSource) {
 
 function clearResult() {
   revision++;
-  clearTimeout(timer);
+  setAction();
   downloads.reset();
   result.replaceChildren();
   result.hidden = true;
@@ -62,15 +62,15 @@ function showError(error: unknown) {
 function scheduleCrop() {
   if (!file || !source || !selection) return;
   const version = revision;
-  const { signal } = selection;
   const image = source;
   const original = file;
   const area = box;
-  const isCurrent = () => !signal.aborted && version === revision;
-  timer = setTimeout(() => {
+  const isCurrent = () => version === revision;
+  setAction((signal) => {
+    signal.addEventListener("abort", () => { result.hidden = true; }, { once: true });
     // Wait for an in-progress encode to finish before allocating another canvas.
     pending = pending.then(async () => {
-      if (!isCurrent()) return;
+      if (signal.aborted || !isCurrent()) return;
       const progress = document.createElement("progress");
       progress.setAttribute("aria-label", "Cropping image");
       delete result.dataset.state;
@@ -78,18 +78,19 @@ function scheduleCrop() {
       result.hidden = false;
       try {
         if (!worker.current) await runTask(worker.start(), "openCrop", original, { signal });
-        if (!isCurrent()) return;
+        if (signal.aborted || !isCurrent()) return;
         const blob = await runTask<Blob>(worker.start(), "saveCrop", area, { signal });
-        if (!isCurrent()) return;
+        if (signal.aborted || !isCurrent()) return;
         const summary = document.createElement("p");
         summary.textContent = `${area.width} × ${area.height} px · ${formatBytes(blob.size)}`;
         result.dataset.state = "done";
         result.replaceChildren(summary, downloads.add(blob, editedImageName(original, "cropped", image.extension)));
       } catch (error) {
-        if (isCurrent()) showError(error);
+        if (!signal.aborted && isCurrent()) showError(error);
       }
     });
-  }, 200);
+    return pending;
+  });
 }
 
 function update(next: CropRect, renderDownload = true) {

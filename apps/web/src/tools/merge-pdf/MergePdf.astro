@@ -11,7 +11,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
   <p class="merge-side"><label>Fronts <input type="file" id="merge-fronts" accept="application/pdf,.pdf" /></label> <span id="merge-fronts-info"></span></p>
   <p class="merge-side"><label>Backs <input type="file" id="merge-backs" accept="application/pdf,.pdf" /></label> <span id="merge-backs-info"></span></p>
   <p><label><input type="checkbox" id="merge-reversed" checked /> Backs were scanned in reverse order (last page first, as happens when you turn the pile over)</label></p>
-  <p><button type="button" id="merge-scans-go" class="primary" disabled>Merge fronts and backs</button></p>
+  <p><button type="button" id="merge-scans-go" data-testid="action" class="primary" disabled>Merge fronts and backs</button></p>
 </section>
 <ImageDrop multiple accept="application/pdf,.pdf" action="Choose PDFs" />
 <section id="merge-list" aria-label="PDFs" hidden>
@@ -20,7 +20,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
   <small>The PDFs are joined in this order. Use Up and Down to change it.</small>
 </section>
 <p class="merge-go">
-  <button type="button" id="merge-go" class="primary" disabled>Merge PDFs</button>
+  <button type="button" id="merge-go" data-testid="action" class="primary" disabled>Merge PDFs</button>
   <button type="button" id="merge-clear" hidden>Start over</button>
 </p>
 <p id="merge-status" role="status"></p>

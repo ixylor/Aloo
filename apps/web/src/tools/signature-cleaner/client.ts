@@ -1,3 +1,4 @@
+import { setAction } from "../shared/file-steps";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { formatBytes } from "../../lib/format";
 import type { InkOptions } from "../../lib/ink";
@@ -43,7 +44,6 @@ let disposed = false;
 let previewUrl: string | undefined;
 let opening: AbortController | undefined;
 let preparing: AbortController | undefined;
-let timer: ReturnType<typeof setTimeout>;
 
 function request(): CleanerRequest {
   const size = signaturePresets.find(({ id }) => id === preset.value);
@@ -58,7 +58,7 @@ function request(): CleanerRequest {
 }
 
 function clearResult() {
-  clearTimeout(timer);
+  setAction();
   preparing?.abort();
   downloads.replaceChildren();
   afterImage.removeAttribute("src");
@@ -90,13 +90,13 @@ function refresh() {
   } catch (error) {
     return message((error as Error).message, "error");
   }
-  message("Preparing your files…");
-  timer = setTimeout(() => void prepare(options), 160);
+  setAction((signal) => prepare(options, signal));
 }
 
-async function prepare(options: CleanerRequest) {
+async function prepare(options: CleanerRequest, stop: AbortSignal) {
   preparing = new AbortController();
   const { signal } = preparing;
+  stop.addEventListener("abort", () => { preparing?.abort(); progress.hidden = true; }, { once: true });
   progress.value = 0;
   progress.hidden = false;
   try {

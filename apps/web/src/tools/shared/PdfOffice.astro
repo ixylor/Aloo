@@ -40,7 +40,7 @@ const action = { word: "Make Word file", excel: "Make Excel file", powerpoint: "
   </fieldset>
   <p id="office-notice" class="quiet" hidden></p>
   <p class="office-actions">
-    <button type="button" id="office-go" class="primary" disabled>{action}</button>
+    <button type="button" id="office-go" data-testid="action" class="primary" disabled>{action}</button>
     <button type="button" id="office-stop" hidden>Stop</button>
   </p>
   <p id="office-status" role="status"></p>

@@ -1,3 +1,5 @@
+import { setAction } from "../shared/file-steps";
+import { outputFiles } from "../shared/output-file";
 import { takeFile } from "../../lib/saved-data";
 import { formatBytes, parseSize } from "../../lib/format";
 import { splitByCount, splitBySize, type Part } from "../../lib/split-file";
@@ -54,6 +56,7 @@ async function saveAll(anchors: HTMLAnchorElement[], button: HTMLButtonElement) 
 }
 
 function plan() {
+  setAction();
   clearLinks();
   results.hidden = true;
   results.replaceChildren();
@@ -77,7 +80,12 @@ function plan() {
     status.textContent = result.problem;
     return;
   }
-  const { parts } = result;
+  const source = file;
+  setAction(() => split(source, result.parts));
+}
+
+function split(file: File, parts: Part[]) {
+  clearLinks();
   const row = element("article");
   row.className = "result";
   row.dataset.state = "done";
@@ -86,12 +94,14 @@ function plan() {
   const list = element("ol");
   const anchors = parts.map((part) => {
     // A slice of the chosen file: the browser reads these bytes from disk when saving.
-    const url = URL.createObjectURL(file!.slice(part.start, part.end, "application/octet-stream"));
+    const blob = file.slice(part.start, part.end, "application/octet-stream");
+    const url = URL.createObjectURL(blob);
     links.push(url);
     const anchor = element("a", `Download ${part.name}`);
     anchor.className = "download";
     anchor.href = url;
     anchor.download = part.name;
+    outputFiles.set(anchor, blob);
     const item = element("li");
     item.append(anchor, element("small", formatBytes(part.end - part.start)));
     list.append(item);

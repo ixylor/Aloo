@@ -3,7 +3,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
 ---
 <ImageDrop accept="application/pdf,.pdf" action="Choose a PDF" />
 <p id="pdf-file" hidden></p>
-<p><button type="button" id="repair-go" class="primary" disabled>Repair PDF</button></p>
+<p><button type="button" id="repair-go" data-testid="action" class="primary" disabled>Repair PDF</button></p>
 <section aria-label="Results" id="repair-results" hidden></section>
 <p class="quiet">Fixes PDFs that will not open or show errors because their index or parts of the file are damaged, for example after a download stopped early. Pages that are lost cannot be brought back, and Alloo says so when nothing can be saved.</p>
 <script>

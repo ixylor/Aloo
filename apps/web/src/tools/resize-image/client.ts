@@ -1,3 +1,4 @@
+import { setAction } from "../shared/file-steps";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { takeFile } from "../../lib/saved-data";
 import { maxFiles } from "../compress-image/types";
@@ -23,7 +24,6 @@ let files: Selection[] = [];
 let inspecting: AbortController | undefined;
 let active: AbortController | undefined;
 let resizing = false;
-let timer: ReturnType<typeof setTimeout>;
 let selectionNote = "";
 let mode = "pixels";
 let dimensionMode = "pixels";
@@ -81,7 +81,6 @@ function outputSize(source: ResizeSource): Dimensions {
 }
 
 function stopResize() {
-  clearTimeout(timer);
   active?.abort();
   if (resizing) worker.stop();
   resizing = false;
@@ -90,6 +89,7 @@ function stopResize() {
 }
 
 function refresh() {
+  setAction();
   stopResize();
   const source = files.find((item) => "source" in item);
   if (source && "source" in source) syncProportions(source.source);
@@ -117,7 +117,7 @@ function refresh() {
     if (width > item.source.width || height > item.source.height) warning.hidden = false;
     const name = editedImageName(item.file, `${width}x${height}`, item.source.extension);
     message.textContent = `${width} × ${height} · ${name}`;
-    return [{ ...pendingImage(result, item.file, name), file: item.file, dimensions }];
+    return [{ result, name, file: item.file, dimensions }];
   });
   const note = lock.checked && mode !== "percent" && files.length > 1
     ? ` Each image keeps its proportions using the same ${axis}.`
@@ -125,15 +125,24 @@ function refresh() {
   status.textContent = inspecting ? "Opening images…" : invalid ? invalid : (selectionNote + note).trim();
   if (!jobs.length) return;
 
-  const controller = new AbortController();
-  active = controller;
-  timer = setTimeout(async () => {
+  setAction(async (stop) => {
+    for (const { result, name, dimensions } of jobs) {
+      result.message.textContent = `${dimensions.width} × ${dimensions.height} · ${name}`;
+    }
+    const pending = jobs.map(({ result, file, name, dimensions }) =>
+      ({ ...pendingImage(result, file, name), file, dimensions }));
+    active = new AbortController();
+    stop.addEventListener("abort", () => {
+      stopResize();
+      for (const { progress } of pending) progress.remove();
+      results.querySelectorAll("a.download").forEach((link) => link.remove());
+    }, { once: true });
     resizing = true;
-    const { signal } = controller;
-    await runImageBatch(jobs, signal, downloads, ({ file, dimensions }) =>
+    const { signal } = active;
+    await runImageBatch(pending, signal, downloads, ({ file, dimensions }) =>
       runTask<Blob>(worker.start(), "resize", { file, ...dimensions }, { signal }), "Could not resize this image.");
     if (!signal.aborted) resizing = false;
-  }, 250);
+  });
 }
 
 async function add(selection: FileList | File[]) {

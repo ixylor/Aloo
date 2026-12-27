@@ -133,6 +133,12 @@ You can also make QR codes, do quick calculations, and send files to another dev
 
 Planned next: more PDF tools.
 
+## Using a file tool
+
+Add a file on the homepage or in the tool. Set the options, then press the named action button, such as **Resize** or **Compress to 100 KB**. Check the result and press **Download** to save it. Changing an option or adding another file takes you back to the action button.
+
+When a tool makes one file, **What next?** can bring it to another tool. You can also bring the original. The next tool waits for you to press its action button. ID card print and Hide parts of a PDF open empty.
+
 ## Privacy
 
 Files are processed in the browser and are not uploaded to a server. There are no accounts, no
@@ -147,7 +153,7 @@ the same site when you ask them to find the person in a photo.
 
 - Your browser keeps tool use counts in localStorage.
 - Resume and marriage biodata drafts stay in your browser if you choose to keep them. Photos are left out of drafts.
-- A file handed from the homepage to a tool stays in IndexedDB until the tool picks it up.
+- A file brought from the homepage or through What next? stays in this browser until a tool picks it up.
 - The background model and its WebAssembly runtime stay in the Cache API when caching is available.
 - Convert image keeps a list of the formats your browser can save in sessionStorage, until you
   close the tab.

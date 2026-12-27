@@ -14,7 +14,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
   </label>
 </fieldset>
 <p id="image-text-notice" class="quiet"></p>
-<p><button type="button" id="image-text-go" class="primary" disabled>Read the text</button></p>
+<p><button type="button" id="image-text-go" data-testid="action" class="primary" disabled>Read the text</button></p>
 <p id="image-text-status" role="status"></p>
 <section aria-label="Text" id="image-text-result" hidden>
   <label for="image-text-output">Text from the picture</label>

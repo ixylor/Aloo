@@ -1,3 +1,4 @@
+import { outputFiles } from "../shared/output-file";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { PdfRenderError } from "../../../../../engines/pdfrender/js/errors";
 import { asRenderError } from "../../lib/pdf-render-client";
@@ -145,6 +146,7 @@ async function start() {
     link = URL.createObjectURL(blob);
     download.href = link;
     download.download = name;
+    outputFiles.set(download, blob);
     download.textContent = `Download ${name} (${formatBytes(blob.size)})`;
     output.value = reply.text;
     result.hidden = false;

@@ -74,7 +74,7 @@ async function merge() {
   const controller = new AbortController();
   active = controller;
   const name = scansName(fronts.file.name);
-  const row = resultRow(results, `Making ${name}…`, links);
+  const row = resultRow(results, `Making ${name}…`, links, controller);
   go.disabled = true;
   try {
     const reply = await runTask<PdfReply>(pdfWorker(), "scans",

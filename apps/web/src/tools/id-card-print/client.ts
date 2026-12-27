@@ -1,3 +1,4 @@
+import { takeFile } from "../../lib/saved-data";
 import { listenForPhotoSlot } from "../shared/photo-slot";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { cardSheets, maxCardCopies, maxCards, type CardLayout, type Side } from "../../lib/card-sheet";
@@ -327,3 +328,5 @@ window.addEventListener("pagehide", (event) => {
   worker.stop();
 });
 window.addEventListener("pageshow", (event) => { if (event.persisted) refresh(); });
+
+void takeFile("/id-card-print").catch(() => {});

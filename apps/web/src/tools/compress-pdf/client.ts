@@ -65,7 +65,7 @@ async function compress() {
   const controller = new AbortController();
   active = controller;
   const name = editedName(chosen.file.name, "compressed");
-  const row = resultRow(results, `Compressing ${chosen.file.name}…`, links);
+  const row = resultRow(results, `Compressing ${chosen.file.name}…`, links, controller);
   go.disabled = true;
   try {
     const request: CompressPdfRequest = { file: chosen.file, preset: preset ?? "balanced", ...(bytes ? { targetBytes: bytes } : {}) };

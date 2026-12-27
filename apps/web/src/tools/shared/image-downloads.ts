@@ -1,3 +1,4 @@
+import { outputFiles } from "./output-file";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import type { ZipEntry } from "../compress-image/types";
 import type { imageWorker } from "./image-client";
@@ -25,6 +26,7 @@ export function imageDownloadLinks() {
       const link = document.createElement("a");
       link.href = url(blob);
       link.download = name;
+      outputFiles.set(link, blob);
       link.textContent = "Download";
       link.className = "download";
       return link;

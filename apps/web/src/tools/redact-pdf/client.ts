@@ -199,7 +199,7 @@ async function make() {
   const { file, password } = current;
   const boxes = [...onPages].flatMap(([page, boxes]) => boxes.map((box) => ({ ...box, page })));
   const request: RedactRequest = { file, password, boxes, allPictures: all.checked };
-  const row = resultRow(results, "Making and checking the PDF…", links);
+  const row = resultRow(results, "Making and checking the PDF…", links, controller);
   refresh();
   try {
     const reply = await runTask<RedactReply>(pdfWorker(), "redact", request, {

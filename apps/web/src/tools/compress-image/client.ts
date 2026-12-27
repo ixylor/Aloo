@@ -1,3 +1,4 @@
+import { setAction } from "../shared/file-steps";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { formatBytes, parseSize } from "../../lib/format";
 import { takeFile } from "../../lib/saved-data";
@@ -16,7 +17,6 @@ let files: File[] = [];
 const worker = imageWorker();
 let active: AbortController | undefined;
 const downloads = imageDownloads(worker, status, () => active?.signal);
-let debounce: ReturnType<typeof setTimeout>;
 
 function selectQuickSize(bytes = parseSize(target.value)) {
   for (const button of sizes) {
@@ -30,9 +30,21 @@ function line(text: string) {
   return element;
 }
 
+function photoError(row: HTMLElement, file: File, message: string) {
+  row.dataset.state = "error";
+  const choose = document.createElement("button");
+  choose.type = "button";
+  choose.className = "btn main";
+  choose.textContent = "Choose another photo";
+  choose.addEventListener("click", () => document.querySelector<HTMLInputElement>("#images")?.click());
+  const photo = document.createElement("div");
+  photo.dataset.potatoPhotoSlot = "";
+  row.replaceChildren(line("This photo could not be opened"), line(file.name), line(message), choose, photo);
+}
+
 function showResult(row: HTMLElement, file: File, result: CompressedImage, bytes: number) {
   const { blob, width, height, seconds, hitTarget, usesTarget, keptOriginal } = result;
-  row.dataset.state = hitTarget ? "done" : "error";
+  row.dataset.state = hitTarget ? "done" : "missed";
   const saved = Math.round((1 - blob.size / file.size) * 100);
   const change = saved > 0 ? `${saved}% smaller` : blob.size > file.size ? "Larger than the original" : "About the same size";
   const sizeNote = usesTarget && hitTarget ? ` · ${blob.size === bytes ? "at" : "under"} ${formatBytes(bytes)}` : "";
@@ -50,9 +62,9 @@ function showResult(row: HTMLElement, file: File, result: CompressedImage, bytes
   row.append(downloads.add(blob, name));
 }
 
-async function compress() {
-  clearTimeout(debounce);
+function refresh() {
   active?.abort();
+  worker.stop();
   downloads.reset();
   results.replaceChildren();
   results.hidden = true;
@@ -66,10 +78,22 @@ async function compress() {
   const invalid = needsTarget && bytes < 1;
   target.setAttribute("aria-invalid", String(invalid));
   status.textContent = invalid ? "Enter a target size, such as 50 KB." : "";
-  if (!files.length || invalid) return;
+  const subject = files.length > 1 ? ` ${Math.min(files.length, maxFiles)} photos` : "";
+  const label = needsTarget ? `Compress${subject} to ${bytes ? formatBytes(bytes) : target.value}` : `Save${subject} as PNG`;
+  setAction(files.length && !invalid ? (signal) => compress(selected, bytes, signal) : undefined, label);
 
+}
+
+async function compress(selected: FormatChoice, bytes: number, signal: AbortSignal) {
   const controller = new AbortController();
   active = controller;
+  signal.addEventListener("abort", () => {
+    controller.abort();
+    worker.stop();
+    downloads.reset();
+    results.hidden = true;
+    results.replaceChildren();
+  }, { once: true });
   results.hidden = false;
   if (files.length > maxFiles) status.textContent = `Only the first ${maxFiles} images will be processed.`;
   const batch = files.slice(0, maxFiles).map((file) => {
@@ -100,13 +124,11 @@ async function compress() {
       if (controller.signal.aborted) return;
       if (!instance || instance !== worker.current) {
         for (const pending of batch.slice(index)) {
-          pending.row.dataset.state = "error";
-          pending.row.replaceChildren(line(`${pending.file.name}: Something went wrong with this photo. Try again.`));
+          photoError(pending.row, pending.file, "Something went wrong with this photo. Try again.");
         }
         break;
       }
-      row.dataset.state = "error";
-      row.replaceChildren(line(`${file.name}: ${error instanceof Error ? error.message : "Could not prepare this image."}`));
+      photoError(row, file, error instanceof Error ? error.message : "Part of this file may be missing. Get the photo again, then add the new copy.");
     }
   }
   downloads.finish();
@@ -115,22 +137,15 @@ async function compress() {
 function add(selection: FileList | File[]) {
   if (!selection.length) return;
   files = Array.from(selection);
-  void compress();
+  refresh();
 }
 
 listenForImages(add);
-target.addEventListener("input", () => {
-  selectQuickSize();
-  active?.abort();
-  clearTimeout(debounce);
-  downloads.reset();
-  results.hidden = true;
-  debounce = setTimeout(compress, 250);
-});
-format.addEventListener("change", compress);
+target.addEventListener("input", refresh);
+format.addEventListener("change", refresh);
 for (const button of sizes) button.addEventListener("click", () => {
   target.value = button.dataset.size!;
-  void compress();
+  refresh();
 });
 
 takeFile("/compress-image").then((file) => {

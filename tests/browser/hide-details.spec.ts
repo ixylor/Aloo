@@ -47,6 +47,7 @@ test("draw a box over the number: it is gone from the saved file, details about 
   const drawn = (await page.getByRole("button", { name: "Box 1", exact: true }).boundingBox())!, whole = (await page.getByRole("img", { name: "Your picture" }).boundingBox())!;
   expect(Math.abs((drawn.x - whole.x) / whole.width - 385 / width)).toBeLessThan(0.01);
   expect(Math.abs((drawn.y - whole.y) / whole.height - 285 / height)).toBeLessThan(0.01);
+  await page.getByTestId("action").click();
   const saved = await save(page);
   expect(saved.name).toBe("aadhaar-hidden.jpg");
   const seen = await look(page, saved.data, [[500, 330], [100, 100]]);
@@ -75,11 +76,13 @@ test("boxes work from the keyboard, can be white or squares, and can be taken of
 
   await drag(page, [385, 285], [615, 375]);
   await page.getByLabel("Cover with").selectOption("white");
+  await page.getByTestId("action").click();
   let seen = await look(page, (await save(page)).data, [[500, 330]]);
   expect([seen.red, ...seen.spots[0]]).toEqual([0, 255, 255, 255]);
 
   await page.getByLabel("Cover with").selectOption("squares");
   await expect(page.getByText(/numbers.*can sometimes be guessed.*solid box/i)).toBeVisible();
+  await page.getByTestId("action").click();
   const squares = await save(page);
   expect(squares.name).toBe("card-hidden.png");
   seen = await look(page, squares.data, [[500, 330]]);
@@ -89,6 +92,7 @@ test("boxes work from the keyboard, can be white or squares, and can be taken of
   await page.getByLabel("Cover with").selectOption("black");
   await drag(page, [20, 20], [120, 90]);
   await page.getByRole("button", { name: "Remove box 1" }).click();
+  await page.getByTestId("action").click();
   seen = await look(page, (await save(page)).data, [[60, 50]]);
   expect(seen.red).toBeGreaterThan(8000);
   expect(seen.spots[0]).toEqual([0, 0, 0]);
@@ -103,6 +107,7 @@ test("fits a phone, refuses a broken file, and keeps nothing", async ({ page }) 
   await expect(page.getByText(/could not be opened/i)).toBeVisible();
   await page.locator("#images").setInputFiles({ name: "secret-card.png", mimeType: "image/png", buffer: await card(page, "image/png") });
   await page.getByRole("button", { name: "Add a box" }).click();
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: /^Download/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await expect(page.getByText(/check the saved picture/i)).toBeVisible();

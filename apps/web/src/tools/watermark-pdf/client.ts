@@ -68,7 +68,7 @@ async function addWatermark() {
   active = controller;
   refresh();
   const name = editedName(chosen.file.name, "watermarked");
-  const row = resultRow(results, `Adding the watermark to ${chosen.file.name}…`, links);
+  const row = resultRow(results, `Adding the watermark to ${chosen.file.name}…`, links, controller);
   const mark: WatermarkRequest["mark"] = kind.value === "picture"
     ? { kind: "picture", file: picture.files![0], share: Number(share.value) }
     : { kind: "text", text: text.value, size: size.valueAsNumber, colour: colour.value === "own" ? ownColour.value : colour.value };

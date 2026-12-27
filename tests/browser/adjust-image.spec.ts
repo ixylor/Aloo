@@ -30,6 +30,7 @@ test("each slider does what it says to the full-size photo, and Start again undo
   await expect(page.getByRole("link", { name: /download/i })).toHaveCount(0);
 
   await slider(page, "Brightness").fill("30");
+  await page.getByTestId("action").click();
   const bright = await download(page);
   expect(bright.name).toMatch(/^view.*\.png$/);
   const seen = await look(page, bright.data);
@@ -41,11 +42,13 @@ test("each slider does what it says to the full-size photo, and Start again undo
   await expect(page.getByRole("link", { name: /download/i })).toHaveCount(0);
 
   await page.getByLabel("Black and white").check();
+  await page.getByTestId("action").click();
   const grey = await look(page, (await download(page)).data);
   for (const [r, g, b] of [grey.left, grey.right]) { expect(r).toBe(g); expect(g).toBe(b); }
   await page.getByLabel("Black and white").uncheck();
 
   await slider(page, "Blur").fill("60");
+  await page.getByTestId("action").click();
   await expect.poll(async () => (await look(page, (await download(page)).data)).edge).toBeGreaterThan(8);
 });
 
@@ -54,6 +57,7 @@ test("the preview matches the saved photo", async ({ page }) => {
   await input(page).setInputFiles(await halves(page, "view.png", 2400, 1600));
   await slider(page, "Contrast").fill("40");
   await slider(page, "Saturation").fill("50");
+  await page.getByTestId("action").click();
   const saved = await look(page, (await download(page)).data);
   const shown = await page.getByRole("img", { name: "Preview" }).evaluate(async (element) => {
     const source = element as HTMLCanvasElement | HTMLImageElement, width = "naturalWidth" in source ? source.naturalWidth : source.width, height = "naturalHeight" in source ? source.naturalHeight : source.height;
@@ -68,6 +72,7 @@ test("several photos get the same settings, keep their types, and come as a ZIP"
     { name: "one.jpg", mimeType: "image/jpeg", buffer: await makeImage(page, 600, 400) }, await halves(page, "two.webp", 500, 300, "image/webp"),
     { name: "bad.jpg", mimeType: "image/jpeg", buffer: Buffer.from("nope") }]);
   await slider(page, "Sharpen").fill("40");
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: /download/i })).toHaveCount(2);
   await expect(page.getByText(/bad\.jpg.*could not be opened/i)).toBeVisible();
   const [zip] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download all as ZIP" }).click()]);
@@ -82,6 +87,7 @@ test("sliders work from the keyboard, and the page fits a narrow screen", async 
   await slider(page, "Brightness").focus();
   await page.keyboard.press("ArrowRight");
   await expect(slider(page, "Brightness")).toHaveValue("1");
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: /download/i })).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

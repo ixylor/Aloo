@@ -29,7 +29,7 @@ async function flatten() {
   const controller = new AbortController();
   active = controller;
   const name = editedName(chosen.file.name, "flattened");
-  const row = resultRow(results, `Flattening ${chosen.file.name}…`, links);
+  const row = resultRow(results, `Flattening ${chosen.file.name}…`, links, controller);
   go.disabled = true;
   try {
     const reply = await runTask<FlattenReply>(pdfWorker(), "flatten", { file: chosen.file } satisfies FileRequest,

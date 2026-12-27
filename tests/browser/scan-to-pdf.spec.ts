@@ -39,6 +39,7 @@ test("photos of pages become a clean A4 PDF: page found, straightened, whitened"
   await page.goto("/scan-to-pdf");
   await input(page).setInputFiles([await photo(page, "one.jpg"), await photo(page, "two.jpg", "#1e1ec8")]);
   await expect(page.getByText("2 pages")).toBeVisible();
+  await page.getByTestId("action").click();
   const pdf = await save(page);
   expect(pdf.name).toBe("scan.pdf");
   expect(boxes(pdf.data)).toEqual([[595, 842], [595, 842]]);
@@ -46,27 +47,34 @@ test("photos of pages become a clean A4 PDF: page found, straightened, whitened"
   expect(await pictures(page, pdf.data)).toEqual([["white", "white", "white", "white", "has red"], ["white", "white", "white", "white", "has blue"]]);
 
   await page.getByRole("button", { name: "Move two.jpg up" }).click();
+  await page.getByTestId("action").click();
   await expect.poll(async () => (await pictures(page, (await save(page)).data)).map((spots) => spots[4])).toEqual(["has blue", "has red"]);
   await page.getByRole("button", { name: "Remove two.jpg" }).click();
   await expect(page.getByText("1 page", { exact: true })).toBeVisible();
+  await page.getByTestId("action").click();
   expect(boxes((await save(page)).data)).toHaveLength(1);
 });
 
 test("looks, corners by hand, and a KB limit for the whole PDF", async ({ page }) => {
   await page.goto("/scan-to-pdf");
   await input(page).setInputFiles(await photo(page, "one.jpg"));
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: "Download PDF" })).toBeVisible();
   await page.getByRole("combobox", { name: "Look" }).selectOption("bw");
+  await page.getByTestId("action").click();
   await expect.poll(async () => (await pictures(page, (await save(page)).data))[0][4]).toBe("no colour");
   await page.getByLabel("Largest PDF size (KB)").fill("40");
+  await page.getByTestId("action").click();
   await expect.poll(async () => (await save(page)).data.length).toBeLessThanOrEqual(40_000);
   await page.getByRole("button", { name: "Adjust one.jpg" }).click();
   await page.getByRole("button", { name: "Use the whole photo" }).click();
   await page.getByRole("button", { name: "Top left corner" }).focus();
   await page.keyboard.press("ArrowRight");
   await page.getByRole("button", { name: "Done" }).click();
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: "Download PDF" })).toBeVisible();
   await page.getByLabel("Largest PDF size (KB)").fill("1");
+  await page.getByTestId("action").click();
   await expect(page.getByText(/could not be made this small/i)).toBeVisible();
   await expect(page.getByRole("link", { name: "Download PDF" })).toHaveCount(0);
 });
@@ -79,6 +87,7 @@ test("a page that fills the photo is kept whole, broken files are named, and it 
   await input(page).setInputFiles([await photo(page, "a-very-long-name-from-a-phone-camera-2026-12-27-0830.jpg", "#c81e1e", true), { name: "bad.jpg", mimeType: "image/jpeg", buffer: Buffer.from("nope") }]);
   await expect(page.getByText(/bad\.jpg.*could not be opened/i)).toBeVisible();
   await expect(page.getByText(/page edges were not found/i)).toBeVisible();
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: "Download PDF" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
@@ -94,6 +103,7 @@ test("no thin line of the table is left along the edges of a tilted page", async
     let text = ""; for (const byte of bytes) text += String.fromCharCode(byte); return btoa(text);
   });
   await input(page).setInputFiles({ name: "tilted.jpg", mimeType: "image/jpeg", buffer: Buffer.from(b64, "base64") });
+  await page.getByTestId("action").click();
   const pdf = (await save(page)).data;
   const dark = await page.evaluate(async (b64) => {
     const bytes = Uint8Array.from(atob(b64), (char) => char.charCodeAt(0)), start = bytes.findIndex((byte, i) => byte === 0xff && bytes[i + 1] === 0xd8 && bytes[i + 2] === 0xff);

@@ -1,3 +1,4 @@
+import { setAction } from "../shared/file-steps";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import type { CoverStyle } from "../../lib/hide-details";
 import { takeFile } from "../../lib/saved-data";
@@ -27,7 +28,6 @@ let worker: Worker | undefined;
 let readyWorker: Worker | undefined;
 let selection: AbortController | undefined;
 let originalUrl: string | undefined;
-let timer: ReturnType<typeof setTimeout>;
 let revision = 0;
 let pending = Promise.resolve();
 
@@ -45,7 +45,7 @@ function startWorker() {
 
 function clearResult() {
   revision++;
-  clearTimeout(timer);
+  setAction();
   result.hidden = true;
   result.replaceChildren();
   covered.hidden = true;
@@ -66,31 +66,31 @@ function scheduleSave() {
   const version = revision;
   const image = picture;
   const input = file;
-  const { signal } = selection;
   const request = { boxes: editor.boxes, style: select.value as CoverStyle };
-  const current = () => version === revision && !signal.aborted;
-  const progress = document.createElement("progress");
-  progress.setAttribute("aria-label", "Preparing picture");
-  delete result.dataset.state;
-  result.replaceChildren(progress);
-  result.hidden = false;
-  timer = setTimeout(() => {
+  const current = () => version === revision;
+  setAction((signal) => {
+    signal.addEventListener("abort", () => { result.hidden = true; }, { once: true });
+    const progress = document.createElement("progress");
+    progress.setAttribute("aria-label", "Preparing picture");
+    delete result.dataset.state;
+    result.replaceChildren(progress);
+    result.hidden = false;
     // Finish an in-progress save before starting another full-size canvas.
     pending = pending.then(async () => {
-      if (!current()) return;
+      if (signal.aborted || !current()) return;
       try {
         const port = worker ?? startWorker();
         if (port !== readyWorker) {
           await runTask(port, "openPicture", input, { signal });
           if (port === worker) readyWorker = port;
         }
-        if (!current()) return;
+        if (signal.aborted || !current()) return;
         const output = await runTask<HiddenImage>(port, "savePicture", request, { signal });
-        if (!current()) return;
+        if (signal.aborted || !current()) return;
         if (output.preview) {
           covered.src = downloads.url(output.preview);
           await covered.decode();
-          if (!current()) return;
+          if (signal.aborted || !current()) return;
           covered.hidden = false;
           stage.dataset.preview = "";
         }
@@ -100,10 +100,11 @@ function scheduleSave() {
         result.dataset.state = "done";
         result.replaceChildren(link);
       } catch (error) {
-        if (current()) showError(error);
+        if (!signal.aborted && current()) showError(error);
       }
     });
-  }, 200);
+    return pending;
+  });
 }
 
 const editor = editCoverBoxes({ stage, surface: original, add, limit, list, change: scheduleSave, begin: clearResult });

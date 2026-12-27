@@ -1,3 +1,4 @@
+import { outputFiles } from "../shared/output-file";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { PdfRenderError } from "../../../../../engines/pdfrender/js/errors";
 import { asRenderError } from "../../lib/pdf-render-client";
@@ -87,9 +88,11 @@ function showText() {
   link = "";
   const chosen = format();
   if (text && readFrom) {
-    link = URL.createObjectURL(new Blob([text], { type: `${textFormats[chosen].type};charset=utf-8` }));
+    const blob = new Blob([text], { type: `${textFormats[chosen].type};charset=utf-8` });
+    link = URL.createObjectURL(blob);
     download.href = link;
     download.download = textFileName(readFrom.name, chosen);
+    outputFiles.set(download, blob);
     download.textContent = `Download ${download.download}`;
     download.hidden = false;
   } else download.hidden = true;

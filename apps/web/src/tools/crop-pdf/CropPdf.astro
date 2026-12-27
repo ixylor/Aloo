@@ -29,7 +29,7 @@ const sides = [["top", "Top"], ["right", "Right"], ["bottom", "Bottom"], ["left"
     ))}
   </div>
 </fieldset>
-<p><button type="button" id="crop-go" class="primary" disabled>Crop PDF</button></p>
+<p><button type="button" id="crop-go" data-testid="action" class="primary" disabled>Crop PDF</button></p>
 <p id="crop-status" role="status"></p>
 <section aria-label="Results" id="crop-results" hidden></section>
 <PdfPagePreview id="crop-preview" caption="Page 1 of the new PDF" />

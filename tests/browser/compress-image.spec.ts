@@ -17,13 +17,16 @@ test("image handoff runs once, and batch ZIP loads when requested", async ({ pag
 
   await page.locator("#home-file").setInputFiles(file);
   await page.getByRole("list", { name: "Matching tools" }).getByRole("link", { name: "Compress image" }).click();
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: "Download", exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("link", { name: "Download", exact: true })).toHaveCount(0);
 
   await page.getByLabel("Choose images").setInputFiles([file, { ...file, name: "second.png" }]);
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: "Download", exact: true })).toHaveCount(2);
   await page.getByRole("button", { name: "20 KB", exact: true }).click();
+  await page.getByTestId("action").click();
   await expect(page.getByText(/under 20 KB/)).toHaveCount(2);
   const beforeZip = scripts.length;
   const [download] = await Promise.all([
@@ -46,5 +49,6 @@ test("refuses a giant image from its header, without decoding it", async ({ page
   const be32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
   const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, ...be32(30000), ...be32(30000), 8, 6, 0, 0, 0, ...new Array(64).fill(0)]);
   await page.locator("input[type=file]").first().setInputFiles({ name: "huge.png", mimeType: "image/png", buffer: png });
+  await page.getByTestId("action").click();
   await expect(page.getByText(/too large|megapixels|too many pixels/i).first()).toBeVisible({ timeout: 5000 });
 });

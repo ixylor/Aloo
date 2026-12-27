@@ -94,12 +94,14 @@ function memeLayout(draw: OffscreenCanvasRenderingContext2D, request: MemeReques
   }
 }
 
-async function makeMeme(request: MemeRequest, { signal }: TaskContext) {
+async function makeMeme(request: MemeRequest, { signal }: TaskContext, previewOnly = false) {
   const { bitmap, type } = await decodeImage(request.file, signal);
   const output = type === "jpeg" ? "image/jpeg" : "image/png";
   const canvas = new OffscreenCanvas(1, 1);
   try {
-    const { width, height } = bitmap;
+    const scale = previewOnly ? Math.min(1, 600 / Math.max(bitmap.width, bitmap.height)) : 1;
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
     const layout = memeLayout(pictureContext(canvas, output), request, width, height);
     const { size, outline, padding, top, bottom, gap, strip } = layout;
     canvas.width = width;
@@ -109,7 +111,7 @@ async function makeMeme(request: MemeRequest, { signal }: TaskContext) {
       draw.fillStyle = "#fff";
       draw.fillRect(0, 0, width, strip);
     }
-    draw.drawImage(bitmap, 0, strip);
+    draw.drawImage(bitmap, 0, strip, width, height);
     draw.font = memeFont(size);
     draw.textAlign = "center";
     draw.fillStyle = strip ? "#000" : request.colour;
@@ -127,7 +129,7 @@ async function makeMeme(request: MemeRequest, { signal }: TaskContext) {
     const inset = padding + outline / 2;
     write(top, inset);
     write(bottom, strip ? inset + top.height + gap : height - inset - bottom.height);
-    return await savePicture(canvas, output, signal);
+    return previewOnly ? (await imagePreview(canvas, output)).blob : await savePicture(canvas, output, signal);
   } finally {
     bitmap.close();
     canvas.width = canvas.height = 1;
@@ -221,10 +223,11 @@ async function blurBackground({ file, person, softness }: BlurRequest, { signal 
 }
 
 serveTasks<{
-  meme: MemeRequest; social: SocialRequest; blur: BlurRequest;
+  meme: MemeRequest; memePreview: MemeRequest; social: SocialRequest; blur: BlurRequest;
   preview: File; findPerson: File;
 }>(self as unknown as DedicatedWorkerGlobalScope, {
   meme: serial(makeMeme),
+  memePreview: serial((request, context) => makeMeme(request, context, true)),
   social: serial(fitSocial),
   blur: serial(blurBackground),
   preview: serial(previewPhoto),

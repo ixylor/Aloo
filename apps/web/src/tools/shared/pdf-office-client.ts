@@ -1,3 +1,4 @@
+import { outputFiles } from "./output-file";
 /** PDF to Word, Excel and PowerPoint: the page side. The work happens in workers/pdf-office.ts. */
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { PdfRenderError } from "../../../../../engines/pdfrender/js/errors";
@@ -177,6 +178,7 @@ async function start() {
     link = URL.createObjectURL(reply.blob);
     download.href = link;
     download.download = name;
+    outputFiles.set(download, reply.blob);
     download.textContent = `Download ${name} (${formatBytes(reply.blob.size)})`;
     result.hidden = false;
     void showNotice();

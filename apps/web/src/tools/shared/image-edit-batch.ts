@@ -1,3 +1,4 @@
+import { setAction } from "./file-steps";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { pendingImage, resetImageResult, runImageBatch, type imageResult } from "./image-batch";
 import { imageWorker } from "./image-client";
@@ -10,10 +11,9 @@ export function imageEditBatch(status: HTMLElement, task: string, suffix: string
   const worker = imageWorker();
   const downloads = imageDownloads(worker, status, () => saving?.signal);
   let saving: AbortController | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
 
   function stop() {
-    clearTimeout(timer);
+    setAction();
     if (saving) {
       saving.abort();
       worker.stop();
@@ -27,9 +27,15 @@ export function imageEditBatch(status: HTMLElement, task: string, suffix: string
     for (const photo of photos) resetImageResult(photo, photo.file);
     if (!photos.length || settings === undefined) return;
 
-    saving = new AbortController();
-    const { signal } = saving;
-    timer = setTimeout(async () => {
+    setAction(async (stopSignal) => {
+      saving = new AbortController();
+      const { signal } = saving;
+      stopSignal.addEventListener("abort", () => {
+        saving?.abort();
+        worker.stop();
+        downloads.reset();
+        for (const photo of photos) resetImageResult(photo, photo.file);
+      }, { once: true });
       await waitForPreview();
       if (signal.aborted) return;
       const jobs = photos.map((photo) => ({ ...pendingImage(photo, photo.file), file: photo.file }));
@@ -38,7 +44,7 @@ export function imageEditBatch(status: HTMLElement, task: string, suffix: string
           worker.start(), task, { file, settings }, { signal });
         return { blob, name: editedImageName(file, suffix, extension) };
       }, "Could not save this image.");
-    }, 250);
+    });
   }
 
   return { refresh, stop };

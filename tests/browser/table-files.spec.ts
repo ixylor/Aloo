@@ -46,6 +46,7 @@ test("photo for forms: a size typed in centimetres", async ({ page }) => {
   await page.getByLabel("Width (cm)").fill("3.5"); await page.getByLabel("Height (cm)").fill("4.5"); await page.getByLabel("DPI").fill("200");
   await page.getByLabel("Min size (KB)").fill("10"); await page.getByLabel("Max size (KB)").fill("200");
   await page.locator("input[type=file]").first().setInputFiles({ name: "me.jpg", mimeType: "image/jpeg", buffer: await makeImage(page, 800, 1000) });
+  await page.getByTestId("action").click();
   await expect(page.locator("#photo-download")).toBeVisible({ timeout: 20_000 });
   expect(await imageInfo(page, (await download(page)).data)).toEqual({ width: 276, height: 354 });
 });

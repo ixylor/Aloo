@@ -23,6 +23,7 @@ test("split: three parts across, numbered in order, one ZIP, and each part on it
   await input(page).setInputFiles(await bands(page, "banner.png", colours));
   await page.getByLabel("Across").fill("3");
   await page.getByLabel("Down").fill("1");
+  await page.getByTestId("action").click();
   await expect(page.getByText("3 parts, 300 × 600 px each")).toBeVisible();
   for (const [index, colour] of ["red", "green", "blue"].entries()) {
     const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: `Download part ${index + 1}` }).click()]);
@@ -33,6 +34,7 @@ test("split: three parts across, numbered in order, one ZIP, and each part on it
   const [zip] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download all (ZIP)" }).click()]);
   expect(zip.suggestedFilename()).toBe("banner-parts.zip");
   await page.getByLabel("Square parts").check();
+  await page.getByTestId("action").click();
   await expect(page.getByText("3 parts, 300 × 300 px each")).toBeVisible();
   await page.getByLabel("Across").fill("40");
   await expect(page.getByText(/enter 1 to 10/i)).toBeVisible();
@@ -43,12 +45,16 @@ test("join: side by side and one below the other, with a gap and in the chosen o
   await page.goto("/join-images");
   await input(page).setInputFiles([await bands(page, "red.png", [colours[0]], 400, 200), await bands(page, "blue.png", [colours[2]], 300, 300)]);
   await page.getByLabel("Gap (px)").fill("0");
+  await page.getByTestId("action").click();
   await expect.poll(async () => look(page, (await download(page)).data, [[.1, .5], [.9, .5]])).toEqual({ width: 900, height: 300, colours: ["red", "blue"] });
   await page.getByRole("radio", { name: "One below the other" }).check();
+  await page.getByTestId("action").click();
   await expect.poll(async () => look(page, (await download(page)).data, [[.5, .1], [.5, .9]])).toEqual({ width: 400, height: 600, colours: ["red", "blue"] });
   await page.getByRole("button", { name: "Move down" }).first().click();
+  await page.getByTestId("action").click();
   await expect.poll(async () => (await look(page, (await download(page)).data, [[.5, .1], [.5, .9]])).colours).toEqual(["blue", "red"]);
   await page.getByLabel("Gap (px)").fill("40");
+  await page.getByTestId("action").click();
   await expect.poll(async () => (await look(page, (await download(page)).data, [[0, 0]])).height).toBe(640);
 });
 
@@ -56,19 +62,23 @@ test("shapes: a round photo with clear corners, rounded corners, or a plain back
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/round-image");
   await input(page).setInputFiles(await bands(page, "me.png", [colours[0]], 900, 600));
+  await page.getByTestId("action").click();
   const saved = await download(page);
   expect(saved.name).toBe("me-round.png");
   expect(await look(page, saved.data, [[.01, .01], [.99, .99], [.5, .02], [.5, .5]])).toEqual({ width: 600, height: 600, colours: ["clear", "clear", "red", "red"] });
   // Zooming in keeps a smaller square around the same middle; arrow keys then move it.
   await page.getByLabel("Zoom in").fill("200");
+  await page.getByTestId("action").click();
   await expect.poll(async () => { const { width, height } = await look(page, (await download(page)).data, []); return [width, height]; }).toEqual([300, 300]);
   const crop = page.getByRole("button", { name: "Move crop square" }), before = (await crop.boundingBox())!;
   await crop.press("Shift+ArrowRight");
   await expect.poll(async () => (await crop.boundingBox())!.x).toBeGreaterThan(before.x);
   await page.getByLabel("Shape").selectOption("rounded");
+  await page.getByTestId("action").click();
   await expect.poll(async () => look(page, (await download(page)).data, [[.001, .001], [.5, .01], [.5, .5]])).toEqual({ width: 900, height: 600, colours: ["clear", "red", "red"] });
   await page.getByLabel("Shape").selectOption("circle");
   await page.getByRole("combobox", { name: "Corners", exact: true }).selectOption("white");
+  await page.getByTestId("action").click();
   await expect.poll(async () => (await look(page, (await download(page)).data, [[.01, .01], [.5, .5]])).colours).toEqual(["white", "red"]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
@@ -77,6 +87,7 @@ for (const path of ["/split-image", "/join-images", "/round-image"]) test(`${pat
   await page.goto(path);
   const sent: string[] = []; page.on("request", (request) => { if (/^http/.test(request.url()) && request.method() !== "GET") sent.push(request.url()); });
   await input(page).setInputFiles({ name: "bad.png", mimeType: "image/png", buffer: Buffer.from("nope") });
+  if (path === "/split-image") await page.getByTestId("action").click();
   await expect(page.getByText(/could not be opened/i)).toBeVisible();
   expect(sent).toEqual([]);
 });

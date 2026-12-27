@@ -15,7 +15,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
   <label><input type="radio" name="text-format" value="plain" checked /> Plain text, line by line as in the PDF (.txt)</label>
   <label><input type="radio" name="text-format" value="markdown" /> Paragraphs with page marks (Markdown, .md)</label>
 </fieldset>
-<p><button type="button" id="text-go" class="primary" disabled>Get the text</button></p>
+<p><button type="button" id="text-go" data-testid="action" class="primary" disabled>Get the text</button></p>
 <p id="text-status" role="status"></p>
 <div><progress id="text-progress" max="1" value="0" aria-label="Reading pages" hidden></progress></div>
 <ul id="text-notes" aria-label="Pages without text" hidden></ul>

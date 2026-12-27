@@ -1,3 +1,4 @@
+import { setAction } from "../shared/file-steps";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { takeFile } from "../../lib/saved-data";
 import { photoDetailsSummary } from "../../lib/photo-details";
@@ -10,6 +11,7 @@ const results = document.querySelector<HTMLElement>("#image-results")!;
 const status = document.querySelector<HTMLElement>("#image-status")!;
 const worker = imageWorker();
 let active: AbortController | undefined;
+let files: File[] = [];
 const downloads = imageDownloads(worker, status, () => active?.signal);
 const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
@@ -26,13 +28,24 @@ function reset() {
   downloads.reset();
 }
 
-async function clean(selection: FileList | File[]) {
+function add(selection: FileList | File[]) {
   reset();
   status.textContent = selection.length > maxFiles ? `Only the first ${maxFiles} photos will be processed.` : "";
-  const files = Array.from({ length: Math.min(selection.length, maxFiles) }, (_, index) => selection[index]);
+  files = Array.from({ length: Math.min(selection.length, maxFiles) }, (_, index) => selection[index]);
   results.replaceChildren();
   results.hidden = !files.length;
-  if (!files.length) return;
+  setAction(files.length ? clean : undefined);
+}
+
+async function clean(stop: AbortSignal) {
+  reset();
+  results.replaceChildren();
+  results.hidden = false;
+  stop.addEventListener("abort", () => {
+    reset();
+    results.replaceChildren();
+    results.hidden = true;
+  }, { once: true });
   active = new AbortController();
   const { signal } = active;
   const jobs = files.map((file) => ({ ...pendingImage(imageResult(results, file.name), file, cleanName(file)), file }));
@@ -44,11 +57,11 @@ async function clean(selection: FileList | File[]) {
   }, "Could not read this photo.");
 }
 
-listenForImages(clean);
+listenForImages(add);
 takeFile("/remove-exif").then((file) => {
-  if (file && !active) void clean([file]);
+  if (file && !files.length) add([file]);
 }).catch(() => {
-  if (!active) status.textContent = "Could not check for a file from the homepage. You can add it here.";
+  if (!files.length) status.textContent = "Could not check for a file from the homepage. You can add it here.";
 });
 window.addEventListener("pagehide", (event) => {
   if (!event.persisted) reset();

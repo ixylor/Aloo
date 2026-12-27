@@ -1,3 +1,4 @@
+import { setAction } from "../shared/file-steps";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { formatBytes } from "../../lib/format";
 import { jointPhotoArea } from "../../lib/joint-photo";
@@ -51,7 +52,6 @@ const signature: Slot = {};
 let mode: Mode = "side";
 let pickedFirst = false;
 let disposed = false;
-let timer: ReturnType<typeof setTimeout>;
 let preparing: AbortController | undefined;
 
 function currentSecond() {
@@ -67,7 +67,7 @@ function settings(): JointSettings {
 }
 
 function clearResult() {
-  clearTimeout(timer);
+  setAction();
   preparing?.abort();
   links.reset();
   download.replaceChildren();
@@ -131,13 +131,13 @@ function refresh() {
   }
 
   const request = { ...options, first: first.photo, second: secondSlot.hidden ? undefined : activeSecond.photo };
-  message("Preparing your JPG…");
-  timer = setTimeout(() => void prepare(request), 160);
+  setAction((signal) => prepare(request, signal));
 }
 
-async function prepare(request: JointRequest) {
+async function prepare(request: JointRequest, stop: AbortSignal) {
   preparing = new AbortController();
   const { signal } = preparing;
+  stop.addEventListener("abort", () => { preparing?.abort(); progress.hidden = true; }, { once: true });
   progress.value = 0;
   progress.hidden = false;
   try {

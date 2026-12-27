@@ -35,6 +35,7 @@ async function finished(page: Page) {
 async function open(page: Page) {
   await page.goto("/remove-background");
   await page.locator("input[type=file]").first().setInputFiles({ name: "ball.png", mimeType: "image/png", buffer: await circlePhoto(page) });
+  await page.getByTestId("action").click();
   await finished(page);
 }
 
@@ -63,16 +64,19 @@ test("the erase brush removes more, and undo brings it back", async ({ page }) =
   await page.mouse.down();
   await page.mouse.move(cx + 10, cy, { steps: 4 });
   await page.mouse.up();
+  await page.getByTestId("action").click();
   await finished(page);
   let read = (await pixels(page, (await download(page)).data, [[300, 200]])).read;
   expect(read[0][3]).toBe(0);
 
   await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByTestId("action").click();
   await finished(page);
   read = (await pixels(page, (await download(page)).data, [[300, 200]])).read;
   expect(read[0][3]).toBe(255);
 
   await page.getByRole("button", { name: "Redo" }).click();
+  await page.getByTestId("action").click();
   await finished(page);
   read = (await pixels(page, (await download(page)).data, [[300, 200]])).read;
   expect(read[0][3]).toBe(0);
@@ -81,6 +85,7 @@ test("the erase brush removes more, and undo brings it back", async ({ page }) =
 test("a white background gives a JPG with white corners", async ({ page }) => {
   await open(page);
   await page.getByLabel(/white \(jpg\)/i).check();
+  await page.getByTestId("action").click();
   await finished(page);
   const out = await download(page);
   expect(out.name).toBe("ball-new-background.jpg");
@@ -100,6 +105,7 @@ test("grow and shrink are undoable; the automatic option is offered but not chos
   await expect(page.getByText(/works best when the background is one plain colour/i)).toBeVisible();
   await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
   await page.getByRole("button", { name: /shrink selection/i }).click();
+  await page.getByTestId("action").click();
   await finished(page);
   await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
 });
@@ -158,6 +164,7 @@ test("automatic for people: says what it downloads, loads nothing until asked, a
   await expect(page.locator("#bg-status")).toContainText(/could not download the person finder.*plain background instead/i, { timeout: 20000 });
   expect(modelRequests.length).toBeGreaterThan(0);
   await expect(page.getByLabel(/plain background/i)).toBeChecked();
+  await page.getByTestId("action").click();
   await finished(page);
   const { read } = await pixels(page, (await download(page)).data, [[0, 0], [300, 200]]);
   expect(read[0][3]).toBe(0);
@@ -208,11 +215,13 @@ test("automatic for people: the real model keeps the person and removes the wall
   test.setTimeout(240000);
   await page.goto("/remove-background");
   await page.locator("input[type=file]").first().setInputFiles({ name: "person.png", mimeType: "image/png", buffer: await personPhoto(page) });
+  await page.getByTestId("action").click();
   await finished(page);
   await page.getByLabel(/automatic for people/i).check();
   const started = Date.now();
   await page.getByRole("button", { name: "Find the person" }).click();
   await expect(page.locator("#bg-engine")).toBeVisible({ timeout: 200000 });
+  await page.getByTestId("action").click();
   await expect(page.locator("#bg-result[data-state=done]:not([aria-busy])")).toBeVisible({ timeout: 60000 });
   console.log(`[${info.project.name}] ${await page.locator("#bg-engine").textContent()} · first run with download ${((Date.now() - started) / 1000).toFixed(1)} s`);
   await expect(page.getByText(/this downloads \d+ MB once/i)).toBeHidden();
@@ -232,6 +241,7 @@ test("automatic for people: the real model keeps the person and removes the wall
   await page.mouse.down();
   await page.mouse.move(x + 5, y, { steps: 3 });
   await page.mouse.up();
+  await page.getByTestId("action").click();
   await finished(page);
   const erased = (await pixels(page, (await download(page)).data, [[320, 240]])).read;
   expect(erased[0][3]).toBe(0);
@@ -239,6 +249,7 @@ test("automatic for people: the real model keeps the person and removes the wall
   // A second run reuses the downloaded files.
   await page.reload();
   await page.locator("input[type=file]").first().setInputFiles({ name: "person.png", mimeType: "image/png", buffer: await personPhoto(page) });
+  await page.getByTestId("action").click();
   await finished(page);
   await page.getByLabel(/automatic for people/i).check();
   await expect(page.getByText(/this downloads \d+ MB once/i)).toBeHidden();

@@ -15,6 +15,7 @@ test("splits by number of parts, saves them all, and shows how to join them", as
   await page.goto("/split-file");
   await page.locator("input[type=file]").first().setInputFiles(file("my notes.txt", data));
   await page.getByLabel("Number of parts").fill("3");
+  await page.getByTestId("action").click();
   await expect(results(page).getByText("3 parts of my notes.txt")).toBeVisible();
   const last = await save(page, "Download my notes.txt.003");
   expect(last.data.equals(data.subarray(667))).toBe(true);
@@ -36,9 +37,11 @@ test("join explains missing and doubled parts, then shows the checksum when aske
   await picker.setInputFiles([file("a.bin.003", "ccc"), file("a.bin.001", "aaa")]);
   await expect(results(page).getByText("Part .002 is missing. Add it to put the file back together.")).toBeVisible();
   await picker.setInputFiles([file("a.bin.002", "bbb")]);
+  await page.getByTestId("action").click();
   await expect(results(page).getByText("3 parts joined into a.bin")).toBeVisible();
   await expect(results(page).getByText(/SHA-256/)).toHaveCount(0);
   await page.getByLabel(/Also show checksum/).check();
+  await page.getByTestId("action").click();
   const sum = createHash("sha256").update("aaabbbccc").digest("hex");
   await expect(results(page).getByText(sum)).toBeVisible({ timeout: 10000 });
   const joined = await save(page, "Download a.bin");

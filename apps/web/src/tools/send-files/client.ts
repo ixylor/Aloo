@@ -1,13 +1,11 @@
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { formatBytes } from "../../lib/format";
 import { takeFile } from "../../lib/saved-data";
-import { qrPath } from "../../lib/qr";
 import {
   checkTransfer, chunks, cleanCode, closeWhenDelivered, describeDevice, describeRoute, encodeControl, fingerprintsOf, iceServers, isFileReadError, listMessages,
   maxFiles, messages, parseControl, pieceSize, readSize, receiveWindow, roomFromHash, signalUrl, timeLeft, transferStats,
   uniqueNames, verificationWords, waitForRoom, type Control, type FileInfo,
 } from "../../lib/send-files";
-import { cleanMessage } from "../../../../../services/signaling/src/rooms";
 import { listenForImages } from "../shared/image-client";
 import type { HashFinish, HashUpdate } from "../../workers/send-hash";
 
@@ -169,42 +167,21 @@ function signal(message: object) {
   if (session?.socket?.readyState === WebSocket.OPEN) session.socket.send(JSON.stringify(message));
 }
 
-const reasons: Record<string, string> = {
-  "not-found": messages.expired, full: messages.full, taken: messages.full,
-  expired: messages.expired, "slow-down": messages.slowDown, used: messages.full, locked: messages.locked,
-};
-
-/** Connects to the pairing server and handles its messages until the devices are connected. */
-function openSocket(current: Session, room: string, role: "send" | "receive", onPeer: (message: { type: string; [key: string]: unknown }) => void) {
-  const socket = new WebSocket(`${socketBase}/rooms/${room}/ws?role=${role}`);
-  current.socket = socket;
-  let opened = false;
-  socket.addEventListener("open", () => { opened = true; });
-  socket.addEventListener("message", (event) => {
-    if (session !== current || typeof event.data !== "string") return;
-    let message: { type: string; reason?: string };
-    try {
-      message = JSON.parse(event.data);
-    } catch {
-      return;
-    }
-    if (!message || typeof message !== "object") return;
-    if (message.type === "error") {
-      if (message.reason === "slow-down" && current.channel) return;
-      fail(reasons[String(message.reason)] ?? messages.noServer);
-    } else if (["joined", "peer-joined", "peer-left"].includes(message.type)) onPeer({ type: message.type });
-    else {
-      // Connection messages from the other device are checked again here, as they were on the server.
-      const cleaned = cleanMessage(event.data, role === "send" ? "receive" : "send");
-      if (cleaned.ok) onPeer(JSON.parse(cleaned.text));
-    }
-  });
-  socket.addEventListener("close", (event) => {
-    if (session !== current || current.channel?.readyState === "open" || current.finished) return;
-    if (!opened) fail(messages.noServer);
-    else if (event.code === 4408) fail(messages.expired);
-    else if (event.code !== 1000 && event.code < 4000) fail(messages.noServer);
-  });
+async function openSocket(current: Session, room: string, role: "send" | "receive",
+  onPeer: (message: { type: string; [key: string]: unknown }) => void) {
+  try {
+    const { connectSocket } = await import("./connect-socket");
+    if (session !== current) return;
+    current.socket = connectSocket(`${socketBase}/rooms/${room}/ws?role=${role}`, role, {
+      isCurrent: () => session === current,
+      stopChecking: () => current.channel?.readyState === "open" || current.finished,
+      hasChannel: () => Boolean(current.channel),
+      onPeer,
+      fail,
+    });
+  } catch {
+    if (session === current) fail(messages.noServer);
+  }
 }
 
 function makePeer(current: Session, onChannel: (channel: RTCDataChannel, peer: RTCPeerConnection) => void) {
@@ -483,7 +460,7 @@ async function startSending(files: File[], note = "") {
 
 async function drawQr(link: string, current: Session) {
   try {
-    const { loadQrEngine } = await import("../qr-code-generator/engine");
+    const [{ loadQrEngine }, { qrPath }] = await Promise.all([import("../qr-code-generator/engine"), import("../../lib/qr")]);
     const code = (await loadQrEngine()).encode(link, "medium");
     if (!code || session !== current) return;
     qr.setAttribute("viewBox", `0 0 ${code.size + 8} ${code.size + 8}`);

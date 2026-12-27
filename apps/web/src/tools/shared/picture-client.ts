@@ -75,11 +75,16 @@ export function pictureResult(resetExtra?: () => void, worker = pictureWorker) {
     link(blob: Blob, name: string) { return links.add(blob, name); },
     schedule<T>(task: string, payload: unknown, show: (value: T) => void) {
       clear();
-      panel.hidden = progress.hidden = false;
-      progress.removeAttribute("value");
-      status.textContent = "Preparing picture…";
       latest.schedule(async (signal) => {
+        panel.hidden = progress.hidden = false;
+        progress.removeAttribute("value");
+        status.textContent = "Preparing picture…";
         active = signal;
+        signal.addEventListener("abort", () => {
+          panel.hidden = progress.hidden = true;
+          links.reset();
+          downloads.replaceChildren();
+        }, { once: true });
         try {
           const value = await runTask<T>(worker.start(), task, payload, {
             signal, onProgress: (fraction) => { progress.value = fraction; },

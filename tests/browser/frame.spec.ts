@@ -10,14 +10,14 @@ for (const [size, viewport] of [["computer", wide], ["phone", phone]] as const) 
   test(`pin a tool from its own page, find it on every page, unpin it (${size})`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto("/compress-image");
-    const pin = page.locator("main").getByRole("button", { name: "Pin Compress image" });
+    const pin = page.locator("main").getByTitle("Pin Compress image", { exact: true });
     await pin.click();
-    await expect(page.locator("main").getByRole("button", { name: "Unpin Compress image" })).toBeVisible();
+    await expect(page.locator("main").getByTitle("Unpin Compress image", { exact: true })).toBeVisible();
     await expect(pinned(page).getByRole("link", { name: "Compress image" })).toHaveAttribute("aria-current", "page");
     await page.goto("/word-counter");
     await pinned(page).getByRole("link", { name: "Compress image" }).click();
     await expect(page).toHaveURL(/\/compress-image/);
-    await page.locator("main").getByRole("button", { name: "Unpin Compress image" }).click();
+    await page.locator("main").getByTitle("Unpin Compress image", { exact: true }).click();
     await expect(pinned(page)).toBeHidden();
     await page.goto("/");
     await expect(pinned(page)).toBeHidden();
@@ -29,11 +29,11 @@ test("pin from the list on the homepage with the keyboard; a pinned tool is not 
   await page.goto("/word-counter"); await page.goto("/sort-text"); await page.goto("/");
   const yours = page.getByRole("navigation", { name: "Your tools" });
   await expect(yours.getByRole("link")).toHaveText(["Sort text", "Word counter"]);
-  const pin = page.locator("#all-tools").getByRole("button", { name: "Pin Word counter" });
+  const pin = page.locator("#all-tools").getByTitle("Pin Word counter", { exact: true });
   await pin.focus(); await page.keyboard.press("Enter");
   expect(await names(page)).toEqual(["Word counter"]);
   await expect(yours.getByRole("link")).toHaveText(["Sort text"]);
-  await expect(page.locator("#all-tools").getByRole("button", { name: "Unpin Word counter" })).toBeFocused();
+  await expect(page.locator("#all-tools").getByTitle("Unpin Word counter", { exact: true })).toBeFocused();
 });
 
 test("change the order without dragging; focus stays with the tool being moved", async ({ page }) => {
@@ -55,7 +55,7 @@ test("change the order without dragging; focus stays with the tool being moved",
 test("eight pins at most, and it says so", async ({ page }) => {
   await page.setViewportSize(wide);
   await page.goto("/"); await setPins(page, ["compress-image", "resize-image", "convert-image", "crop-image", "merge-pdf", "split-pdf", "zip-files", "word-counter"].map((id) => [id, id, "images"])); await page.reload();
-  await page.locator("#all-tools").getByRole("button", { name: "Pin Sort text" }).click();
+  await page.locator("#all-tools").getByTitle("Pin Sort text", { exact: true }).click();
   await expect(page.getByText("You can pin 8 tools. Unpin one first.")).toBeVisible();
   await expect(pinned(page).getByRole("link")).toHaveCount(8);
 });
@@ -93,7 +93,7 @@ test("a kind of tool opens in the side on a tool page, where its tools can be op
   const side = page.getByRole("complementary");
   await side.locator("summary", { hasText: "Files" }).click();
   await expect(side.getByRole("link", { name: "Join file parts" })).toBeVisible();
-  await side.getByRole("button", { name: "Pin Join file parts" }).click();
+  await side.getByTitle("Pin Join file parts", { exact: true }).click();
   expect(await names(page)).toEqual(["Join file parts"]);
   await side.locator("summary", { hasText: "PDFs" }).click();
   await expect(side.getByRole("link", { name: "Split PDF" })).toBeVisible();

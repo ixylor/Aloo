@@ -24,10 +24,16 @@ export function listenForImages(
   add: (files: FileList | File[]) => void,
   accept = (file: File) => file.type.startsWith("image/"),
 ) {
+  const receive = (files: FileList | File[]) => {
+    if (document.querySelector(".file-work")) {
+      document.dispatchEvent(new CustomEvent("alloo:file-selection", { detail: { files: Array.from(files) } }));
+    }
+    add(files);
+  };
   const picker = document.querySelector<HTMLInputElement>("#images")!;
   const drop = document.querySelector<HTMLElement>("#drop-image")!;
   picker.addEventListener("change", () => {
-    if (picker.files?.length) add(picker.files);
+    if (picker.files?.length) receive(picker.files);
     picker.value = "";
   });
   drop.addEventListener("dragover", (event) => {
@@ -40,13 +46,13 @@ export function listenForImages(
     delete drop.dataset.drag;
     if (event.dataTransfer?.files.length) {
       event.preventDefault();
-      add(event.dataTransfer.files);
+      receive(event.dataTransfer.files);
     }
   });
   document.addEventListener("paste", (event) => {
     const pasted = Array.from(event.clipboardData?.files ?? []).filter(accept);
     if (!pasted.length) return;
     event.preventDefault();
-    add(pasted);
+    receive(pasted);
   });
 }

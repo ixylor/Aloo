@@ -44,6 +44,7 @@ test("a shadowed phone photo becomes a clean signature at the exact size and KB"
   await page.getByLabel("Height (px)").fill("160");
   await page.getByLabel("Smallest size (KB)").fill("10");
   await page.getByLabel("Largest size (KB)").fill("20");
+  await page.getByTestId("action").click();
   await expect(page.getByText(/400 × 160 px/)).toBeVisible();
   const jpg = await save(page, "Download JPG");
   expect(jpg.name).toBe("signature.jpg");
@@ -70,12 +71,15 @@ test("thumb impression, ink colour, keeping the whole photo and turning it", asy
   await page.goto("/signature-cleaner");
   await input(page).setInputFiles(await photo(page, "thumb.jpg"));
   await page.getByRole("combobox", { name: "What is it?" }).selectOption("thumb");
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: "Download JPG" })).toBeVisible();
   expect((await save(page, "Download JPG")).name).toBe("thumb-impression.jpg");
   await page.getByRole("combobox", { name: "Ink colour" }).selectOption("black");
   await page.getByLabel("Cut close to the ink").uncheck();
+  await page.getByTestId("action").click();
   await expect.poll(async () => { const { width, height } = await look(page, (await save(page, "Download see-through PNG")).data); return width / height; }).toBeCloseTo(1000 / 600, 1);
   await page.getByRole("button", { name: "Turn" }).click();
+  await page.getByTestId("action").click();
   await expect.poll(async () => { const { width, height } = await look(page, (await save(page, "Download see-through PNG")).data); return width / height; }).toBeCloseTo(600 / 1000, 1);
 });
 
@@ -83,11 +87,13 @@ test("blank paper, a broken file and impossible limits get plain messages", asyn
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/signature-cleaner");
   await input(page).setInputFiles(await photo(page, "blank.jpg", false));
+  await page.getByTestId("action").click();
   await expect(page.getByText(/no ink found/i)).toBeVisible();
   await expect(page.getByRole("link", { name: /download/i })).toHaveCount(0);
   await input(page).setInputFiles({ name: "bad.jpg", mimeType: "image/jpeg", buffer: Buffer.from("nope") });
   await expect(page.getByText(/could not be opened/i)).toBeVisible();
   await input(page).setInputFiles(await photo(page, "sign.jpg"));
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: "Download JPG" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("combobox", { name: "Size for" }).selectOption("own");

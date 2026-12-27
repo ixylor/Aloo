@@ -10,6 +10,7 @@ test.describe("crop-image", () => {
     await page.goto("/crop-image");
     await page.locator("input[type=file]").first().setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: await makeImage(page, 1200, 800) });
     await page.getByRole("button", { name: /square|1\s*:\s*1/i }).click();
+    await page.getByTestId("action").click();
     expect(await imageInfo(page, (await download(page)).data)).toEqual({ width: 800, height: 800 });
   });
   test("exact crop box via number inputs", async ({ page }) => {
@@ -20,6 +21,7 @@ test.describe("crop-image", () => {
     await page.getByLabel(/^y\b|^top\b/i).first().fill("50");
     await page.getByLabel(/width/i).first().fill("300");
     await page.getByLabel(/height/i).first().fill("200");
+    await page.getByTestId("action").click();
     expect(await imageInfo(page, (await download(page)).data)).toEqual({ width: 300, height: 200 });
   });
   test("typing a size in ratio mode is not rewritten mid-typing; arrows change it", async ({ page }) => {
@@ -52,6 +54,7 @@ test.describe("convert-image", () => {
       const src = fmt === "png" ? await makeImage(page, 300, 200, "image/webp") : await makeImage(page, 300, 200, "image/png");
       await page.locator("input[type=file]").first().setInputFiles({ name: "pic.any", mimeType: "image/png", buffer: src });
       await page.getByLabel(/convert to|save as|format/i).first().selectOption(fmt);
+      await page.getByTestId("action").click();
       const out = await download(page);
       expect([...out.data.subarray(0, 2)]).toEqual([...magic]);
       expect(out.name).toMatch(new RegExp(`\\.${fmt === "jpg" ? "jpe?g" : fmt}$`));
@@ -73,6 +76,7 @@ test.describe("convert-image", () => {
     }), "base64");
     await page.locator("input[type=file]").first().setInputFiles({ name: "t.png", mimeType: "image/png", buffer: png });
     await page.getByLabel(/convert to|save as|format/i).first().selectOption("jpg");
+    await page.getByTestId("action").click();
     const out = await download(page);
     const px = await page.evaluate(async (b64) => {
       const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < u.length; i++) u[i] = bin.charCodeAt(i);
@@ -86,6 +90,7 @@ test.describe("convert-image", () => {
     const jpg = await makeImage(page, 300, 200);
     await page.locator("input[type=file]").first().setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer: jpg });
     await page.getByLabel(/convert to|save as|format/i).first().selectOption("png");
+    await page.getByTestId("action").click();
     await expect(page.getByText(/Larger than the original \(.+ → .+\)\. PNG keeps every detail, so it is often bigger\./)).toBeVisible();
   });
   test("marks the option that matches the original format", async ({ page }) => {
@@ -114,6 +119,7 @@ test.describe("remove-exif", () => {
     const clean = await makeImage(page, 400, 300);
     const dirty = withExif(clean);
     await page.locator("input[type=file]").first().setInputFiles({ name: "holiday.jpg", mimeType: "image/jpeg", buffer: dirty });
+    await page.getByTestId("action").click();
     await expect(page.getByText(/location|gps|camera/i).first()).toBeVisible(); // tells the user what it found
     const out = (await download(page)).data;
     expect(out.includes(Buffer.from("Exif\0\0"))).toBe(false);
@@ -131,6 +137,7 @@ test.describe("remove-exif", () => {
     const type = Buffer.from("tEXt"); const len = Buffer.alloc(4); len.writeUInt32BE(text.length); const crcB = Buffer.alloc(4); crcB.writeUInt32BE(crc(Buffer.concat([type, text])));
     const withText = Buffer.concat([png.subarray(0, 33), len, type, text, crcB, png.subarray(33)]);
     await page.locator("input[type=file]").first().setInputFiles({ name: "p.png", mimeType: "image/png", buffer: withText });
+    await page.getByTestId("action").click();
     const out = (await download(page)).data;
     expect(out.includes(Buffer.from("secret-location"))).toBe(false);
     expect(await imageInfo(page, out)).toEqual({ width: 50, height: 50 });
@@ -144,6 +151,7 @@ test.describe("remove-exif", () => {
     const maker = block(0xe3, Buffer.from("Meta\0secret-device", "latin1"));
     const dirty = Buffer.concat([clean.subarray(0, 2), credentials, maker, clean.subarray(2)]);
     await page.locator("input[type=file]").first().setInputFiles({ name: "signed.jpg", mimeType: "image/jpeg", buffer: dirty });
+    await page.getByTestId("action").click();
     await expect(page.getByText(/Content Credentials/).first()).toBeVisible();
     await expect(page.getByText(/Other camera data/).first()).toBeVisible();
     const out = (await download(page)).data;
@@ -151,6 +159,7 @@ test.describe("remove-exif", () => {
     expect(out.includes(Buffer.from("secret-device"))).toBe(false);
     expect(await imageInfo(page, out)).toEqual({ width: 60, height: 40 });
     await page.locator("input[type=file]").first().setInputFiles({ name: "signed-clean.jpg", mimeType: "image/jpeg", buffer: out });
+    await page.getByTestId("action").click();
     await expect(page.getByText(/No hidden details found/).first()).toBeVisible();
   });
 });

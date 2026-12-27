@@ -14,7 +14,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
     <label><input id="protect-print" type="checkbox" checked /> Print it</label>
     <label><input id="protect-copy" type="checkbox" /> Copy text from it</label>
   </fieldset>
-  <p><button type="submit" id="protect-go" class="primary" disabled>Protect PDF</button></p>
+  <p><button type="submit" id="protect-go" data-testid="action" class="primary" disabled>Protect PDF</button></p>
 </form>
 <p id="protect-status" role="status"></p>
 <section aria-label="Results" id="protect-results" hidden></section>

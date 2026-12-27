@@ -1,3 +1,4 @@
+import { setAction } from "../shared/file-steps";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { formatBytes } from "../../lib/format";
 import { takeFile } from "../../lib/saved-data";
@@ -42,7 +43,6 @@ let backdrop: ImageBitmap | undefined;
 let selection: AbortController | undefined;
 // Every worker task runs in order, one after another.
 let queue = Promise.resolve();
-let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let saveVersion = 0;
 let hover: { x: number; y: number } | undefined;
 // Set once the person finder has worked on this page, so new photos use it straight away.
@@ -58,8 +58,8 @@ function startWorker() {
   return worker;
 }
 
-function task<T>(type: string, payload?: unknown, onProgress?: (value: number) => void): Promise<T> {
-  const signal = selection?.signal;
+function task<T>(type: string, payload?: unknown, onProgress?: (value: number) => void, stop?: AbortSignal): Promise<T> {
+  const signal = stop ?? selection?.signal;
   const run = queue.then(() => {
     if (!signal || signal.aborted) throw new DOMException("Stopped", "AbortError");
     return runTask<T>(startWorker(), type, payload, { signal, onProgress });
@@ -163,21 +163,20 @@ async function update(type: string, payload?: unknown) {
 
 function clearResult() {
   saveVersion++;
-  clearTimeout(saveTimer);
+  setAction();
   downloads.reset();
   result.replaceChildren();
   result.hidden = true;
   delete result.dataset.state;
 }
 
-/** Makes the download a moment after the last change. */
+
 function scheduleSave() {
   clearResult();
   if (!photo || !file) return;
   const version = saveVersion;
   const chosen = fill();
   const name = outputName(file.name, chosen);
-  result.setAttribute("aria-busy", "true");
   if (chosen === "image" && !backdrop) {
     result.removeAttribute("aria-busy");
     result.textContent = "Choose a background picture.";
@@ -185,10 +184,10 @@ function scheduleSave() {
     return;
   }
   const { width, height } = photo;
-  saveTimer = setTimeout(async () => {
+  setAction(async (signal) => {
     try {
-      const blob = await task<Blob>("save", { fill: chosen, colour: colourInput.value });
-      if (version !== saveVersion) return;
+      const blob = await task<Blob>("save", { fill: chosen, colour: colourInput.value }, undefined, signal);
+      if (signal.aborted || version !== saveVersion) return;
       const summary = document.createElement("p");
       summary.textContent = `${width} × ${height} px · ${chosen === "transparent" ? "PNG" : "JPG"} · ${formatBytes(blob.size)}`;
       result.dataset.state = "done";
@@ -196,9 +195,9 @@ function scheduleSave() {
       result.hidden = false;
       result.removeAttribute("aria-busy");
     } catch (error) {
-      if (version === saveVersion) showError(error);
+      if (!signal.aborted && version === saveVersion) showError(error);
     }
-  }, 400);
+  });
 }
 
 async function add(files: FileList | File[]) {
@@ -299,6 +298,7 @@ for (const input of document.querySelectorAll<HTMLInputElement>("[name=bg-source
   input.addEventListener("change", () => {
     showSource();
     if (source() === "people") {
+      clearResult();
       void checkDownloaded();
       if (photo && peopleReady) void findPeople();
     } else if (photo) {
@@ -327,11 +327,12 @@ colourInput.addEventListener("input", () => {
   radio.checked = true;
   pictureLabel.hidden = true;
   render();
+  scheduleSave();
 });
-colourInput.addEventListener("change", scheduleSave);
 pictureInput.addEventListener("change", async () => {
   const picked = pictureInput.files?.[0];
   if (!picked || !photo) return;
+  clearResult();
   try {
     backdrop?.close();
     backdrop = await task<ImageBitmap>("backdrop", picked);

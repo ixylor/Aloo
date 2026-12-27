@@ -5,7 +5,7 @@ import { capHeight, isPlainText, textWidth } from "../../lib/pdf-stamp";
 import { takeFile } from "../../lib/saved-data";
 import type { LockReply, MarkedReply, PageSizesReply } from "../../workers/pdfedit";
 import type { SignPictureRequest, SignRequest } from "../../workers/pdf-sign";
-import { drawStrokePart, drawStrokes, type Stroke } from "../signature-maker/strokes";
+import type { Stroke } from "../signature-maker/strokes";
 import { editCoverBoxes } from "../shared/cover-boxes";
 import { listenForImages } from "../shared/image-client";
 import { element, isPdf, messageOf, pdfWorker, resultRow, stopPdfWorker } from "../shared/pdf-client";
@@ -314,7 +314,7 @@ async function make() {
   const ids = [...photos.keys()];
   const marks = allMarks().map((mark) => mark.kind === "picture" ? { ...mark, picture: ids.indexOf(mark.picture) } : mark);
   const request: SignRequest = { file, marks, pictures };
-  const row = resultRow(results, "Making the PDF...", links);
+  const row = resultRow(results, "Making the PDF...", links, controller);
   refresh();
   try {
     const reply = await runTask<MarkedReply>(pdfWorker(), "sign", request, { signal, onProgress: (value) => { row.progress.value = value; } });
@@ -340,6 +340,7 @@ const put = $<HTMLButtonElement>("sign-put");
 const context = pad.getContext("2d");
 const strokes: Stroke[] = [];
 let active: { id: number; stroke: Stroke } | undefined;
+let pen: typeof import("../signature-maker/strokes") | undefined;
 
 function updatePad() {
   put.disabled = !strokes.length || Boolean(active) || addingPicture;
@@ -348,7 +349,7 @@ function updatePad() {
 
 function redrawPad() {
   context?.clearRect(0, 0, pad.width, pad.height);
-  if (context) drawStrokes(context, strokes);
+  if (context) pen?.drawStrokes(context, strokes);
   updatePad();
 }
 
@@ -362,7 +363,8 @@ function trace(event: PointerEvent) {
     const y = Math.max(0, Math.min(pad.height, (point.clientY - rect.top) / rect.height * pad.height));
     if (stroke.points.at(-1)?.x === x && stroke.points.at(-1)?.y === y) continue;
     const width = event.pointerType === "pen" && point.pressure ? 6 * (0.35 + 1.3 * point.pressure) : 6;
-    drawStrokePart(context, stroke, stroke.points.push({ x, y, width }) - 1);
+    stroke.points.push({ x, y, width });
+    pen?.drawStrokePart(context, stroke, stroke.points.length - 1);
   }
 }
 
@@ -370,15 +372,20 @@ function finishStroke(event: PointerEvent) {
   if (!context || active?.id !== event.pointerId) return;
   if (event.type === "pointerup") trace(event);
   const { stroke } = active;
-  if (stroke.points.length > 1) drawStrokePart(context, stroke, stroke.points.length - 1, true);
+  if (stroke.points.length > 1) pen?.drawStrokePart(context, stroke, stroke.points.length - 1, true);
   strokes.push(stroke);
   active = undefined;
   updatePad();
 }
 
-draw.addEventListener("click", () => {
-  if (!context) return setError("This browser could not open the drawing pad.");
-  dialog.showModal();
+draw.addEventListener("click", async () => {
+  try {
+    if (!context) throw new Error("No drawing");
+    pen ??= await import("../signature-maker/strokes");
+    if (!dialog.open && !draw.disabled) dialog.showModal();
+  } catch {
+    setError("The drawing pad could not open. Check your connection and try again.");
+  }
 });
 dialog.addEventListener("close", () => { active = undefined; strokes.length = 0; redrawPad(); });
 pad.addEventListener("pointerdown", (event) => {

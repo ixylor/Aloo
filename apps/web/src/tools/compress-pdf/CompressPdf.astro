@@ -18,7 +18,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
   </div>
   <p class="quiet" id="pdf-target-note">Photos and scans inside the PDF are saved again at the best quality that fits. Text stays sharp and can still be selected.</p>
 </fieldset>
-<p><button type="button" id="compress-go" class="primary" disabled>Compress PDF</button></p>
+<p><button type="button" id="compress-go" data-testid="action" class="primary" disabled>Compress PDF</button></p>
 <p id="compress-status" role="status"></p>
 <section aria-label="Results" id="compress-results" hidden></section>
 <p class="quiet">Only pictures are made smaller. Pages, text, links and forms are kept. If the size you ask for cannot be reached without making pages hard to read, Alloo says so and gives you the smallest file it could make.</p>

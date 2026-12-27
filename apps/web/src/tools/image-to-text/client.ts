@@ -1,3 +1,4 @@
+import { outputFiles } from "../shared/output-file";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { formatBytes } from "../../lib/format";
 import { isOcrLanguage, ocrFileName, type OcrLanguage } from "../../lib/ocr";
@@ -52,9 +53,11 @@ function setDownload() {
     download.hidden = true;
     return;
   }
-  link = URL.createObjectURL(new Blob([output.value], { type: "text/plain;charset=utf-8" }));
+  const blob = new Blob([output.value], { type: "text/plain;charset=utf-8" });
+    link = URL.createObjectURL(blob);
   download.href = link;
   download.download = ocrFileName(chosen.name, "txt");
+    outputFiles.set(download, blob);
   download.textContent = `Download ${download.download}`;
   download.hidden = false;
 }

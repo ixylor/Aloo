@@ -36,6 +36,7 @@ for (const id of ["passport-photo", "ibps-photo", "ibps-signature"]) {
     await page.goto("/photo-for-forms");
     await page.getByLabel(/form|preset|what is this for/i).first().selectOption(id);
     await page.locator("input[type=file]").first().setInputFiles({ name: "me.jpg", mimeType: "image/jpeg", buffer: await photo(page) });
+    await page.getByTestId("action").click();
     const out = await download(page);
     expect(await dims(page, out)).toEqual([p.widthPx, p.heightPx]);
     expect(out.length).toBeLessThanOrEqual(p.maxKB * 1024);
@@ -56,6 +57,7 @@ test("custom size: width, height and KB range typed by the user", async ({ page 
   await page.getByLabel(/min/i).first().fill("15");
   await page.getByLabel(/max/i).first().fill("40");
   await page.locator("input[type=file]").first().setInputFiles({ name: "me.jpg", mimeType: "image/jpeg", buffer: await photo(page) });
+  await page.getByTestId("action").click();
   const out = await download(page);
   expect(await dims(page, out)).toEqual([300, 400]);
   expect(out.length).toBeGreaterThanOrEqual(15 * 1024);
@@ -72,6 +74,7 @@ test("saved photos say 300 DPI and start with a JFIF header", async ({ page }) =
   await page.goto("/photo-for-forms");
   await page.getByLabel(/what is this for/i).first().selectOption("ibps-signature");
   await page.locator("input[type=file]").first().setInputFiles({ name: "sig.jpg", mimeType: "image/jpeg", buffer: await photo(page, 800, 300) });
+  await page.getByTestId("action").click();
   const out = await download(page);
   expect([...out.subarray(0, 4)]).toEqual([0xff, 0xd8, 0xff, 0xe0]);
   expect(out.subarray(6, 10).toString()).toBe("JFIF");

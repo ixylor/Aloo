@@ -1,3 +1,5 @@
+import { outputFiles } from "../shared/output-file";
+import { setAction } from "../shared/file-steps";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { takeFile } from "../../lib/saved-data";
 import { formatBytes } from "../../lib/format";
@@ -35,7 +37,7 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = "") {
 
 function startOver() {
   added = [];
-  void join();
+  refresh();
 }
 
 function startOverButton() {
@@ -66,18 +68,16 @@ async function hash(joined: File, row: HTMLElement, signal: AbortSignal) {
   }
 }
 
-async function join() {
+function refresh() {
   active?.abort();
-  const controller = new AbortController();
-  active = controller;
+  stopWorker();
   if (link) URL.revokeObjectURL(link);
   link = undefined;
   status.textContent = "";
-  if (!added.length) {
-    results.hidden = true;
-    results.replaceChildren();
-    return;
-  }
+  results.hidden = true;
+  results.replaceChildren();
+  setAction();
+  if (!added.length) return;
   const plan = orderParts(added);
   const row = element("article");
   row.className = "result";
@@ -88,6 +88,25 @@ async function join() {
     row.append(element("p", plan.problem), startOverButton());
     return;
   }
+  results.hidden = true;
+  setAction((signal) => join(plan, signal));
+}
+
+async function join(plan: Exclude<ReturnType<typeof orderParts<File>>, { problem: string }>, signal: AbortSignal) {
+  active = new AbortController();
+  const controller = active;
+  signal.addEventListener("abort", () => {
+    controller.abort();
+    stopWorker();
+    if (link) URL.revokeObjectURL(link);
+    link = undefined;
+    results.hidden = true;
+    results.replaceChildren();
+  }, { once: true });
+  const row = element("article");
+  row.className = "result";
+  results.replaceChildren(row);
+  results.hidden = false;
   // A file made of the parts themselves: the browser reads each part from disk as it saves.
   const joined = new File(plan.parts, plan.name, { type: "application/octet-stream" });
   link = URL.createObjectURL(joined);
@@ -100,6 +119,7 @@ async function join() {
   anchor.className = "download";
   anchor.href = link;
   anchor.download = plan.name;
+  outputFiles.set(anchor, joined);
   row.append(headline, anchor, element("p", "In this order:"), order,
     element("p", "If the file had more parts after the last one here, add them too."), startOverButton());
   try {
@@ -115,10 +135,10 @@ function add(files: FileList | File[]) {
     added = added.filter((old) => !(old.name === file.name && old.size === file.size));
     added.push(file);
   }
-  void join();
+  refresh();
 }
 
-checksum.addEventListener("change", () => void join());
+checksum.addEventListener("change", refresh);
 listenForImages(add, () => true);
 takeFile("/join-files").then((handed) => {
   if (handed && !added.length) add([handed]);

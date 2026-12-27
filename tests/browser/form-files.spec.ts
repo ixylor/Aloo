@@ -48,6 +48,7 @@ test("photo DPI: shows it, changes it, and the picture stays exactly the same", 
   await input(page).setInputFiles({ name: "scan.jpg", mimeType: "image/jpeg", buffer: original });
   await page.getByLabel("New DPI").fill("300");
   await expect(page.getByText(/prints at 50\.8 × 25\.4 mm/i)).toBeVisible();
+  await page.getByTestId("action").click();
   const saved = await download(page);
   expect(saved.name).toBe("scan-300dpi.jpg");
   expect(saved.data.subarray(-2000)).toEqual(original.subarray(-2000));
@@ -66,6 +67,7 @@ test("bigger file: reaches the KB asked for, not a byte past a sensible margin, 
   await input(page).setInputFiles({ name: "me.jpg", mimeType: "image/jpeg", buffer: original });
   await page.getByLabel("Make it at least (KB)").fill("100");
   await expect(page.getByText(/does not look any sharper/i)).toBeVisible();
+  await page.getByTestId("action").click();
   const saved = await download(page);
   expect(saved.name).toBe("me-100kb.jpg");
   expect(saved.data.length).toBeGreaterThanOrEqual(100 * 1024);
@@ -73,6 +75,7 @@ test("bigger file: reaches the KB asked for, not a byte past a sensible margin, 
   expect(saved.data.subarray(-1000)).toEqual(original.subarray(-1000));
   expect(await imageInfo(page, saved.data)).toEqual({ width: 300, height: 200 });
   await page.getByLabel("Make it at least (KB)").fill("1");
+  await page.getByTestId("action").click();
   await expect(page.getByText(/already/i)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

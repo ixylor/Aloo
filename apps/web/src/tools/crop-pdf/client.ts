@@ -194,7 +194,7 @@ async function crop() {
   const margins = marginsOf(box, page);
   const which = onePage() ? shownPage : null;
   const name = editedName(chosen.file.name, "cropped");
-  const row = resultRow(results, `Cropping ${chosen.file.name}…`, links);
+  const row = resultRow(results, `Cropping ${chosen.file.name}…`, links, controller);
   try {
     const reply = await runTask<MarkedReply>(pdfWorker(), "crop", { file: chosen.file, margins, page: which } satisfies CropRequest,
       { signal: controller.signal });

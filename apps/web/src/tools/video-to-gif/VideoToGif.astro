@@ -56,7 +56,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
     </div>
     <p id="gif-estimate" aria-live="polite"></p>
   </fieldset>
-  <p><button type="button" id="gif-go" class="primary" disabled>Make GIF</button></p>
+  <p><button type="button" id="gif-go" data-testid="action" class="primary" disabled>Make GIF</button></p>
 </section>
 <section aria-label="Results" id="gif-results" hidden></section>
 <p class="quiet">The video stays on this device. The first time, the video tool (about 1.5 MB) loads once. It is made with <a href="https://ffmpeg.org/">FFmpeg</a> (LGPL 2.1 or later; how to rebuild it is in the source code).</p>

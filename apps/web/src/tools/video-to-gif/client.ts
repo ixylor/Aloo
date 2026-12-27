@@ -1,3 +1,4 @@
+import { outputFiles } from "../shared/output-file";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { formatBytes } from "../../lib/format";
 import { clampRange, formatTime, gifName, gifProblem, gifSize, type ProbeInfo } from "../../lib/media";
@@ -160,6 +161,7 @@ async function make() {
     link.className = "download";
     link.href = url;
     link.download = name;
+    outputFiles.set(link, reply.blob);
     row.dataset.state = "done";
     line.replaceChildren(element("strong", name), ` · ${formatBytes(reply.blob.size)} · made in ${seconds(reply.milliseconds)} s`);
     row.replaceChildren(line, picture, link);

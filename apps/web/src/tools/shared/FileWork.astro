@@ -1,0 +1,32 @@
+---
+import { getTool } from "../../../../../packages/tool-registry/src/index";
+import { workArea } from "./work-area-config";
+import "./file-steps.css";
+
+const { id } = Astro.props;
+const { action, editor, next } = workArea(id)!;
+const choices = next.filter((route) => route !== id).map((route) => [getTool(route)!.route, getTool(route)!.name]);
+---
+<div class="file-work" data-editor={editor} data-next={JSON.stringify(id === "redact-pdf" ? [] : choices)}>
+  <section class="stage" aria-label="File and preview">
+    <div data-selected hidden></div>
+    <div data-finished-preview hidden></div>
+    <p data-carried role="status" hidden></p>
+  </section>
+  <div class="file-panel">
+    <slot />
+    {action && <div class="file-action">
+      <button type="button" class="btn primary main" data-testid="action" disabled>{action}</button>
+      <p data-action-note role="status">Choose a file first.</p>
+      <div data-working hidden>
+        <p role="status"><span class="file-loader" aria-hidden="true"></span> Working…</p>
+        <button type="button" class="btn" data-cancel-work>Cancel</button>
+      </div>
+    </div>}
+    <section class="file-next" aria-label="What next?" hidden></section>
+  </div>
+</div>
+<script>
+  import { setupWorkArea } from "./file-steps";
+  setupWorkArea();
+</script>

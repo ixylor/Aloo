@@ -53,7 +53,7 @@ async function rotate() {
   const controller = new AbortController();
   active = controller;
   const name = editedName(chosen.file.name, "rotated");
-  const row = resultRow(results, `Turning pages of ${chosen.file.name}…`, links);
+  const row = resultRow(results, `Turning pages of ${chosen.file.name}…`, links, controller);
   go.disabled = true;
   try {
     const reply = await runTask<PdfReply>(pdfWorker(), "rotate",

@@ -1,0 +1,32 @@
+/* The result: loaded with finished-file.ts, when there is one. */
+@layer tool {
+  .file-work .result-picture { display: block; max-inline-size: 100%; max-block-size: 260px; margin-block: .75rem; border-radius: 12px }
+  .file-work .file-next > div { display: grid; gap: .4rem }
+  .file-work .file-next a {
+    display: grid; min-height: 64px; padding: .75rem 1rem; margin-block: .4rem;
+    background: var(--soft); color: var(--ink); border-radius: 18px; align-content: center;
+  }
+  .file-work .file-next a:first-child { background: var(--tint) }
+  .file-work .file-next a:hover { background: var(--hover) }
+  .file-work .file-next small { display: block; color: var(--muted) }
+  .file-work .file-next button { min-block-size: 44px }
+  .file-work .result-size { font-size: clamp(1.9rem, 4vw, 2.75rem); font-weight: 750; line-height: 1.1 }
+  .file-work .compare { position: relative; margin-inline: auto; max-height: 450px; border-radius: 14px; overflow: hidden }
+  .file-work .compare canvas { width: 100%; height: 100%; object-fit: fill }
+  .file-work .compare .before, .file-work .compare input { position: absolute; inset: 0 }
+  .file-work .compare b {
+    position: absolute; inset: .6rem auto auto .6rem; color: var(--paper);
+    background: var(--ink); padding: .25rem .65rem; border-radius: 2rem; font-size: .875rem;
+  }
+  .file-work .compare .end { inset-inline: auto .6rem }
+  .file-work .compare .line { position: absolute; inset-block: 0; width: 3px; background: white; pointer-events: none }
+  .file-work .compare .line::after {
+    content: "↔"; position: absolute; inset-block-start: 50%; inset-inline-start: 0;
+    translate: -50% -50%; display: grid; place-items: center; width: 44px; height: 44px;
+    border: 3px solid white; border-radius: 50%; background: var(--ink); color: var(--paper);
+  }
+  .file-work .compare input { width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize }
+  .file-work .compare:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px }
+  .file-work [data-finished-preview] > canvas { border-radius: 14px }
+  .file-work .result[data-state=missed] { background: var(--bad); color: var(--bad-ink) }
+}

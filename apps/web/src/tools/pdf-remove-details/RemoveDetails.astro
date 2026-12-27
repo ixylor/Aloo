@@ -8,7 +8,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
   <dl id="details-list"></dl>
   <label id="details-thumbs" hidden><input id="details-thumbs-box" type="checkbox" /> Also remove the small page previews</label>
 </section>
-<p><button type="button" id="details-go" class="primary" disabled>Remove details</button></p>
+<p><button type="button" id="details-go" data-testid="action" class="primary" disabled>Remove details</button></p>
 <section aria-label="Results" id="details-results" hidden></section>
 <p class="quiet">Removes the title, author, the apps used, dates and other hidden document details. What you see on the pages (text, pictures, signatures, form fields) stays exactly the same.</p>
 <script>

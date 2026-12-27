@@ -46,7 +46,7 @@ async function repair() {
   const controller = new AbortController();
   active = controller;
   const name = editedName(chosen.file.name, "repaired");
-  const row = resultRow(results, `Repairing ${chosen.file.name}…`, links);
+  const row = resultRow(results, `Repairing ${chosen.file.name}…`, links, controller);
   go.disabled = true;
   try {
     const reply = await runTask<RepairReply>(pdfWorker(), "repair", { file: chosen.file } satisfies FileRequest, { signal: controller.signal });

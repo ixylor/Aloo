@@ -55,7 +55,7 @@ import PdfPagePreview from "../shared/PdfPagePreview.astro";
   </label>
   <p id="number-example" class="quiet" aria-live="polite"></p>
 </fieldset>
-<p><button type="button" id="number-go" class="primary" disabled>Add page numbers</button></p>
+<p><button type="button" id="number-go" data-testid="action" class="primary" disabled>Add page numbers</button></p>
 <p id="number-status" role="status"></p>
 <section aria-label="Results" id="number-results" hidden></section>
 <PdfPagePreview id="number-preview" caption="Page 1 of the new PDF" />

@@ -34,12 +34,14 @@ test("two people side by side, at the exact size and under the KB limit", async 
   await page.getByLabel("Width (px)").fill("800");
   await page.getByLabel("Height (px)").fill("500");
   await page.getByLabel("Largest size (KB)").fill("40");
+  await page.getByTestId("action").click();
   await expect(page.getByText(/800 × 500 px/)).toBeVisible();
   const saved = await download(page);
   expect(saved.name).toBe("joint-photo.jpg");
   expect(saved.data.length).toBeLessThanOrEqual(40_000);
   expect(await look(page, saved.data, [[.25, .5], [.75, .5], [.02, .02], [.98, .98]])).toEqual({ width: 800, height: 500, colors: ["red", "blue", "red", "blue"] });
   await page.getByRole("button", { name: "Swap" }).click();
+  await page.getByTestId("action").click();
   await expect.poll(async () => (await look(page, (await download(page)).data, [[.25, .5], [.75, .5]])).colors).toEqual(["blue", "red"]);
 });
 
@@ -50,6 +52,7 @@ test("photo with signature: grey paper turns white, the whole signature shows, n
   await page.getByLabel("Signature", { exact: true }).setInputFiles(await picture(page, "sign.png", "ink", 1000, 300));
   await page.getByLabel("Name", { exact: true }).fill("RAVI KUMAR");
   await page.getByLabel("Date", { exact: true }).fill("27-12-2026");
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: /download/i })).toHaveCount(1);
   const saved = await download(page);
   expect(saved.name).toBe("photo-with-signature.jpg");
@@ -73,6 +76,7 @@ test("only a name and date on one photo", async ({ page }) => {
   await page.getByLabel("Photo", { exact: true }).setInputFiles(await picture(page, "ravi.png", "#dc1e1e"));
   await expect(page.getByText("Type a name or a date.")).toBeVisible();
   await page.getByLabel("Date", { exact: true }).fill("27-12-2026");
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: /download/i })).toHaveCount(1);
   const saved = await download(page);
   expect(saved.name).toBe("photo-with-name.jpg");
@@ -86,11 +90,13 @@ test("moving the crop, impossible limits, broken files and narrow screens", asyn
   await expect(page.getByText(/bad\.jpg.*could not be opened/i)).toBeVisible();
   await page.getByLabel("First person").setInputFiles(await picture(page, "a.png", "#dc1e1e"));
   await page.getByLabel("Second person").setInputFiles(await picture(page, "b.png", "#1e1edc"));
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: /download/i })).toHaveCount(1);
   await page.getByRole("button", { name: "Adjust first person" }).click();
   await page.getByRole("button", { name: "Crop frame" }).focus();
   await page.keyboard.press("ArrowDown");
   await page.getByRole("button", { name: "Done" }).click();
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: /download/i })).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByLabel("Smallest size (KB)").fill("90");
@@ -98,6 +104,7 @@ test("moving the crop, impossible limits, broken files and narrow screens", asyn
   await expect(page.getByText(/smallest size must be less than the largest/i)).toBeVisible();
   await expect(page.getByRole("link", { name: /download/i })).toHaveCount(0);
   await page.getByLabel("Largest size (KB)").fill("120");
+  await page.getByTestId("action").click();
   const saved = await download(page);
   expect(saved.data.length).toBeGreaterThanOrEqual(90 * 1024);
   expect(saved.data.length).toBeLessThanOrEqual(120_000);

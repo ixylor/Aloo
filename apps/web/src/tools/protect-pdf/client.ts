@@ -49,7 +49,7 @@ async function protect() {
   const controller = new AbortController();
   active = controller;
   const name = editedName(chosen.file.name, "protected");
-  const row = resultRow(results, `Protecting ${chosen.file.name}…`, links);
+  const row = resultRow(results, `Protecting ${chosen.file.name}…`, links, controller);
   go.disabled = true;
   try {
     const request: ProtectRequest = { file: chosen.file, password: password.value, print: print.checked, copy: copy.checked };

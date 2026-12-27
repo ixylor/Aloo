@@ -90,6 +90,7 @@ test("compress image to a target size (e.g. under 50 KB) without uploading", asy
   expect(jpg.length).toBeGreaterThan(300 * 1024);
   await page.getByLabel(/target size|max(imum)? size|under/i).fill("50 KB");
   await page.locator("input[type=file]").first().setInputFiles(file("photo.jpg", jpg, "image/jpeg"));
+  await page.getByTestId("action").click();
   await expect(page.getByText(/KB/).first()).toBeVisible();
   const size = await downloadSize(page);
   expect(size).toBeLessThanOrEqual(50 * 1024);

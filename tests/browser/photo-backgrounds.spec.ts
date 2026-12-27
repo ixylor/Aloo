@@ -26,6 +26,7 @@ test("photo for forms: a busy background becomes white once the person is found,
   const models = modelRequests(page);
   await page.goto("/photo-for-forms");
   await input(page).setInputFiles(await person(page));
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: /download/i })).toBeVisible();
   await page.getByLabel(/white background/i).first().check();
   await expect(page.getByText(/background is not plain/i)).toBeVisible();
@@ -33,6 +34,7 @@ test("photo for forms: a busy background becomes white once the person is found,
   expect(models).toEqual([]);
   await page.getByRole("button", { name: "Find the person" }).click();
   await expect(page.getByText(/background is not plain/i)).toBeHidden({ timeout: 200_000 });
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: /download/i })).toBeVisible();
   expect(models.length).toBeGreaterThan(0);
   const spots: [number, number][] = [[.03, .03], [.97, .03], [.03, .4], [.97, .4], [.5, .35]];
@@ -40,10 +42,12 @@ test("photo for forms: a busy background becomes white once the person is found,
   // Moving the crop keeps the white background without asking again.
   await page.getByRole("button", { name: "Move crop frame" }).focus();
   await page.keyboard.press("ArrowDown");
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: /download/i })).toBeVisible();
   expect((await look(page, (await download(page)).data, spots)).slice(0, 4)).toEqual(["white", "white", "white", "white"]);
   // The original background comes back when asked.
   await page.getByLabel(/white background/i).first().uncheck();
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: /download/i })).toBeVisible();
   expect((await look(page, (await download(page)).data, spots))[0]).toBe("other");
 });
@@ -78,5 +82,6 @@ test("if the person finder can't be downloaded, the page says so and the photo c
   await page.getByLabel(/white background/i).first().check();
   await page.getByRole("button", { name: "Find the person" }).click();
   await expect(page.getByText(/could not (be )?download|check your connection/i).first()).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: /download/i })).toBeVisible();
 });

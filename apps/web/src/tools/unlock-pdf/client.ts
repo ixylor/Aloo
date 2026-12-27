@@ -60,7 +60,7 @@ async function unlock() {
   const controller = new AbortController();
   active = controller;
   const name = editedName(chosen.file.name, "unlocked");
-  const row = resultRow(results, `Opening ${chosen.file.name}…`, links);
+  const row = resultRow(results, `Opening ${chosen.file.name}…`, links, controller);
   go.disabled = true;
   try {
     const request: UnlockRequest = { file: chosen.file, password: needsPassword ? password.value : "" };

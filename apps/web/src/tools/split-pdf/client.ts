@@ -107,7 +107,7 @@ async function split() {
   reset();
   const controller = new AbortController();
   active = controller;
-  const row = resultRow(results, `Splitting ${chosen.file.name}…`, links);
+  const row = resultRow(results, `Splitting ${chosen.file.name}…`, links, controller);
   go.disabled = true;
   const onProgress = (value: number) => { row.progress.value = value; };
   try {

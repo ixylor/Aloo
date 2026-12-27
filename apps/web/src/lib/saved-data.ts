@@ -19,23 +19,27 @@ async function handoff<T>(action: (store: IDBObjectStore) => IDBRequest<T>): Pro
   }
 }
 
-export function saveFile(route: string, file: File) {
-  return handoff((store) => store.put({ route, file }, handoffKey));
+export const privateFileRoute = (route: string) => route === "/id-card-print" || route === "/redact-pdf";
+
+export function saveFile(route: string, file: File, from?: string) {
+  if (privateFileRoute(route)) return Promise.resolve();
+  return handoff((store) => store.put({ route, file, from }, handoffKey));
 }
 
 export async function takeFile(route: string): Promise<File | undefined> {
-  let file: File | undefined;
+  let picked: { file: File; from?: string } | undefined;
   await handoff((store) => {
     const request = store.get(handoffKey);
     request.onsuccess = () => {
-      if (request.result?.route === route) {
-        file = request.result.file;
-        store.delete(handoffKey);
-      }
+      if (request.result?.route === route && !privateFileRoute(route)) picked = request.result;
+      if (request.result) store.delete(handoffKey);
     };
     return request;
   });
-  return file;
+  if (picked && document.querySelector(".file-work")) {
+    document.dispatchEvent(new CustomEvent("alloo:file-selection", { detail: { files: [picked.file], from: picked.from ?? "the homepage" } }));
+  }
+  return picked?.file;
 }
 
 export async function clearSavedData() {

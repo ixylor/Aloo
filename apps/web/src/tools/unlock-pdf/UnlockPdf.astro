@@ -9,7 +9,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
     <input id="unlock-password" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" /></p>
     <label><input id="unlock-show" type="checkbox" /> Show password</label>
   </div>
-  <p><button type="submit" id="unlock-go" class="primary">Open</button></p>
+  <p><button type="submit" id="unlock-go" data-testid="action" class="primary">Open</button></p>
 </form>
 <p id="unlock-status" role="status"></p>
 <section aria-label="Results" id="unlock-results" hidden></section>

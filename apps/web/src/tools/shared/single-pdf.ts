@@ -40,7 +40,20 @@ export function onePdf<T>(route: string, info: HTMLElement, options: {
       if (run !== attempt) return;
       info.classList.add("result");
       info.dataset.state = "error";
-      info.textContent = `${file.name}: ${messageOf(error, "This PDF could not be read.")}`;
+      const message = messageOf(error, "This PDF could not be read.");
+      info.textContent = `${file.name}: ${message}`;
+      if (route !== "/unlock-pdf" && /Unlock it first/i.test(message)) {
+        const { bringFile } = await import("./finished-file");
+        if (run !== attempt) return;
+        const link = document.createElement("a");
+        link.className = "btn";
+        link.href = "/unlock-pdf";
+        link.textContent = "Unlock this PDF";
+        const note = document.createElement("span");
+        note.setAttribute("role", "status");
+        bringFile(link, () => file, note);
+        info.append(" ", link, note);
+      }
     }
   }
 

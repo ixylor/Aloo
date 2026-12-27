@@ -16,7 +16,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
   <label><input type="radio" name="rotate-which" value="some" /> Only these pages</label>
   <input id="rotate-pages" type="text" autocomplete="off" spellcheck="false" placeholder="for example 1-3, 5, 8-" aria-label="Pages to turn" disabled />
 </fieldset>
-<p><button type="button" id="rotate-go" class="primary" disabled>Rotate PDF</button></p>
+<p><button type="button" id="rotate-go" data-testid="action" class="primary" disabled>Rotate PDF</button></p>
 <p id="rotate-status" role="status"></p>
 <section aria-label="Results" id="rotate-results" hidden></section>
 <p class="quiet">Pages are turned as they are: text, pictures and quality stay the same.</p>

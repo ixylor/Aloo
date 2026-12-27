@@ -133,7 +133,7 @@ async function save() {
   const format = formatChoice.value as ImageFormat;
   const dpi = Number(dpiChoice.value);
   const zip = planned.pages.length > 1 && zipChoice.value === "zip";
-  const row = resultRow(results, `Drawing ${pagesLabel(planned.pages.length)} of ${chosen.file.name}…`, links);
+  const row = resultRow(results, `Drawing ${pagesLabel(planned.pages.length)} of ${chosen.file.name}…`, links, controller);
   const list = element("ol");
   go.disabled = true;
   try {

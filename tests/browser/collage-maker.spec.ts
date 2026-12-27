@@ -22,6 +22,7 @@ test("photos fill a collage in order; shape, gap and background follow the setti
   await input(page).setInputFiles((await three(page)).slice(0, 1));
   await expect(page.getByText("Add at least 2 photos.")).toBeVisible();
   await input(page).setInputFiles((await three(page)).slice(1, 2));
+  await page.getByTestId("action").click();
   const saved = await download(page);
   expect(saved.name).toBe("collage.jpg");
   const seen = await look(page, saved.data, [[.02, .02], [.98, .98], [.001, .001]]);
@@ -29,11 +30,14 @@ test("photos fill a collage in order; shape, gap and background follow the setti
   expect(seen.colors).toEqual(["red", "green", "white"]);
   await page.getByRole("combobox", { name: "Picture shape" }).selectOption("16:9");
   await page.getByRole("slider", { name: "Gap" }).fill("0");
+  await page.getByTestId("action").click();
   await expect.poll(async () => { const { width, height, colors } = await look(page, (await download(page)).data, [[0, 0]]); return [width, height, ...colors]; }).toEqual([2400, 1350, "red"]);
   await page.getByRole("slider", { name: "Gap" }).fill("30");
   await page.getByLabel("Gap colour").fill("#000000");
+  await page.getByTestId("action").click();
   await expect.poll(async () => (await look(page, (await download(page)).data, [[.001, .001]])).colors).toEqual(["black"]);
   await page.getByRole("combobox", { name: "Save as" }).selectOption("png");
+  await page.getByTestId("action").click();
   await expect.poll(async () => (await download(page)).name).toBe("collage.png");
 });
 
@@ -43,15 +47,19 @@ test("layouts change with the number of photos; order, removing and adjusting", 
   const layouts = page.getByRole("combobox", { name: "Layout" }).getByRole("option");
   const before = await layouts.allTextContents();
   expect(before.length).toBeGreaterThanOrEqual(2);
+  await page.getByTestId("action").click();
   await expect.poll(async () => (await look(page, (await download(page)).data, [[.02, .02]])).colors).toEqual(["red"]);
   await page.getByRole("button", { name: "Move green.png up" }).click();
+  await page.getByTestId("action").click();
   await expect.poll(async () => (await look(page, (await download(page)).data, [[.02, .02]])).colors).toEqual(["green"]);
   await page.getByRole("button", { name: "Adjust green.png" }).click();
   await page.getByRole("button", { name: "Crop frame" }).focus();
   await page.keyboard.press("ArrowRight");
   await page.getByRole("button", { name: "Done" }).click();
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: /download/i })).toHaveCount(1);
   await page.getByRole("button", { name: "Remove green.png" }).click();
+  await page.getByTestId("action").click();
   await expect.poll(async () => (await look(page, (await download(page)).data, [[.02, .02], [.98, .98]])).colors).toEqual(["red", "blue"]);
   expect(await layouts.allTextContents()).not.toEqual(before);
 });
@@ -62,6 +70,7 @@ test("too many photos, broken files and a narrow screen", async ({ page }) => {
   const [red] = await three(page);
   await input(page).setInputFiles([...Array(10).fill(0).map((_, i) => ({ ...red, name: `a-very-long-name-from-a-phone-camera-${i}.png` })), { name: "bad.jpg", mimeType: "image/jpeg", buffer: Buffer.from("nope") }]);
   await expect(page.getByText(/up to 9 photos/i)).toBeVisible();
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: /download/i })).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.goto("/collage-maker");

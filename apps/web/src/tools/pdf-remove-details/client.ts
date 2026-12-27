@@ -56,7 +56,7 @@ async function remove() {
   const controller = new AbortController();
   active = controller;
   const name = editedName(chosen.file.name, "clean");
-  const row = resultRow(results, `Removing details from ${chosen.file.name}…`, links);
+  const row = resultRow(results, `Removing details from ${chosen.file.name}…`, links, controller);
   go.disabled = true;
   try {
     const request: RemoveDetailsRequest = { file: chosen.file, thumbnails: thumbsBox.checked };

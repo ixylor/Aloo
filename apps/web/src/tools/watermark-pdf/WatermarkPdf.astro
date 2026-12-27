@@ -78,7 +78,7 @@ const spotName = (spot: string) => spot[0].toUpperCase() + spot.slice(1).replace
     <input id="mark-pages" type="text" autocomplete="off" spellcheck="false" placeholder="All pages, or for example 1-3, 8-" />
   </label>
 </fieldset>
-<p><button type="button" id="watermark-go" class="primary" disabled>Add watermark</button></p>
+<p><button type="button" id="watermark-go" data-testid="action" class="primary" disabled>Add watermark</button></p>
 <p id="watermark-status" role="status"></p>
 <section aria-label="Results" id="watermark-results" hidden></section>
 <PdfPagePreview id="watermark-preview" caption="Page 1 of the new PDF" />

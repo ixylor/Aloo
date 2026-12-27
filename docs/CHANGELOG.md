@@ -1,11 +1,15 @@
 # Changelog
 
-## New look: a sidebar with pinned tools
+## New look: pinned tools and clearer file steps
 
 - Pin favourite tools, put them in your own order, and find them on every page. Your most-used tools sit just below.
 - The homepage has a new search box, four shortcuts, and a short list of choices when you add a file. Search recognises everyday phrases in English, Hindi, and Hindi typed in Latin letters.
 
-Not done: tools still start by themselves; the steps with an action button, preview and next tool come next.
+- Picture and file tools wait for their action button. You can keep adjusting the settings and see the preview while you work.
+- The work area shows the file beside its settings on a wide screen and above them on a phone. After one finished file, What next? can bring it or the original to another tool. ID card print and Hide parts of a PDF open empty.
+- Send files loads the pairing code when it has to connect.
+
+Not done: the error picture.
 
 ## Ready to go live
 

@@ -1,3 +1,5 @@
+import { setAction } from "../shared/file-steps";
+import { outputFiles } from "../shared/output-file";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { formPresets, toPixels, type PhysicalUnit } from "../../lib/form-presets";
 import { takeFile } from "../../lib/saved-data";
@@ -40,8 +42,8 @@ let photo: PhotoPreview | undefined;
 let opening: AbortController | undefined;
 let preparing: AbortController | undefined;
 let finding: AbortController | undefined;
+let checking: AbortController | undefined;
 let findError = "";
-let timer: ReturnType<typeof setTimeout>;
 let previewUrl: string | undefined;
 let outputUrl: string | undefined;
 let position: Position = facePosition;
@@ -76,14 +78,13 @@ function discardDownload() {
   }
 }
 
-function clearResult(keepDownload = false) {
-  clearTimeout(timer);
+function clearResult() {
+  checking?.abort();
+  setAction();
   preparing?.abort();
   progress.hidden = true;
-  if (!keepDownload) {
-    result.hidden = true;
-    discardDownload();
-  }
+  result.hidden = true;
+  discardDownload();
 }
 
 function updateFrame(options: PhotoSettings) {
@@ -94,8 +95,8 @@ function updateFrame(options: PhotoSettings) {
   crop.hidden = false;
 }
 
-function refresh(delay = 0, keepDownload = false) {
-  clearResult(keepDownload);
+function refresh() {
+  clearResult();
   if (!wantsPerson()) finder.hide();
   pixelSize.hidden = true;
   let options: ReturnType<typeof settings>;
@@ -114,13 +115,29 @@ function refresh(delay = 0, keepDownload = false) {
     return;
   }
   updateFrame(options);
-  timer = setTimeout(prepare, delay, options, file);
+  const source = file;
+  if (wantsPerson() && !finding) {
+    const controller = new AbortController();
+    checking = controller;
+    const { signal } = controller;
+    const request = { settings: options, position, white: true, signature: false };
+    void runTask<PhotoResult["background"]>(worker.start(), "checkBackground", request, { signal }).then((background) => {
+      if (!signal.aborted) showBackground(background);
+    }).catch(() => {
+      if (!signal.aborted) showBackground("error");
+    });
+  }
+  setAction((signal) => {
+    checking?.abort();
+    return prepare(options, source, signal);
+  });
 }
 
-async function prepare(options: ReturnType<typeof settings>, source: File) {
+async function prepare(options: ReturnType<typeof settings>, source: File, stop: AbortSignal) {
   const controller = new AbortController();
   preparing = controller;
   const { signal } = controller;
+  stop.addEventListener("abort", () => { controller.abort(); progress.hidden = true; }, { once: true });
   progress.value = 0;
   progress.hidden = false;
   try {
@@ -131,21 +148,19 @@ async function prepare(options: ReturnType<typeof settings>, source: File) {
     const { blob, hitTarget, padded } = response;
     const range = `${options.minKB}–${options.maxKB} KB`;
     const size = `${Number((blob.size / 1024).toFixed(2))} KB`;
-    if (!hitTarget) {
-      showBackground(response.background);
-      showError(`Could not fit this photo within ${range} at ${options.width} × ${options.height} px. The closest size was ${size}. Try a wider size range.`);
-      return;
-    }
     discardDownload();
     outputUrl = URL.createObjectURL(blob);
     output.src = outputUrl;
     download.href = outputUrl;
+    outputFiles.set(download, blob);
     download.download = `${source.name.replace(/\.[^.]+$/, "") || "photo"}-for-form.jpg`;
-    summary.textContent = `${options.width} × ${options.height} px · ${size} · within ${range}`;
+    summary.textContent = hitTarget
+      ? `${options.width} × ${options.height} px · ${size} · within ${range}`
+      : `Could not fit this photo within ${range} at ${options.width} × ${options.height} px. The closest size was ${size}. Try a wider size range.`;
     padding.textContent = padded ? `Added padding so the file meets the ${options.minKB} KB minimum. Your photo is unchanged.` : "";
     padding.hidden = !padded;
     output.hidden = download.hidden = false;
-    result.dataset.state = "done";
+    result.dataset.state = hitTarget ? "done" : "missed";
     result.hidden = false;
     showBackground(response.background);
   } catch (error) {
@@ -181,7 +196,10 @@ finder.button.addEventListener("click", async () => {
     await runTask(worker.start(), "findPerson", undefined, { signal: controller.signal, onProgress: finder.update });
     if (controller.signal.aborted) return;
     finding = undefined;
-    if (wantsPerson()) refresh(0, true);
+    if (wantsPerson()) {
+      finder.hide();
+      refresh();
+    }
   } catch (error) {
     if (controller.signal.aborted) return;
     finding = undefined;
@@ -250,7 +268,7 @@ custom.addEventListener("input", (event) => {
     input.max = pixels ? String(maxSide) : "";
     input.step = pixels ? "1" : "any";
   }
-  refresh(200);
+  refresh();
 });
 white.addEventListener("change", () => refresh());
 
@@ -286,7 +304,7 @@ listenForCropFrame(frame, () => {
   const box = cropRect(photo.width, photo.height, settings(), position);
   const step = shift ? 0.1 : 0.02;
   if (move(position.x + (box.width < photo.width ? dx * step : 0),
-    position.y + (box.height < photo.height ? dy * step : 0))) refresh(150);
+    position.y + (box.height < photo.height ? dy * step : 0))) refresh();
 });
 
 listenForImages(add);

@@ -47,7 +47,7 @@ async function makeSheets() {
     margin: Number(margin.value) * pointsPerMm, border: border.checked,
   };
   const name = editedName(chosen.file.name, `${options.perSheet}-per-sheet`);
-  const row = resultRow(results, `Putting ${options.perSheet} pages on each sheet…`, links);
+  const row = resultRow(results, `Putting ${options.perSheet} pages on each sheet…`, links, controller);
   try {
     const reply = await runTask<NUpReply>(pdfWorker(), "nUp", { file: chosen.file, options } satisfies NUpRequest,
       { signal: controller.signal, onProgress: (value) => { row.progress.value = value; } });

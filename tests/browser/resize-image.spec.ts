@@ -39,6 +39,7 @@ test("pixels: keeps aspect ratio by default and the download really is that size
   await page.locator("input[type=file]").first().setInputFiles({ name: "wide.jpg", mimeType: "image/jpeg", buffer: await jpeg(page, 1200, 900) });
   await page.getByLabel(/width/i).first().fill("600");
   await expect(page.getByLabel(/height/i).first()).toHaveValue("450");
+  await page.getByTestId("action").click();
   const r = await downloadDims(page);
   expect(r.dims).toEqual([600, 450]);
   expect(r.name).toMatch(/wide.*\.jpe?g$/i);
@@ -50,6 +51,7 @@ test("unlocking the ratio allows any width and height", async ({ page }) => {
   await page.getByLabel(/keep.*(ratio|proportion)/i).uncheck();
   await page.getByLabel(/width/i).first().fill("500");
   await page.getByLabel(/height/i).first().fill("500");
+  await page.getByTestId("action").click();
   expect((await downloadDims(page)).dims).toEqual([500, 500]);
 });
 
@@ -58,6 +60,7 @@ test("percent mode", async ({ page }) => {
   await page.locator("input[type=file]").first().setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: await jpeg(page, 1000, 800) });
   await page.getByLabel(/percent|%/i).first().check().catch(() => page.getByRole("radio", { name: /percent/i }).check());
   await page.getByLabel(/percent|scale/i).last().fill("25");
+  await page.getByTestId("action").click();
   expect((await downloadDims(page)).dims).toEqual([250, 200]);
 });
 
@@ -69,6 +72,7 @@ test("centimetres at a chosen DPI (forms often ask for 3.5 × 4.5 cm at 300 DPI)
   await page.getByLabel(/width/i).first().fill("3.5");
   await page.getByLabel(/height/i).first().fill("4.5");
   await page.getByLabel(/dpi/i).fill("300");
+  await page.getByTestId("action").click();
   expect((await downloadDims(page)).dims).toEqual([413, 531]);
 });
 
@@ -101,6 +105,7 @@ test("a size typed while the photos are still opening is kept and checked", asyn
   await expect(page.getByLabel(/width/i).first()).toHaveValue("0");
   await page.getByLabel(/width/i).first().fill("600");
   await expect(page.getByLabel(/height/i).first()).toHaveValue("400");
+  await page.getByTestId("action").click();
   expect((await downloadDims(page)).dims).toEqual([600, 400]);
 });
 
@@ -113,5 +118,6 @@ test("a width typed while a photo is opening is used for it", async ({ page }) =
   await expect(page.getByText(/opening images/i)).toBeHidden();
   await expect(page.getByLabel(/width/i).first()).toHaveValue("300");
   await expect(page.getByLabel(/height/i).first()).toHaveValue("200");
+  await page.getByTestId("action").click();
   expect((await downloadDims(page)).dims).toEqual([300, 200]);
 });

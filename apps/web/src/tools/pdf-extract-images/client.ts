@@ -33,7 +33,7 @@ async function save() {
   reset();
   const controller = new AbortController();
   active = controller;
-  const row = resultRow(results, `Finding pictures in ${chosen.file.name}…`, links);
+  const row = resultRow(results, `Finding pictures in ${chosen.file.name}…`, links, controller);
   go.disabled = true;
   try {
     const reply = await runTask<PicturesReply>(pdfWorker(), "pictures",

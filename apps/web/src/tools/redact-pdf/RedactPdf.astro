@@ -40,7 +40,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
   <label><input id="redact-all" type="checkbox" aria-describedby="redact-all-hint" /> Turn every page into a picture</label>
   <p id="redact-all-hint" class="quiet">Safest. The same words may be on other pages too.</p>
 </fieldset>
-<p><button id="redact-go" type="button" class="primary" disabled>Make the PDF</button></p>
+<p><button id="redact-go" data-testid="action" type="button" class="primary" disabled>Make the PDF</button></p>
 <section id="redact-results" aria-label="Results" aria-live="polite" hidden></section>
 <style>
   #redact-file { overflow-wrap: anywhere }

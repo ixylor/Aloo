@@ -76,7 +76,7 @@ async function addNumbers() {
   active = controller;
   refresh();
   const name = editedName(chosen.file.name, "numbered");
-  const row = resultRow(results, `Adding page numbers to ${chosen.file.name}…`, links);
+  const row = resultRow(results, `Adding page numbers to ${chosen.file.name}…`, links, controller);
   try {
     const reply = await runTask<MarkedReply>(pdfWorker(), "pageNumbers",
       { file: chosen.file, pages: pages.value, options: options() } satisfies PageNumbersRequest,

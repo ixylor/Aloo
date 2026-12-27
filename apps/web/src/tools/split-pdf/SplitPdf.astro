@@ -21,7 +21,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
     </select>
   </label>
 </fieldset>
-<p><button type="button" id="split-go" class="primary" disabled>Split PDF</button></p>
+<p><button type="button" id="split-go" data-testid="action" class="primary" disabled>Split PDF</button></p>
 <p id="split-status" role="status"></p>
 <section aria-label="Results" id="split-results" hidden></section>
 <p class="quiet">Pages are copied as they are, so text stays sharp. Each new PDF holds only what its own pages need.</p>

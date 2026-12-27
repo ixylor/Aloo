@@ -1,3 +1,4 @@
+import { setAction } from "../shared/file-steps";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { formatBytes } from "../../lib/format";
 import { moveItem } from "../../lib/pdf-layout";
@@ -39,7 +40,6 @@ let pages: Page[] = [];
 const pending: File[] = [];
 let adding = false;
 let nextId = 0;
-let timer: ReturnType<typeof setTimeout>;
 let rendering: AbortController | undefined;
 
 function report(message: string) {
@@ -50,7 +50,7 @@ function report(message: string) {
 }
 
 function clearResult() {
-  clearTimeout(timer);
+  setAction();
   rendering?.abort();
   links.reset();
   download.replaceChildren();
@@ -84,7 +84,7 @@ function refresh() {
   const request: ScanRequest = {
     pages: pages.map(requestPage), look: look.value as ScanRequest["look"], size: size.value as ScanRequest["size"], limit: bytes,
   };
-  timer = setTimeout(() => void render(request), 140);
+  setAction((signal) => render(request, signal));
 }
 
 function showError(message: string) {
@@ -93,9 +93,10 @@ function showError(message: string) {
   status.textContent = message;
 }
 
-async function render(request: ScanRequest) {
+async function render(request: ScanRequest, stop: AbortSignal) {
   rendering = new AbortController();
   const { signal } = rendering;
+  stop.addEventListener("abort", () => { rendering?.abort(); progress.hidden = result.hidden = true; }, { once: true });
   result.hidden = false;
   status.textContent = "Preparing your PDF…";
   progress.value = 0;

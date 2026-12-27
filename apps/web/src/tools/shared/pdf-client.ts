@@ -1,3 +1,4 @@
+import { outputFiles } from "./output-file";
 /** Shared parts of the PDF page tools (merge, split, rotate): the worker, file checks and result rows. */
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { formatBytes } from "../../lib/format";
@@ -40,14 +41,31 @@ const seconds = (milliseconds: number) =>
   milliseconds < 100 ? "under 0.1" : (milliseconds / 1000).toFixed(1);
 
 /** A result row with a progress bar; `done` and `fail` fill it in. Object URLs are kept in `links`. */
-export function resultRow(results: HTMLElement, label: string, links: string[]) {
+export function resultRow(results: HTMLElement, label: string, links: string[], controller: AbortController) {
   const row = element("article");
   row.className = "result";
   const line = element("p", label);
   const progress = element("progress");
   progress.max = 1;
   progress.setAttribute("aria-label", label);
-  row.append(line, progress);
+  const cancel = element("button", "Cancel");
+  cancel.type = "button";
+  cancel.className = "btn";
+  line.setAttribute("role", "status");
+  cancel.addEventListener("click", () => {
+    controller.abort();
+    row.remove();
+    if (document.activeElement === document.body) {
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="action"]:enabled:not([hidden])')?.focus());
+    }
+  });
+  row.append(line, progress, cancel);
+  const watch = new MutationObserver(() => {
+    if (row.contains(progress)) return;
+    cancel.remove();
+    watch.disconnect();
+  });
+  watch.observe(row, { childList: true });
   results.replaceChildren(row);
   results.hidden = false;
 
@@ -58,6 +76,7 @@ export function resultRow(results: HTMLElement, label: string, links: string[]) 
     anchor.className = "download";
     anchor.href = url;
     anchor.download = name;
+    outputFiles.set(anchor, blob);
     return anchor;
   }
 
@@ -73,6 +92,7 @@ export function resultRow(results: HTMLElement, label: string, links: string[]) 
     },
     fail(error: unknown) {
       row.dataset.state = "error";
+      line.setAttribute("role", "status");
       line.textContent = messageOf(error);
       progress.remove();
     },

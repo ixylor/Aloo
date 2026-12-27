@@ -27,6 +27,7 @@ test("text goes where asked, as strong as asked, on the full-size photo", async 
   await expect(page.getByText("Type the text for your watermark.")).toBeVisible();
   await expect(page.getByRole("link", { name: /download/i })).toHaveCount(0);
   await page.getByLabel("Text", { exact: true }).fill("Sharma Studio");
+  await page.getByTestId("action").click();
   const saved = await download(page);
   expect(saved.name).toMatch(/^shop.*\.png$/);
   const seen = await marks(page, saved.data, blue);
@@ -36,12 +37,15 @@ test("text goes where asked, as strong as asked, on the full-size photo", async 
   expect(seen.cells.slice(0, 6)).toEqual([0, 0, 0, 0, 0, 0]);
   await page.getByRole("combobox", { name: "Place" }).selectOption("top-left");
   await page.getByRole("slider", { name: "Strength" }).fill("100");
+  await page.getByTestId("action").click();
   await expect.poll(async () => (await marks(page, (await download(page)).data, blue)).cells[0]).toBeGreaterThan(.01);
   const strong = (await marks(page, (await download(page)).data, blue)).strongest;
   await page.getByRole("slider", { name: "Strength" }).fill("20");
+  await page.getByTestId("action").click();
   await expect.poll(async () => (await marks(page, (await download(page)).data, blue)).strongest).toBeLessThan(strong / 2);
   await page.getByLabel("Repeat across the photo").check();
   await expect(page.getByRole("combobox", { name: "Place" })).toBeHidden();
+  await page.getByTestId("action").click();
   await expect.poll(async () => (await marks(page, (await download(page)).data, blue)).cells.every((share) => share > .005)).toBe(true);
 });
 
@@ -57,6 +61,7 @@ test("a picture as the watermark keeps its see-through parts; several photos and
   });
   await page.getByLabel("Choose a logo or picture").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: Buffer.from(logo, "base64") });
   await page.getByRole("slider", { name: "Size" }).fill("30");
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: /download/i })).toHaveCount(2);
   const { cells } = await marks(page, (await download(page)).data, blue);
   const covered = cells.reduce((sum, share) => sum + share, 0) / 9;
@@ -71,6 +76,7 @@ test("Hindi text, broken files, and a narrow screen", async ({ page }) => {
   await page.goto("/watermark-image");
   await input(page).setInputFiles([await flat(page, "a-very-long-name-from-a-phone-camera-2026-12-27.png", "rgb(40, 80, 160)", 600, 400), { name: "bad.jpg", mimeType: "image/jpeg", buffer: Buffer.from("nope") }]);
   await page.getByLabel("Text", { exact: true }).fill("शर्मा स्टूडियो © 2026");
+  await page.getByTestId("action").click();
   await expect(page.getByRole("link", { name: /download/i })).toHaveCount(1);
   await expect(page.getByText(/bad\.jpg.*could not be opened/i)).toBeVisible();
   expect((await marks(page, (await download(page)).data, blue)).cells[8]).toBeGreaterThan(.005);

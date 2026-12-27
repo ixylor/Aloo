@@ -4,7 +4,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
 <ImageDrop accept="application/pdf,.pdf" action="Choose a PDF" />
 <p id="pdf-file" hidden></p>
 <p><strong>Filled forms can't be changed after this.</strong> Typed answers, ticks and comments become part of the page, like print, so the copy looks the same everywhere and nobody can edit the answers. Keep your original if you may need to change something later.</p>
-<p><button type="button" id="flatten-go" class="primary" disabled>Flatten PDF</button></p>
+<p><button type="button" id="flatten-go" data-testid="action" class="primary" disabled>Flatten PDF</button></p>
 <p id="flatten-status" role="status"></p>
 <section aria-label="Results" id="flatten-results" hidden></section>
 <p class="quiet">Comments that are not printed (such as hidden notes) are left out. Links stay. Your original file is not changed.</p>

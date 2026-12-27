@@ -103,6 +103,7 @@ function clearResult() {
 
 function refresh() {
   clearResult();
+  document.querySelector<HTMLElement>("#collage-layout-preview")!.hidden = true;
   updateLayouts();
   updateButtons();
   if (intake.loading) return;
@@ -117,10 +118,32 @@ function refresh() {
       ...size, colour: colour.value, format: format.value === "png" ? "png" : "jpg",
       photos: photos.map(({ file, position, zoom }, index) => ({ file, position, zoom, box: cells[index] })),
     };
-    latest.schedule((signal) => prepare(request, signal));
+    showLayout(request);
+    latest.schedule((signal) => {
+      signal.addEventListener("abort", () => { progress.hidden = true; }, { once: true });
+      return prepare(request, signal);
+    });
   } catch (error) {
     showError(error);
   }
+}
+
+function showLayout(request: CollageRequest) {
+  const layout = document.querySelector<HTMLElement>("#collage-layout-preview")!;
+  layout.style.aspectRatio = `${request.width} / ${request.height}`;
+  layout.style.backgroundColor = request.colour;
+  layout.replaceChildren(...request.photos.map(({ box, position, zoom }, index) => {
+    const frame = document.createElement("div");
+    const picture = document.createElement("img");
+    frame.style.cssText = `left:${box.x / request.width * 100}%;top:${box.y / request.height * 100}%;width:${box.width / request.width * 100}%;height:${box.height / request.height * 100}%`;
+    picture.src = photos[index].url;
+    picture.alt = "";
+    picture.style.objectPosition = `${position.x * 100}% ${position.y * 100}%`;
+    picture.style.transform = `scale(${zoom})`;
+    frame.append(picture);
+    return frame;
+  }));
+  layout.hidden = false;
 }
 
 function showError(error: unknown) {

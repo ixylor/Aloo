@@ -46,7 +46,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
     <form method="dialog"><button>Cancel</button></form>
   </div>
 </dialog>
-<p><button id="sign-go" type="button" class="primary" disabled>Make the PDF</button></p>
+<p><button id="sign-go" data-testid="action" type="button" class="primary" disabled>Make the PDF</button></p>
 <section id="sign-results" aria-label="Results" aria-live="polite" hidden></section>
 <style>
   #sign-options { min-inline-size: 0 }

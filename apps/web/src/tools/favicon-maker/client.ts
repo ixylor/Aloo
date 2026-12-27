@@ -101,7 +101,10 @@ function refresh() {
     file, fit: fit.value as FaviconRequest["fit"], shape: shape.value as FaviconRequest["shape"],
     background: colourSetting.hidden ? undefined : colour.value,
   };
-  latest.schedule((signal) => prepare(request, signal));
+  latest.schedule((signal) => {
+    signal.addEventListener("abort", () => { progress.hidden = true; }, { once: true });
+    return prepare(request, signal);
+  });
 }
 
 document.querySelector("#favicon-copy")!.addEventListener("click", async () => {

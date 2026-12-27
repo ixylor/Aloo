@@ -1,3 +1,4 @@
+import { outputFiles } from "../shared/output-file";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { takeFile } from "../../lib/saved-data";
 import { formatBytes } from "../../lib/format";
@@ -160,6 +161,7 @@ async function makePdf() {
     anchor.className = "download";
     anchor.href = link;
     anchor.download = name;
+    outputFiles.set(anchor, reply.blob);
     row.append(anchor);
   } catch (error) {
     if (controller.signal.aborted) return;

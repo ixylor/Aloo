@@ -418,7 +418,7 @@ async function save() {
   const used = [...new Set(list.flatMap((page) => (isBlank(page) ? [] : [page.source])))];
   const pages = list.map((page) => (isBlank(page) ? page : { ...page, source: used.indexOf(page.source) }));
   const name = editedName(sources[0].file.name, "organized");
-  const row = resultRow(results, `Making ${name}…`, links);
+  const row = resultRow(results, `Making ${name}…`, links, controller);
   go.disabled = true;
   try {
     const request: OrganizeRequest = {

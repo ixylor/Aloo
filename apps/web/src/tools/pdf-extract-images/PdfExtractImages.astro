@@ -13,7 +13,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
     </select>
   </label>
 </fieldset>
-<p><button type="button" id="pictures-go" class="primary" disabled>Save pictures</button></p>
+<p><button type="button" id="pictures-go" data-testid="action" class="primary" disabled>Save pictures</button></p>
 <p id="pictures-status" role="status"></p>
 <section aria-label="Results" id="pictures-results" hidden></section>
 <p class="quiet">Pictures are saved at their own size and quality: JPEG photos byte for byte, others as PNG (with see-through parts kept). To save whole pages as pictures, use PDF to images.</p>

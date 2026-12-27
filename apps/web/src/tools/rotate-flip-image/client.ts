@@ -1,3 +1,4 @@
+import { setAction } from "../shared/file-steps";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { takeFile } from "../../lib/saved-data";
 import { addTurn, noTurn, shouldTurn, type TurnFilter, type TurnStep } from "../../lib/turn";
@@ -26,11 +27,10 @@ let photos: Photo[] = [];
 let turn = noTurn;
 let opening: AbortController | undefined;
 let active: AbortController | undefined;
-let timer: ReturnType<typeof setTimeout> | undefined;
 let selectionNote = "";
 
 function stopSaving() {
-  clearTimeout(timer);
+  setAction();
   if (active) {
     active.abort();
     worker.stop();
@@ -64,17 +64,22 @@ function refresh() {
   status.textContent = opening ? `Opening photos… ${selectionNote}`.trim() : selectionNote;
   if (opening || !changed.length) return;
 
-  active = new AbortController();
-  const { signal } = active;
-  const choice = turn;
-  const jobs = changed.map(({ photo, source }) => ({
-    ...pendingImage(photo, photo.file, editedImageName(photo.file, "turned", source.extension)),
-    file: photo.file,
-  }));
-  timer = setTimeout(() => {
-    void runImageBatch(jobs, signal, downloads, ({ file }) =>
+  setAction(async (stop) => {
+    active = new AbortController();
+    const { signal } = active;
+    const choice = turn;
+    const jobs = changed.map(({ photo, source }) => ({
+      ...pendingImage(photo, photo.file, editedImageName(photo.file, "turned", source.extension)),
+      file: photo.file,
+    }));
+    stop.addEventListener("abort", () => {
+      active?.abort();
+      downloads.reset();
+      for (const { photo } of changed) resetImageResult(photo, photo.file);
+    }, { once: true });
+    await runImageBatch(jobs, signal, downloads, ({ file }) =>
       runTask<Blob>(worker.start(), "saveTurn", { file, turn: choice }, { signal }), "Could not save this image.");
-  }, 250);
+  });
 }
 
 function clearPhotos() {

@@ -42,11 +42,13 @@ test.describe("split-file and join-files", () => {
     await page.goto("/split-file");
     await page.locator("input[type=file]").first().setInputFiles(file("movie.bin", data));
     await page.getByLabel(/part size|size of each/i).first().fill("100 KB");
+    await page.getByTestId("action").click();
     const parts = await downloadAll(page, 3);
     expect(parts.map((p) => p.name)).toEqual(["movie.bin.001", "movie.bin.002", "movie.bin.003"]);
     expect(parts[0].data.length).toBe(100 * 1024);
     await page.goto("/join-files");
     await page.locator("input[type=file]").first().setInputFiles([...parts].reverse().map((p) => file(p.name, p.data)));
+    await page.getByTestId("action").click();
     const [joined] = await downloadAll(page, 1);
     expect(joined.name).toBe("movie.bin");
     expect(joined.data.equals(data)).toBe(true);

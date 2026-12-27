@@ -58,6 +58,21 @@ async function preparePhoto(request: PhotoRequest, { signal, progress }: TaskCon
   }
 }
 
+async function checkBackground(request: PhotoRequest, { signal }: TaskContext): Promise<PhotoResult["background"]> {
+  if (!photo) return;
+  const bitmap = photo;
+  const crop = cropRect(bitmap.width, bitmap.height, request.settings, request.position);
+  const scale = Math.min(1, 360 / Math.max(request.settings.width, request.settings.height));
+  const draw = resizeCanvas(bitmap, Math.max(1, Math.round(request.settings.width * scale)),
+    Math.max(1, Math.round(request.settings.height * scale)), false, crop);
+  try {
+    const { paintPhotoBackground, white } = await import("./photo-cutout");
+    return await paintPhotoBackground(draw, white, crop, bitmap, person, signal) ? undefined : "busy";
+  } finally {
+    draw.canvas.width = draw.canvas.height = 1;
+  }
+}
+
 async function findPerson(_: undefined, { signal, progress }: TaskContext) {
   if (!photo) throw new Error("Choose the photo again.");
   if (person) return;
@@ -69,8 +84,8 @@ async function findPerson(_: undefined, { signal, progress }: TaskContext) {
   if (photo === bitmap) person = result.person;
 }
 
-serveTasks<{ openPhoto: File; preparePhoto: PhotoRequest; findPerson: undefined; personFilesReady: undefined }>(
+serveTasks<{ openPhoto: File; preparePhoto: PhotoRequest; checkBackground: PhotoRequest; findPerson: undefined; personFilesReady: undefined }>(
   self as unknown as DedicatedWorkerGlobalScope, {
-    openPhoto, preparePhoto, findPerson: serial(findPerson), personFilesReady,
+    openPhoto, preparePhoto, checkBackground, findPerson: serial(findPerson), personFilesReady,
   },
 );

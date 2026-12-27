@@ -1,3 +1,4 @@
+import { setAction } from "../shared/file-steps";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { sizeNote } from "../../lib/convert-note";
 import { takeFile } from "../../lib/saved-data";
@@ -53,12 +54,22 @@ function reset() {
   downloads.reset();
 }
 
-async function convert() {
+function refresh() {
   reset();
   results.replaceChildren();
   results.hidden = true;
   const selected = supported.find(({ extension }) => extension === format.value);
-  if (!selected || !files.length) return;
+  setAction(selected && files.length ? (signal) => convert(selected, signal) : undefined,
+    selected ? `Convert to ${selected.label}` : undefined);
+}
+
+async function convert(selected: (typeof formats)[number], stop: AbortSignal) {
+  results.replaceChildren();
+  stop.addEventListener("abort", () => {
+    reset();
+    results.hidden = true;
+    results.replaceChildren();
+  }, { once: true });
   status.textContent = selectionNote;
   results.hidden = false;
   active = new AbortController();
@@ -89,11 +100,11 @@ function add(selection: FileList | File[]) {
   selectionNote = selection.length > maxFiles ? `Only the first ${maxFiles} images will be processed.` : "";
   files = Array.from({ length: Math.min(selection.length, maxFiles) }, (_, index) => selection[index]);
   showFormats();
-  void convert();
+  refresh();
 }
 
 listenForImages(add);
-format.addEventListener("change", convert);
+format.addEventListener("change", refresh);
 takeFile("/convert-image").then((file) => {
   if (file && !files.length) add([file]);
 }).catch(() => {
@@ -110,5 +121,5 @@ supportedFormats().catch(() => []).then((available) => {
   showFormats();
   format.disabled = !available.length;
   if (format.disabled) status.textContent = "This browser cannot save images. Try another browser.";
-  else void convert();
+  else refresh();
 });
