@@ -20,7 +20,9 @@ export default defineConfig({
       // localhost use it; see apps/web/src/lib/send-files.ts.
       command: "pnpm signal:dev",
       url: "http://127.0.0.1:8789/health",
-      reuseExistingServer: !process.env.CI,
+      // Never borrow another run's pairing server: when that run ends it stops the server and
+      // this run's Send files tests fail half-way. If the port is busy, fail at once instead.
+      reuseExistingServer: false,
       timeout: 120000,
       env: { WRANGLER_SEND_METRICS: "false" },
     },
