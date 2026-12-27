@@ -74,6 +74,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 
 ### Everyday
 
+- **Typing test**: Practise typing in English or Hindi and check your speed, accuracy and mistakes.
 - **UUID generator**: Make a random ID for a record or project.
 - **Percentage calculator**: Work out a percentage or see how much a number changed.
 - **GST calculator**: Add GST, take it out of a price, or see the tax split.

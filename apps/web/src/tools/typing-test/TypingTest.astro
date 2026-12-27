@@ -1,0 +1,123 @@
+---
+import { inscriptKeys } from "../../lib/typing-score";
+
+const symbols: Record<string, string> = {
+  Backquote: "`", Minus: "-", Equal: "=", BracketLeft: "[", BracketRight: "]",
+  Backslash: "\\", Semicolon: ";", Quote: "'", Comma: ",", Period: ".", Slash: "/",
+};
+---
+<div id="typing-test">
+  <fieldset id="typing-options">
+    <legend>Test settings</legend>
+    <div class="options">
+      <label>Language
+        <select id="typing-language"><option value="en">English</option><option value="hi">Hindi</option></select>
+      </label>
+      <label>Passage<select id="typing-passage-choice"></select></label>
+      <label>Time
+        <select id="typing-time">
+          {[1, 2, 5, 10, 15].map((minutes) => <option value={minutes} selected={minutes === 5}>{minutes} {minutes === 1 ? "minute" : "minutes"}</option>)}
+        </select>
+      </label>
+    </div>
+    <div id="typing-hindi" hidden>
+      <label for="typing-keyboard">Keyboard</label>
+      <select id="typing-keyboard" aria-describedby="typing-keyboard-hint">
+        <option value="inscript">Inscript (built in, works on any keyboard)</option>
+        <option value="own">The Hindi keyboard already on this computer</option>
+      </select>
+      <p id="typing-keyboard-hint" class="quiet">Choose this if you use Remington GAIL, Remington CBI or another Hindi keyboard you have set up. Kruti Dev is not supported.</p>
+    </div>
+    <div id="typing-custom" hidden>
+      <label for="typing-source">Your text</label>
+      <textarea id="typing-source" rows="4" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
+    </div>
+  </fieldset>
+
+  <details id="typing-keys" hidden>
+    <summary>Show the keys</summary>
+    <table>
+      <caption>Hindi Inscript keys</caption>
+      <thead><tr><th scope="col">Key</th><th scope="col">Plain</th><th scope="col">With Shift</th></tr></thead>
+      <tbody>
+        {Object.entries(inscriptKeys).map(([code, [plain, shifted]]) => (
+          <tr><th scope="row">{symbols[code] ?? code.replace(/^(Key|Digit)/, "")}</th><td lang="hi">{plain}</td><td lang="hi">{shifted}</td></tr>
+        ))}
+        <tr><th scope="row">Space</th><td>Space</td><td>Space</td></tr>
+      </tbody>
+    </table>
+  </details>
+  <p id="typing-phone" class="quiet">On a phone, use your phone's own Hindi keyboard.</p>
+
+  <p id="typing-start-note">The time starts when you press the first key.</p>
+  <p data-passage tabindex="0" aria-label="Passage to type" lang="en"></p>
+  <label for="typing-answer">Type here</label>
+  <textarea id="typing-answer" rows="4" aria-describedby="typing-start-note" disabled spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
+  <p id="typing-message" role="status" class="quiet"></p>
+  <div class="typing-actions">
+    <span role="timer" aria-label="Time left">5:00</span>
+    <button id="typing-finish" class="primary" type="button" hidden>Finish now</button>
+    <button id="typing-reset" type="button">Start again</button>
+  </div>
+
+  <section id="typing-result" class="result" aria-labelledby="typing-result-title" hidden>
+    <h2 id="typing-result-title" tabindex="-1">Result</h2>
+    <dl class="typing-scores">
+      <div><dt>Speed</dt><dd><span data-score="speed"></span> words a minute</dd></div>
+      <div><dt>Speed after mistakes</dt><dd><span data-score="net"></span> words a minute</dd></div>
+      <div><dt>Accuracy</dt><dd><span data-score="accuracy"></span>%</dd></div>
+      <div><dt>Correct words</dt><dd data-score="correct" data-testid="correct"></dd></div>
+      <div><dt>Mistakes</dt><dd data-score="mistakes" data-testid="mistakes"></dd></div>
+      <div><dt>Characters typed</dt><dd data-score="characters"></dd></div>
+    </dl>
+    <label for="typing-limit">Mistakes you may make (%)</label>
+    <input id="typing-limit" type="number" min="0" max="20" step="any" value="5" />
+    <p id="typing-limit-result" role="status"></p>
+    <h3 id="typing-review-title" hidden>Words to review</h3>
+    <ul id="typing-mistake-list" aria-labelledby="typing-review-title" hidden></ul>
+    <p id="typing-more-mistakes" hidden>Only the first 100 mistakes are shown.</p>
+    <p class="quiet">5 characters count as one word. Each wrong, missing or extra word is one mistake, and each mistake takes one word off.</p>
+    <p class="quiet">This is practice, not an official result. Each exam has its own rules, so check the notice for yours.</p>
+  </section>
+</div>
+
+<style>
+  #typing-hindi, #typing-custom, details { margin-block-start: .75rem }
+  #typing-keyboard { display: block; margin-block-start: .2rem }
+  #typing-keys table { inline-size: 100%; max-inline-size: 25rem; border-collapse: collapse }
+  #typing-keys caption { text-align: start; font-weight: 650; padding-block: .4rem }
+  #typing-keys :is(th, td) { text-align: start; padding: .2rem .5rem; border-bottom: 1px solid var(--line) }
+  #typing-phone { display: none }
+  #typing-phone[data-no-code] { display: block }
+  @media (pointer: coarse) {
+    #typing-keys:not([hidden]) + #typing-phone { display: block }
+  }
+  [data-passage] {
+    position: relative;
+    max-block-size: 10rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--line);
+    border-radius: .65rem;
+    padding: .65rem .75rem;
+    font-size: 1.2rem;
+    line-height: 1.65;
+  }
+  [data-passage] :global([aria-current]) { background: var(--highlight); text-decoration: underline }
+  textarea {
+    display: block; inline-size: 100%; margin-block-start: .2rem;
+    padding: .55rem .75rem; border: 1px solid var(--line); border-radius: .65rem;
+    color: inherit; background: var(--paper); font: inherit;
+  }
+  #typing-answer { font-size: 1.1rem }
+  #typing-message:empty { margin: 0 }
+  .typing-actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-block-start: .6rem }
+  [role=timer] { margin-inline-end: auto; font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums }
+  .typing-scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .65rem }
+  .typing-scores dd { margin: 0; font-weight: 650 }
+  #typing-limit { inline-size: 5rem }
+</style>
+
+<script>
+  import "./client";
+</script>

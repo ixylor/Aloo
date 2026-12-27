@@ -1,5 +1,10 @@
 # Changelog
 
+## Typing test
+
+- Practise timed typing in English or Hindi with built-in passages or your own text. See speed, accuracy and a list of mistakes. For Hindi, use built-in Inscript or your own keyboard. Your text, settings and results stay in the tab.
+- Not done: built-in Remington GAIL and CBI (they need a checked key table; a keyboard already set up on the computer works), Kruti Dev, half mistakes, and marking by the rules of one exam.
+
 ## Official PDFs in ID card print
 
 - Open a photo or an official PDF for either side of a card. Enter the password if the PDF asks for one, pick a page if needed, and mark the card's corners. Reuse the front's PDF page for the back when both sides are on it.
