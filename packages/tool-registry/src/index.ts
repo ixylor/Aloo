@@ -95,6 +95,7 @@ const soon: ToolDetails[] = [
   ["protect-pdf", "Protect PDF", "Lock a PDF with a password before you share it.", "pdf", "password encrypt secure lock aes privacy restrict printing copying", "pdf", "pdf", "pdf", false, false, "unlock-pdf pdf-remove-details encrypt-file"],
   ["repair-pdf", "Repair PDF", "Fix a damaged PDF that will not open properly.", "pdf", "fix broken corrupt corrupted damaged recover error cannot open xref", "pdf", "pdf", "pdf", false, false, "unlock-pdf merge-pdf split-pdf"],
   ["pdf-remove-details", "Remove PDF details", "Remove the author, title, dates and other hidden details from a PDF.", "pdf", "metadata author title properties privacy clean info xmp producer creator", "pdf", "pdf", "pdf", false, false, "protect-pdf remove-exif"],
+  ["compress-pdf", "Compress PDF", "Make a PDF smaller, down to a size you choose such as 200 KB.", "pdf", "reduce shrink smaller size kb mb under 100kb 200kb 500kb 1mb email upload form scan photos csc cyber cafe", "pdf", "pdf", "pdf", false, false, "merge-pdf split-pdf compress-image"],
   ["pdf-to-images", "PDF to images", "Save each page of a PDF as a picture.", "pdf", "jpg png convert pages pictures", "pdf", "image", "pdf"],
   ["remove-background", "Remove image background", "Remove the background from a photo.", "images", "transparent cutout bg png erase white background change backdrop", "image", "image", "image", false, false, "photo-for-forms crop-image compress-image"],
   ["video-to-gif", "Video to GIF", "Turn a short video clip into an animated picture.", "files", "animation convert mp4 webm mov clip meme animated gif maker", "video", "gif", "media", false, false, "trim-audio compress-image"],
@@ -119,7 +120,7 @@ export const tools = [
       "word-counter", "case-converter", "json-formatter", "csv-to-json", "json-to-csv", "base64", "url-encode",
       "remove-duplicate-lines", "sort-text", "text-compare", "percentage-calculator", "age-calculator", "unit-converter", "color-converter",
       "password-generator", "uuid-generator", "qr-code-generator", "barcode-generator", "zip-files", "extract-zip", "images-to-pdf", "scan-to-pdf",
-      "merge-pdf", "split-pdf", "rotate-pdf", "unlock-pdf", "protect-pdf", "repair-pdf", "pdf-remove-details", "remove-background", "send-files", "video-to-gif", "trim-audio"].includes(details[0]) ? "available" : "soon")),
+      "merge-pdf", "split-pdf", "rotate-pdf", "unlock-pdf", "protect-pdf", "repair-pdf", "pdf-remove-details", "compress-pdf", "remove-background", "send-files", "video-to-gif", "trim-audio"].includes(details[0]) ? "available" : "soon")),
 ];
 
 const byId = new Map(tools.map((tool) => [tool.id, tool]));

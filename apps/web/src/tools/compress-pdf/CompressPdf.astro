@@ -1,0 +1,27 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop accept="application/pdf,.pdf" action="Choose a PDF" />
+<p id="pdf-file" hidden></p>
+<fieldset>
+  <legend>How small</legend>
+  <div class="options">
+    <label>Target size <input id="pdf-target" value="200 KB" maxlength="32" placeholder="200 KB" aria-describedby="pdf-target-note" /></label>
+  </div>
+  <div class="sizes" aria-label="Quick sizes" role="group">
+    {["100 KB", "200 KB", "500 KB", "1 MB", "2 MB"].map((size) => <button type="button" data-size={size} aria-pressed={size === "200 KB" ? "true" : "false"}>{size}</button>)}
+  </div>
+  <div class="sizes" aria-label="Without a target size" role="group">
+    <button type="button" data-preset="smallest" aria-pressed="false">Smallest</button>
+    <button type="button" data-preset="balanced" aria-pressed="false">Balanced</button>
+    <button type="button" data-preset="best" aria-pressed="false">Best quality</button>
+  </div>
+  <p class="quiet" id="pdf-target-note">Photos and scans inside the PDF are saved again at the best quality that fits. Text stays sharp and can still be selected.</p>
+</fieldset>
+<p><button type="button" id="compress-go" class="primary" disabled>Compress PDF</button></p>
+<p id="compress-status" role="status"></p>
+<section aria-label="Results" id="compress-results" hidden></section>
+<p class="quiet">Only pictures are made smaller. Pages, text, links and forms are kept. If the size you ask for cannot be reached without making pages hard to read, Alloo says so and gives you the smallest file it could make.</p>
+<script>
+  import "./client";
+</script>
