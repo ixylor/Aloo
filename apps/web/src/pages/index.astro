@@ -1,41 +1,62 @@
 ---
-import { availableTools, categories, tools } from "../../../../packages/tool-registry/src/index";
+import { categories, tools } from "../../../../packages/tool-registry/src/index";
+import Icon from "../components/Icon.astro";
 import Base from "../layouts/Base.astro";
+import "../styles/home.css";
 
-const available = availableTools();
+const tiles = [
+  ["compress-image", "images", "Photo under 50 KB", "फोटो का KB कम करें"],
+  ["id-card-print", "images", "Print an ID card", "आईडी कार्ड प्रिंट करें"],
+  ["merge-pdf", "pdf", "Join PDFs", "PDF जोड़ें"],
+  ["compress-pdf", "pdf", "Make a PDF smaller", "PDF का साइज कम करें"],
+];
 ---
 <Base title="Alloo – All your tools. One place." description="Free tools for photos, files, and text. Your files stay on this device." home>
-  <h1>What do you need to do?</h1>
   <search id="tool-search">
-    <form class="composer">
-      <label class="sr-only" for="query">Search tools</label>
-      <input type="search" id="query" placeholder="Search tools" autocomplete="off" aria-controls="matches" />
-      <label class="button pick"><input class="sr-only" type="file" id="home-file" aria-label="Add a file" />+ File</label>
-      <button type="submit" class="primary">Go</button>
-    </form>
-    <p class="quiet">Your files stay on this device. Nothing is uploaded.</p>
-    <p id="file-details" hidden></p>
-    <p id="search-status" role="status" hidden></p>
-    <ul class="plain matches" id="matches" aria-label="Matching tools" hidden></ul>
+    <section class="hero">
+      <h1>What do you need to do?</h1>
+      <form class="box composer">
+        <label class="sr-only" for="query">Search tools</label>
+        <input type="search" id="query" placeholder="Search tools, or add a file" autocomplete="off" aria-controls="matches" />
+        <div class="bar">
+          <label class="btn main">
+            <input class="sr-only" type="file" id="home-file" aria-label="Add a file" />
+            <Icon name="add" />Add a file
+          </label>
+          <small lang="hi">फोटो या PDF चुनें</small>
+          <button type="submit" class="icon go" aria-label="Open the first tool found"><Icon name="go" /></button>
+        </div>
+      </form>
+      <p class="narrow">Your files stay on this device. Nothing is uploaded.</p>
+    </section>
+    <section class="rows found" aria-label="Tool suggestions">
+      <div class="file" id="file-details" hidden>
+        <span></span><button class="text" type="button">Remove</button>
+      </div>
+      <h2 id="choice-title" hidden></h2>
+      <p id="search-status" role="status" hidden></p>
+      <ul class="list rows" id="matches" aria-label="Matching tools" hidden></ul>
+      <button id="more-tools" class="text" type="button" aria-controls="matches" aria-expanded="false" hidden>More tools</button>
+    </section>
   </search>
-  <section>
-    <h2>Popular</h2>
-    <ul class="plain">
-      {available.filter((tool) => tool.popular).map((tool) => <li><a href={tool.route}>{tool.name}</a> — {tool.description}</li>)}
-    </ul>
-  </section>
-  <div id="all-tools">
+  <div class="tiles">
+    {tiles.map(([id, category, title, hindi]) => (
+      <a class="tile" href={`/${id}`} data-cat={category}><Icon name={category} />{title}<small lang="hi">{hindi}</small></a>
+    ))}
+  </div>
+  <section class="all" id="all-tools">
+    <h2>All tools</h2>
     {categories.map((category) => (
-      <section id={category.id}>
-        <h2>{category.name}</h2>
-        <ul class="plain tool-list">
-          {tools.filter((tool) => tool.category === category.id).map((tool) => (
-            <li>{tool.status === "available" ? <a href={tool.route}>{tool.name}</a> : <>{tool.name}<small>&nbsp;(soon)</small></>}</li>
-          ))}
+      <section id={category.id} data-cat={category.id}>
+        <h3>{category.name}</h3>
+        <ul class="list">
+          {tools.filter((tool) => tool.category === category.id).map((tool) => tool.status === "available" ? (
+            <li class="tool"><a href={tool.route}>{tool.name}</a></li>
+          ) : <li class="soon">{tool.name}<small>&nbsp;(soon)</small></li>)}
         </ul>
       </section>
     ))}
-  </div>
+  </section>
 </Base>
 
 <script>

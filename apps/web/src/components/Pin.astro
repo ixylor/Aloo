@@ -1,0 +1,9 @@
+---
+import Icon from "./Icon.astro";
+interface Props { title?: boolean }
+const { title } = Astro.props;
+---
+<button type="button" class={title ? "btn" : "icon"} data-pin hidden>
+  <Icon name="pin" />
+  {title && <span class="wide">Pin</span>}
+</button>

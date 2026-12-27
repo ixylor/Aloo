@@ -1,22 +1,2 @@
-<button type="button" id="clear-data">Clear saved data</button>
+<button type="button" class="text" id="clear-data" hidden>Clear saved data</button>
 <span id="clear-status" role="status"></span>
-<script>
-  import { clearSavedData } from "../lib/saved-data";
-
-  const button = document.querySelector<HTMLButtonElement>("#clear-data")!;
-  const status = document.querySelector("#clear-status")!;
-  button.addEventListener("click", async () => {
-    button.disabled = true;
-    try {
-      await clearSavedData();
-      const usage = document.querySelector<HTMLElement>("#usage")!;
-      usage.replaceChildren();
-      usage.hidden = true;
-      status.textContent = "Saved data cleared.";
-    } catch {
-      status.textContent = "Some data could not be cleared. Close any other Alloo tabs and try again.";
-    } finally {
-      button.disabled = false;
-    }
-  });
-</script>

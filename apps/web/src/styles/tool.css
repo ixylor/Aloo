@@ -1,0 +1,53 @@
+@layer site, tool;
+@layer tool {
+.tool-page {
+  :is(input, select, textarea, progress, canvas, img, table) { max-inline-size: 100% }
+  :is(select, textarea) { font: inherit; color: inherit }
+  :is(p, h2) { margin-block: .55rem }
+  .plain li + li { margin-block-start: .35rem }
+  .title .btn { border-radius: 99px }
+  .button { display: inline-flex; align-items: center }
+  /* Tick boxes and radio buttons sit on the first line of their words; the whole label is the touch area. */
+  :is([type=checkbox], [type=radio]) { inline-size: 1.1rem; block-size: 1.1rem; margin: 0; flex: none; vertical-align: -.18rem }
+  label:has(> :is([type=checkbox], [type=radio])) { display: inline-block; padding-block: .6rem; margin-inline-end: .75rem }
+  button:not(.text, .icon, .btn), .button, input:not([type=file], [type=checkbox], [type=radio]), select {
+    border: 1px solid transparent; border-radius: 12px; background: var(--soft);
+    min-block-size: 44px; padding: .45rem .75rem;
+  }
+  input:not([type=file], [type=checkbox], [type=radio], [type=range], [type=color]), select, textarea { border-color: var(--edge); background: var(--paper) }
+  fieldset button:not(.text, .icon, .btn, .primary) { background: var(--paper) }
+  &.tool-page > :is(button, .button, .btn) { justify-self: start }
+  button, .button { cursor: pointer }
+  button:not(.text, .icon, .btn):hover, .button:hover { background: var(--hover) }
+  button:disabled { cursor: wait; opacity: .7 }
+  .primary { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 650 }
+  .primary:hover { text-decoration: underline; background: var(--ink) }
+  .drop:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px }
+  .drop {
+    display: grid; place-items: center; min-block-size: 7rem; padding: 1rem; margin-block: 1rem;
+    border: 2px dashed var(--edge); border-radius: 24px; background: var(--tint); cursor: pointer; text-align: center;
+    & small { display: block }
+    &:hover, &[data-drag] { background: var(--quiet); border-color: var(--ink) }
+  }
+  fieldset { min-inline-size: 0; border: 0; border-radius: 20px; background: var(--soft); padding: .75rem 1rem 1rem }
+  legend { float: inline-start; inline-size: 100%; padding: 0; margin-block-end: .5rem; font-weight: 650 }
+  legend + * { clear: both }
+  .options, .sizes { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem }
+  .options label { display: grid; gap: .2rem }
+  .options input { inline-size: 9rem }
+  .sizes { margin-block-start: .65rem }
+  .sizes button { border-radius: 99px; font-size: .875rem }
+  .sizes button[aria-pressed="true"], .result .download {
+    background: var(--ink); border-color: var(--ink); color: var(--paper);
+  }
+  .result { padding: 1rem; border-radius: 20px; margin-block: .75rem; background: var(--quiet) }
+  .result[data-state=done] { background: var(--good); color: var(--good-ink) }
+  .result[data-state=error] { background: var(--bad); color: var(--bad-ink) }
+  .download { display: inline-flex; align-items: center; min-block-size: 44px; padding: .35rem .8rem; border: 1px solid; border-radius: 99px }
+}
+
+@container (min-width: 760px) {
+  .tool-page .tool-list { columns: 2; column-gap: 1.5rem }
+  .tool-page .tool-list li { break-inside: avoid }
+}
+}

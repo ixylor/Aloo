@@ -1,7 +1,10 @@
 ---
 import { createHash } from "node:crypto";
-import type { ToolMeta } from "../../../../packages/tool-registry/src/index";
+import { categories, type ToolMeta } from "../../../../packages/tool-registry/src/index";
 import ClearData from "../components/ClearData.astro";
+import Icon from "../components/Icon.astro";
+import Pin from "../components/Pin.astro";
+import icons from "../components/icons.svg?raw";
 import usage from "./usage.js?raw";
 import "../styles/site.css";
 
@@ -40,14 +43,51 @@ for (const script of [usage, structured]) {
     <meta name="theme-color" content="#151529" media="(prefers-color-scheme: dark)" />
     {structured && <script is:inline type="application/ld+json" set:html={structured} />}
   </head>
-  <body>
-    <header>
-      <a class="logo" href="/" aria-label="Alloo home" title="Alloo home">all<span></span><span></span></a>
-      <a href="/#all-tools">All tools</a>
-    </header>
-    <nav id="usage" aria-label="Your tools" hidden data-current={tool?.id} data-name={tool?.name}></nav>
+  <body class="app">
+    <Fragment set:html={icons} />
+    <div class="shell">
+      <aside class="side">
+        <div class="bar">
+          <a class="logo" href="/" aria-label="Alloo home">all<i></i><i></i></a>
+          <a class="btn" href="/"><Icon name="add" />New task</a>
+          <button class="btn narrow" id="menu" type="button" aria-expanded="false" aria-controls="kinds" hidden>Menu</button>
+        </div>
+        <div class="hint" id="pin-hint" hidden>
+          Use a tool often? Press its pin and it stays here.
+          <button class="text" id="hide-pin-hint" type="button">Hide this</button>
+        </div>
+        <div class="quick">
+        <nav aria-label="Pinned" id="pins" class="nav" hidden>
+          <div class="head"><h3>Pinned</h3><button class="text" id="edit-pins" type="button">Edit</button></div>
+          <ul class="list"></ul>
+        </nav>
+        <nav aria-label="Your tools" id="usage" class="nav" hidden
+          data-current={tool?.id} data-name={tool?.name} data-cat={tool?.category}>
+          <div class="head"><h3>Your tools</h3></div>
+          <ul class="list"></ul>
+        </nav>
+        </div>
+        <nav aria-label="Kinds of tools" id="kinds" class="nav">
+          <div class="head"><h3>All tools</h3></div>
+          <div>
+            {categories.map(({ id, name }) => (
+              <a class="kind-link" href={`/#${id}`} data-cat={id}><span class="ico"><Icon name={id} /></span>{name}<span hidden><Icon name="down" /></span></a>
+            ))}
+          </div>
+        </nav>
+        <small class="foot">Your files stay on this device. Nothing is uploaded.</small>
+      </aside>
+      <main class:list={[{ home, "tool-page": tool }]} data-cat={tool?.category}>
+        <slot />
+        <footer class="sheet-footer"><a href="/privacy">Privacy</a><a href="/licences">Licences</a><a href="https://github.com/ixylor/Aloo">Source code</a><ClearData /></footer>
+        <p class="note" id="frame-note" role="status"></p>
+      </main>
+    </div>
+    <template id="tool-line"><li class="tool"><a></a><Pin /></li></template>
     <script is:inline set:html={usage}></script>
-    <main><slot /></main>
-    <footer><a href="/privacy">Privacy</a><a href="/licences">Licences</a><a href="https://github.com/ixylor/Aloo">Source code</a><ClearData /></footer>
   </body>
 </html>
+
+<script>
+  import "./frame";
+</script>

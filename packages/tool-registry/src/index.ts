@@ -26,10 +26,10 @@ export interface ToolMeta {
 }
 
 export const categories: Category[] = [
-  { id: "images", name: "Images", description: "Resize, crop, and convert pictures.", icon: "M3 4h18v16H3z M3 17l5-5 4 4 4-5 5 6 M8 8h.01" },
+  { id: "images", name: "Photos and pictures", description: "Resize, crop, and convert pictures.", icon: "M3 4h18v16H3z M3 17l5-5 4 4 4-5 5 6 M8 8h.01" },
   { id: "pdf", name: "PDFs", description: "Work with PDF documents.", icon: "M6 2h8l4 4v16H6z M14 2v5h4 M9 12h6m-6 4h6" },
   { id: "files", name: "Files", description: "Check, compare, split, and join files.", icon: "M3 6h7l2 3h9v11H3z" },
-  { id: "security", name: "Security", description: "Protect files and make strong passwords.", icon: "M12 2l8 3v6c0 5-3 8-8 11-5-3-8-6-8-11V5z M9 12l2 2 4-4" },
+  { id: "security", name: "Passwords and locks", description: "Protect files and make strong passwords.", icon: "M12 2l8 3v6c0 5-3 8-8 11-5-3-8-6-8-11V5z M9 12l2 2 4-4" },
   { id: "text", name: "Text", description: "Clean up, count, and convert text.", icon: "M4 6h16M4 10h12M4 14h16M4 18h10" },
   { id: "everyday", name: "Everyday", description: "Do quick calculations and conversions.", icon: "M5 3h14v18H5z M8 7h8 M8 12h2m4 0h2m-8 4h2m4 0h2" },
 ];
@@ -160,7 +160,7 @@ function makeTool(details: ToolDetails, status: ToolMeta["status"]): ToolMeta {
   return {
     id, name, description, category, engine, batch, popular, status,
     route: `/${id}`, offline: id !== "send-files",
-    keywords: keywords.split(" "), inputs: [input], outputs: output.split(" "),
+    keywords: keywords.split(" "), inputs: input.split(" "), outputs: output.split(" "),
     related: related ? related.split(" ") : [],
     icon: categories.find((entry) => entry.id === category)!.icon,
   };

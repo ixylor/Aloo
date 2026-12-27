@@ -1,110 +1,148 @@
-@layer base, layout, controls;
-
-@layer base {
-  :root {
+@layer site, tool;
+@layer site {
+/* Alloo pages. One stylesheet for every page. System font, line icons, no pictures. */
+.app {
+  --ink: #1a1b4b; --paper: #fff; --ground: #ecedf6; --soft: #f1f2f8; --hover: #e2e4f0; --muted: #555a6e; --edge: #7d8199;
+  --sun: #ffb020; --sun-2: #ffc14d; --on-sun: #1a1b4b; --tint: #e9eaf2;
+  --good: #d6f2e5; --good-ink: #0b5239; --bad: #fde4e1; --bad-ink: #8a1f18;
+  --lift: 0 1px 2px rgb(26 27 75 / .08), 0 14px 32px -14px rgb(26 27 75 / .28);
+  color-scheme: light; container-type: inline-size; margin: 0; color: var(--ink); accent-color: var(--ink); overflow-wrap: anywhere;
+  font: 1rem/1.5 "Segoe UI Variable Text", system-ui, "Segoe UI", Roboto, sans-serif;
+}
+.app [data-cat=images] { --tint: #ffedc4 }
+.app [data-cat=pdf] { --tint: #dfe5ff }
+.app [data-cat=files] { --tint: #e3e5ef }
+.app [data-cat=security] { --tint: #d2f1e2 }
+.app [data-cat=text] { --tint: #efe3ff }
+.app [data-cat=everyday] { --tint: #ffdfd8 }
+@supports (color: light-dark(#000, #fff)) {
+  .app {
+    --ink: light-dark(#1a1b4b, #f4f2ff); --paper: light-dark(#fff, #1a1a30); --ground: light-dark(#ecedf6, #101020);
+    --soft: light-dark(#f1f2f8, #262742); --hover: light-dark(#e2e4f0, #343555); --muted: light-dark(#555a6e, #b9bbcf); --edge: light-dark(#7d8199, #8488a8);
+    --sun: light-dark(#ffb020, #302f6e); --sun-2: light-dark(#ffc14d, #45438f); --on-sun: light-dark(#1a1b4b, #f4f2ff); --tint: light-dark(#e9eaf2, #2d2e48);
+    --good: light-dark(#d6f2e5, #14392d); --good-ink: light-dark(#0b5239, #b9f2dc); --bad: light-dark(#fde4e1, #482427); --bad-ink: light-dark(#8a1f18, #ffcbc6);
     color-scheme: light dark;
-    --ink: light-dark(#1a1b4b, #f4f2ff);
-    --paper: light-dark(#fff, #151529);
-    --muted: light-dark(#555a6e, #b9bbcf);
-    --line: light-dark(#d8d9e4, #51536b);
-    --quiet: light-dark(#f6f6f9, #202039);
-    --accent: light-dark(#ffb020, #ffb020);
-    --highlight: light-dark(#fff3d6, #4a361c);
-    background: var(--paper);
-    color: var(--ink);
-    accent-color: var(--accent);
-    font: 1rem/1.55 system-ui, "Segoe UI", Roboto, sans-serif;
   }
-  * { box-sizing: border-box }
-  [hidden] { display: none !important }
-  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
-  h1, h2 { line-height: 1.15; text-wrap: balance }
-  h1 { font-size: clamp(2rem, 6vw, 2.65rem); letter-spacing: -.035em; margin: .3rem 0 .65rem }
-  h2 { font-size: 1.2rem; margin: 0 0 .65rem }
-  p { margin: .55rem 0; text-wrap: pretty }
-  a { color: inherit; text-underline-offset: .16em }
-  button, input, select { font: inherit; color: inherit }
-  input, select { max-inline-size: 100% }
-  progress { max-inline-size: 100% }
-  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
-  .quiet, small { color: var(--muted); font-size: .875rem }
+  .app [data-cat=images] { --tint: light-dark(#ffedc4, #4c3a12) }
+  .app [data-cat=pdf] { --tint: light-dark(#dfe5ff, #2a3364) }
+  .app [data-cat=files] { --tint: light-dark(#e3e5ef, #35374e) }
+  .app [data-cat=security] { --tint: light-dark(#d2f1e2, #19422f) }
+  .app [data-cat=text] { --tint: light-dark(#efe3ff, #3e2c5e) }
+  .app [data-cat=everyday] { --tint: light-dark(#ffdfd8, #572e27) }
 }
 
-@layer layout {
-  body { max-inline-size: 792px; margin: auto; padding-inline: 16px; overflow-wrap: anywhere }
-  header, footer { display: flex; align-items: center; gap: 1rem; padding-block: 1rem }
-  header { justify-content: space-between; border-bottom: 1px solid var(--line) }
-  footer { flex-wrap: wrap; border-top: 1px solid var(--line); font-size: .875rem; margin-block-start: 2.5rem }
-  main { padding-block-start: clamp(1.5rem, 5vw, 3rem) }
-  section { margin-block-start: 1.85rem }
-  .logo {
-    display: inline-flex; align-items: baseline; gap: .06em;
-    font-size: 1.85rem; font-weight: 800; letter-spacing: -.065em; line-height: 1; text-decoration: none;
-    & span { inline-size: .53em; block-size: .53em; border-radius: 50%; background: var(--accent) }
-    & span + span { background: none; border: .11em solid var(--ink) }
-  }
-  #usage {
-    display: flex; gap: .5rem; flex-wrap: wrap; margin-block-start: .8rem;
-    & a { background: var(--quiet); border-radius: 99px; padding: .3rem .8rem; font-size: .875rem; text-decoration: none }
-    & a:first-child { background: var(--highlight) }
-    & a[aria-current] { background: var(--ink); color: var(--paper) }
-    & a:hover { text-decoration: underline }
-  }
-  .plain { list-style: none; padding: 0; margin: 0 }
-  .plain li + li { margin-block-start: .35rem }
-  #all-tools { container-type: inline-size }
-  @container (min-width: 35rem) {
-    .tool-list { columns: 2; column-gap: 1.5rem }
-    .tool-list li { break-inside: avoid }
-  }
+.app *, .app ::before, .app ::after { box-sizing: border-box }
+.app [hidden] { display: none !important }
+.app :is(h1, h2, h3, p, figure, ul) { margin: 0; padding: 0 }
+.app h1, .big { font-family: "Segoe UI Variable Display", system-ui, "Segoe UI", Roboto, sans-serif; font-weight: 700; letter-spacing: -.035em; line-height: 1.06; text-wrap: balance }
+.app h1 { font-size: clamp(1.75rem, 3.4cqi, 2.75rem); outline: 0 }
+.app h2 { font-size: 1.25rem; font-weight: 650; letter-spacing: -.015em; line-height: 1.25 }
+.app h3 { font-size: .875rem; font-weight: 600; color: var(--muted) }
+.app :is(button, input) { font: inherit; color: inherit }
+.app a { color: inherit }
+.app small { font-size: .875rem; line-height: 1.4; color: var(--muted) }
+.app :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 3px #ffb020 }
+.i { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.i.on { fill: currentColor }
+
+/* Page: a tinted ground, the side on it, the work on a raised sheet. */
+.shell { display: grid; grid-template: auto 1fr / minmax(0, 1fr); min-height: 100vh; background: var(--ground) }
+.app main { display: grid; gap: 24px; align-content: start; min-width: 0; padding: 20px 16px 40px; border-radius: 24px 24px 0 0; background: var(--paper) }
+
+/* Side */
+.side { display: grid; align-content: start; gap: 12px; padding: 8px 12px }
+.bar { display: flex; align-items: center; gap: 8px }
+.logo { display: flex; align-items: baseline; gap: 2px; margin-inline-end: auto; padding-inline: 8px; font-size: 1.75rem; font-weight: 800; letter-spacing: -.065em; line-height: 44px; text-decoration: none }
+.logo i { width: .54em; height: .54em; border-radius: 50%; background: #ffb020 }
+.logo i + i { border: .11em solid; background: none }
+.list { display: grid; list-style: none }
+.tool { display: flex; align-items: center; border-radius: 12px }
+.tool > a, .side summary { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; min-height: 44px; padding: 4px 8px; border-radius: 12px; line-height: 1.25; text-decoration: none; cursor: pointer }
+.side summary { list-style: none }
+.side summary::-webkit-details-marker { display: none }
+.side summary > .i { margin-inline-start: auto; color: var(--muted) }
+.side details[open] > summary > .i { rotate: 180deg }
+.side details .list { padding-inline-start: 38px }
+.grow { flex: 1; min-width: 0; padding-inline-start: 8px; font-size: .9375rem; line-height: 1.25 }
+.quick { display: grid; gap: 16px }
+.nav { display: grid }
+.nav .head { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding-inline: 8px }
+.foot { padding: 8px }
+.tool:hover, .side summary:hover, .tool:has([aria-current=page]) { background: var(--hover) }
+.ico { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--tint) }
+.ico .i { width: 17px; height: 17px }
+.icon { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer }
+.tool .icon:not(:has(.on)) { color: var(--muted) }
+.icon:hover { background: var(--hover) }
+.icon:disabled { opacity: .35; cursor: default }
+.hint { padding: 12px; border-radius: 14px; background: var(--paper); font-size: .875rem; line-height: 1.4 }
+
+.hint .text { display: block }
+.head .text { text-align: end }
+.app .note { position: sticky; bottom: 12px; justify-self: center; padding: 12px 20px; border-radius: 99px; background: var(--ink); color: var(--paper); font-weight: 550; text-align: center }
+.app .note:empty { padding: 0 }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 18px; border: 0; border-radius: 99px;
+  background: var(--soft); font-weight: 550; line-height: 1.25; text-decoration: none; cursor: pointer;
+}
+.btn:hover { background: var(--hover) }
+.app .btn:is(.main, [aria-pressed=true]) { background: var(--ink); color: var(--paper) }
+.app .btn.main { min-height: 54px; padding-inline: 24px; font-size: 1.0625rem; font-weight: 650 }
+.app .btn.main:hover { box-shadow: var(--lift) }
+.app .btn:disabled { background: var(--soft); color: var(--muted); box-shadow: none; cursor: default }
+.side .btn { background: var(--paper) }
+.side .btn:hover { background: var(--hover) }
+.text { min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; text-align: start; text-decoration: underline; text-underline-offset: 3px; cursor: pointer }
+.text:hover { text-decoration-thickness: 2px }
+
+.wide { display: none }
+
+@container (min-width: 760px) {
+  .shell { grid-template: auto / 264px minmax(0, 1fr) }
+  .side { padding: 14px 10px 14px 14px; gap: 16px }
+  .app main { margin: 10px 10px 10px 0; padding: 28px 32px 40px; border-radius: 26px }
+  .narrow { display: none !important }
+  .wide { display: grid }
+  body > .shell > .side { position: sticky; top: 0; max-height: 100vh; overflow-y: auto }
 }
 
-@layer controls {
-  /* Tick boxes and radio buttons sit on the first line of their words; the whole label is the touch area. */
-  :is([type=checkbox], [type=radio]) { inline-size: 1.1rem; block-size: 1.1rem; margin: 0; flex: none; vertical-align: -.18rem }
-  label:has(> :is([type=checkbox], [type=radio])) { display: inline-block; padding-block: .6rem; margin-inline-end: .75rem }
-  button, .button, input:not([type=file], [type=checkbox], [type=radio]), select {
-    border: 1px solid var(--line); border-radius: .65rem; background: var(--paper);
-    min-block-size: 44px; padding: .45rem .75rem;
-  }
-  button, .button { cursor: pointer }
-  button:hover, .button:hover { background: var(--quiet) }
-  button:disabled { cursor: wait; opacity: .7 }
-  .primary { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 650 }
-  .primary:hover { text-decoration: underline; background: var(--ink) }
-  .composer {
-    display: flex; align-items: center; gap: .4rem;
-    border: 1.5px solid var(--ink); border-radius: 14px; padding: .35rem; margin-block-start: 1rem;
-    anchor-name: --composer;
-    & input[type=search] { flex: 1; min-inline-size: 0; field-sizing: content; border: 0; background: none }
-    & .pick { display: inline-flex; align-items: center; white-space: nowrap }
-  }
-  .pick:has(:focus-visible), .drop:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px }
-  .matches { margin-block-start: .75rem; position-anchor: --composer; min-inline-size: anchor-size(width) }
-  .matches a { font-weight: 700 }
-  .drop {
-    display: grid; place-items: center; min-block-size: 7rem; padding: 1rem; margin-block: 1rem;
-    border: 2px dashed var(--line); border-radius: 14px; cursor: pointer; text-align: center;
-    & small { display: block }
-    &:hover, &[data-drag] { background: var(--quiet); border-color: var(--ink) }
-  }
-  fieldset { min-inline-size: 0; border: 1px solid var(--line); border-radius: 14px; padding: .75rem 1rem 1rem }
-  legend { padding-inline: .35rem; font-weight: 650 }
-  .options, .sizes { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem }
-  .options label { display: grid; gap: .2rem }
-  .options input { inline-size: 9rem }
-  .sizes { margin-block-start: .65rem }
-  .sizes button { border-radius: 99px; font-size: .875rem }
-  .sizes button[aria-pressed="true"], .result .download {
-    background: #1a1b4b; border-color: #1a1b4b; color: #fff;
-  }
-  .result { padding: .85rem; border-radius: .75rem; margin-block: .75rem; background: var(--quiet) }
-  .result[data-state=done] { background: light-dark(#eaf6f0, #15352b); color: light-dark(#0e6146, #b5eed8) }
-  .result[data-state=error] { background: light-dark(#fdecea, #442526); color: light-dark(#92211b, #ffc3be) }
-  .download { display: inline-flex; align-items: center; min-block-size: 44px; padding: .35rem .8rem; border: 1px solid; border-radius: 99px }
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .row, .tile, .icon, .tool, .side summary .i { transition: background-color .14s, box-shadow .14s, scale .14s, rotate .18s, translate .14s }
+  .row > .i { transition: translate .14s }
+  :is(.row, .tile):hover > .i { translate: 4px }
+  .tile:hover > .i { translate: 0 -4px }
+  :is(.btn, .row, .tile, .icon):active:not(:disabled) { scale: .97 }
 }
-
 @view-transition { navigation: auto }
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*) { animation: none }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none } }
+.app { background: var(--ground); --line: var(--edge); --quiet: var(--soft); --accent: #ffb020; --highlight: var(--sun-2) }
+.app main > * { min-width: 0 }
+.app main > ul { padding-inline-start: 1.5em }
+.quiet { color: var(--muted); font-size: .875rem }
+.plain { list-style: none }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.sheet-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 12px 8px; font-size: .875rem; color: var(--muted) }
+.kind-link { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 8px; border-radius: 12px; text-decoration: none }
+.kind-link:hover { background: var(--hover) }
+#kinds .soon { padding: 8px; align-self: center }
+.app .note { position: fixed; z-index: 2; left: 50%; translate: -50%; width: max-content; max-width: calc(100% - 24px) }
+.title { display: flex; align-items: center; gap: 12px }
+.title h1 { flex: 1; min-width: 0 }
+.title .btn { min-width: 44px; padding: 8px 12px }
+@container (width < 760px) {
+  #kinds[data-closed], .side .foot, .side .hint { display: none }
+  /* Pinned and most-used tools share one row that scrolls inside itself. */
+  .quick { display: flex; gap: 4px; overflow-x: auto; padding: 4px; scrollbar-width: none }
+  .quick:not(:has(nav:not([hidden]))) { display: none }
+  .quick .nav { display: flex; flex: none; gap: 4px }
+  .quick .head { order: 1; padding: 0 }
+  .quick h3, .quick #usage .icon { display: none }
+  .side nav > .list { display: flex; gap: 4px }
+  .side nav > .list > li { flex: 0 0 auto; background: var(--paper) }
+  .side .list .ico { display: none }
+  .side .list .grow { min-width: 72px }
+  .bar .btn { padding-inline: 12px }
+}
 }

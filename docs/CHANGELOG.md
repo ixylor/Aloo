@@ -1,12 +1,19 @@
 # Changelog
 
+## New look: a sidebar with pinned tools
+
+- Pin favourite tools, put them in your own order, and find them on every page. Your most-used tools sit just below.
+- The homepage has a new search box, four shortcuts, and a short list of choices when you add a file. Search recognises everyday phrases in English, Hindi, and Hindi typed in Latin letters.
+
+Not done: tools still start by themselves; the steps with an action button, preview and next tool come next.
+
 ## Ready to go live
 
 - Privacy and Licences pages, linked at the bottom of every page.
 - A preview picture for shared links, `robots.txt`, and one setting (`PUBLIC_SITE_URL`) for the site's address.
 - Downloaded models are cached for a year, like the engines.
 
-Not done: the site is not deployed yet, and neither is the pairing server for Send files.
+Not done: the site has no address of its own yet; it runs on a free one.
 
 ## Sign and write on a PDF
 

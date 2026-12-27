@@ -1,13 +1,18 @@
 ---
 import type { Category, ToolMeta } from "../../../../packages/tool-registry/src/index";
 import Base from "./Base.astro";
+import Pin from "../components/Pin.astro";
+import "../styles/tool.css";
 
 interface Props { tool: ToolMeta; category: Category; related: ToolMeta[]; limits?: string }
 const { tool, category, related, limits } = Astro.props;
 ---
 <Base title={tool.name + " – Alloo"} description={tool.description} {tool}>
   <a class="quiet" href={`/#${category.id}`}>{category.name}</a>
-  <h1>{tool.name}</h1>
+  <div class="title" data-id={tool.id} data-name={tool.name} data-cat={category.id}>
+    <h1>{tool.name}</h1>
+    <Pin title />
+  </div>
   <p>{tool.description}</p>
   <slot />
   <section aria-label="Related tools">
