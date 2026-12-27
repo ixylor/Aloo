@@ -14,7 +14,10 @@ async function card(page: Page, type: string) {
   return Buffer.from(b64, "base64");
 }
 async function drag(page: Page, from: [number, number], to: [number, number]) {
-  const box = (await page.getByRole("img", { name: "Your picture" }).boundingBox())!;
+  const picture = page.getByRole("img", { name: "Your picture" });
+  // The mouse only reaches what is on the screen.
+  await picture.evaluate((image) => image.scrollIntoView({ block: "center" }));
+  const box = (await picture.boundingBox())!;
   const at = ([x, y]: [number, number]) => [box.x + x / width * box.width, box.y + y / height * box.height] as const;
   await page.mouse.move(...at(from)); await page.mouse.down(); await page.mouse.move(...at(to), { steps: 5 }); await page.mouse.up();
 }
@@ -41,6 +44,9 @@ test("draw a box over the number: it is gone from the saved file, details about 
   await expect(page.getByRole("link", { name: /^Download/ })).toHaveCount(0);
   await drag(page, [385, 285], [615, 375]);
   await expect(page.getByRole("button", { name: "Remove box 1" })).toBeVisible();
+  const drawn = (await page.getByRole("button", { name: "Box 1", exact: true }).boundingBox())!, whole = (await page.getByRole("img", { name: "Your picture" }).boundingBox())!;
+  expect(Math.abs((drawn.x - whole.x) / whole.width - 385 / width)).toBeLessThan(0.01);
+  expect(Math.abs((drawn.y - whole.y) / whole.height - 285 / height)).toBeLessThan(0.01);
   const saved = await save(page);
   expect(saved.name).toBe("aadhaar-hidden.jpg");
   const seen = await look(page, saved.data, [[500, 330], [100, 100]]);
