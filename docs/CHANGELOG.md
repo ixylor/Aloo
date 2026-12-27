@@ -1,5 +1,11 @@
 # Changelog
 
+## Passport photo sheet
+
+- Added true-size photo sheets for printing and cutting, with per-person crops, copy counts, name and date strips, and plain backdrop changes.
+- Added 300 DPI JPG downloads, ZIP downloads for multiple sheets, and a PDF sized to the chosen paper.
+- Not done: background changes work on plain backdrops only (no automatic cut-out for busy ones yet), no face guide in the crop, no saved shop settings, and sheets have not been measured on a real printer.
+
 
 ## Foundation
 

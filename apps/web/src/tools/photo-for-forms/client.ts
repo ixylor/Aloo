@@ -1,9 +1,9 @@
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { formPresets } from "../../lib/form-presets";
 import { takeFile } from "../../lib/saved-data";
-import { drawCropFrame, listenForCropFrame } from "../shared/crop-frame";
+import { cropRect, drawCropFrame, facePosition, listenForCropFrame, type Position } from "../shared/crop-frame";
 import { imageWorker, listenForImages } from "../shared/image-client";
-import { cropRect, photoLimits, type PhotoPreview, type PhotoResult, type PhotoSettings, type Position } from "./settings";
+import { photoLimits, type PhotoPreview, type PhotoResult, type PhotoSettings } from "./settings";
 
 const preset = document.querySelector<HTMLSelectElement>("#photo-preset")!;
 const custom = document.querySelector<HTMLElement>("#photo-custom")!;
@@ -33,7 +33,7 @@ let preparing: AbortController | undefined;
 let timer: ReturnType<typeof setTimeout>;
 let previewUrl: string | undefined;
 let outputUrl: string | undefined;
-let position: Position = { x: 0.5, y: 1 / 3 };
+let position: Position = facePosition;
 let dragged = false;
 
 function settings(): PhotoSettings {
@@ -123,7 +123,7 @@ async function prepare(options: PhotoSettings, source: File) {
 
 function resetPosition() {
   const selected = formPresets.find(({ id }) => id === preset.value);
-  position = { x: 0.5, y: selected?.kind === "signature" ? 0.5 : 1 / 3 };
+  position = selected?.kind === "signature" ? { x: 0.5, y: 0.5 } : facePosition;
 }
 
 async function add(selection: FileList | File[]) {

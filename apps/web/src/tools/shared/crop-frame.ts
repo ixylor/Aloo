@@ -1,5 +1,20 @@
 interface Dimensions { width: number; height: number }
 export interface CropRect extends Dimensions { x: number; y: number }
+export interface Position { x: number; y: number }
+
+export const facePosition = { x: 0.5, y: 1 / 3 };
+
+export function cropRect(width: number, height: number, size: Dimensions, position: Position, zoom = 1): CropRect {
+  const ratio = size.width / size.height;
+  const cropWidth = Math.min(width, height * ratio) / zoom;
+  const cropHeight = Math.min(height, width / ratio) / zoom;
+  return {
+    x: (width - cropWidth) * position.x,
+    y: (height - cropHeight) * position.y,
+    width: cropWidth,
+    height: cropHeight,
+  };
+}
 
 export function drawCropFrame(frame: HTMLElement, box: CropRect, source: Dimensions) {
   frame.style.left = `${box.x / source.width * 100}%`;

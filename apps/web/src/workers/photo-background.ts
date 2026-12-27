@@ -2,7 +2,14 @@ interface ColourBin { red: number; green: number; blue: number; count: number }
 
 // Find a light colour that covers a substantial part of the border, then only
 // brighten pixels connected to that border and close to its colour.
-export function whitenBackground({ data, width, height }: ImageData) {
+type Colour = readonly [number, number, number];
+const white: Colour = [255, 255, 255];
+
+export function whitenBackground(image: ImageData) {
+  replacePlainBackground(image, white, false);
+}
+
+export function replacePlainBackground({ data, width, height }: ImageData, target: Colour, plainOnly = true) {
   const bins = new Map<number, ColourBin>();
   const border: number[] = [];
   for (let x = 0; x < width; x++) {
@@ -18,7 +25,7 @@ export function whitenBackground({ data, width, height }: ImageData) {
   for (const pixel of border) {
     const i = pixel * 4;
     const [red, green, blue] = [data[i], data[i + 1], data[i + 2]];
-    if (Math.min(red, green, blue) < 165 || Math.max(red, green, blue) < 195) continue;
+    if (!plainOnly && (Math.min(red, green, blue) < 165 || Math.max(red, green, blue) < 195)) continue;
     const key = ((red >> 5) << 6) | ((green >> 5) << 3) | (blue >> 5);
     const bin = bins.get(key) ?? { red: 0, green: 0, blue: 0, count: 0 };
     bin.red += red;
@@ -28,7 +35,7 @@ export function whitenBackground({ data, width, height }: ImageData) {
     bins.set(key, bin);
     if (!dominant || bin.count > dominant.count) dominant = bin;
   }
-  if (!dominant || dominant.count < border.length * 0.25) return;
+  if (!dominant || dominant.count < border.length * (plainOnly ? 0.5 : 0.25)) return false;
 
   const red = dominant.red / dominant.count;
   const green = dominant.green / dominant.count;
@@ -73,7 +80,7 @@ export function whitenBackground({ data, width, height }: ImageData) {
     const fraction = Math.min(1, (outer - Math.sqrt(distance)) / (outer - inner));
     const blend = fraction * fraction * (3 - 2 * fraction);
     for (let channel = i; channel < i + 3; channel++) {
-      data[channel] += (255 - data[channel]) * blend;
+      data[channel] += (target[channel - i] - data[channel]) * blend;
     }
     // Pixels on a strong edge are whitened but do not spread further.
     if (edge(pixel, pixel % width) <= maxEdge) queue[end++] = pixel;
@@ -88,4 +95,5 @@ export function whitenBackground({ data, width, height }: ImageData) {
     if (pixel >= width) visit(pixel - width);
     if (pixel < pixels - width) visit(pixel + width);
   }
+  return true;
 }

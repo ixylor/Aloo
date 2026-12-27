@@ -1,7 +1,8 @@
 import type { TaskContext } from "../../../../packages/worker-runtime/src/index";
 import { padJpegToMinBytes, setJpegDpi } from "../lib/jpeg-pad";
 import { compressToTarget } from "../lib/target-size";
-import { cropRect, photoLimits, type PhotoPreview, type PhotoRequest, type PhotoResult } from "../tools/photo-for-forms/settings";
+import { photoLimits, type PhotoPreview, type PhotoRequest, type PhotoResult } from "../tools/photo-for-forms/settings";
+import { cropRect } from "../tools/shared/crop-frame";
 import { encodeCanvas, imagePreview, openImage, resizeCanvas } from "./image";
 import { whitenBackground } from "./photo-background";
 

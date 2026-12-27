@@ -1,10 +1,9 @@
 /// <reference lib="webworker" />
 
 import { serveTasks } from "../../../../packages/worker-runtime/src/index";
-import { createEngineLoader } from "../../../../packages/engine-loader/src/index";
-import manifest from "../generated/wasm-manifest.json";
 import { maxImages, maxTotalBytes, pageLayout, type PageOptions } from "../lib/pdf-layout";
 import { openImage } from "./image";
+import { loadPdf } from "./pdf-engine";
 import type { JpegInfo, PdfEngine } from "../../../../engines/pdf/js/pdf";
 
 export interface ImagesToPdfRequest { files: File[]; options: PageOptions }
@@ -18,16 +17,6 @@ export interface ImagesToPdfReply {
 }
 
 const worker = self as unknown as DedicatedWorkerGlobalScope;
-const engines = createEngineLoader();
-
-function loadPdf(signal: AbortSignal) {
-  return engines.load("pdf", async ({ signal }) => {
-    const { createPdfEngine } = await import("../../../../engines/pdf/js/pdf");
-    const response = await fetch(manifest.pdf, { signal });
-    if (!response.ok) throw new Error("The PDF tool could not be loaded. Check your connection and try again.");
-    return createPdfEngine(await response.arrayBuffer());
-  }, { signal });
-}
 
 /** Draws a picture on white (so see-through parts turn white) and saves it as a JPG. */
 async function toJpeg(engine: PdfEngine, file: File, signal: AbortSignal) {

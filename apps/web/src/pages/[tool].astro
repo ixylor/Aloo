@@ -3,6 +3,7 @@ import { availableTools, categories, getTool } from "../../../../packages/tool-r
 import Tool from "../layouts/Tool.astro";
 import CompressImage from "../tools/compress-image/CompressImage.astro";
 import PhotoForForms from "../tools/photo-for-forms/PhotoForForms.astro";
+import PassportPhotoSheet from "../tools/passport-photo-sheet/PassportPhotoSheet.astro";
 import ResizeImage from "../tools/resize-image/ResizeImage.astro";
 import CropImage from "../tools/crop-image/CropImage.astro";
 import ImageColorPicker from "../tools/image-color-picker/ImageColorPicker.astro";
@@ -47,6 +48,7 @@ import { devSignalUrl, signalUrl } from "../lib/send-files";
 
 const views = {
   "compress-image": CompressImage, "photo-for-forms": PhotoForForms, "resize-image": ResizeImage, "crop-image": CropImage,
+  "passport-photo-sheet": PassportPhotoSheet,
   "image-color-picker": ImageColorPicker, "rotate-flip-image": RotateFlipImage,
   "convert-image": ConvertImage, "remove-exif": RemoveExif, checksum: Checksum, "file-type-detector": FileTypeDetector,
   "compare-files": CompareFiles, "hex-viewer": HexViewer, "split-file": SplitFile, "join-files": JoinFiles,
@@ -73,6 +75,7 @@ const limits: Record<string, string> = {
   "zip-files": "Files and folders of any size, read 1 MB at a time. Your browser keeps the finished ZIP until you save it.",
   "extract-zip": "ZIP files of any size with up to 500,000 files (fewer when names are long). Each file taken out must fit in your browser’s storage; one go of unpacking stops at 2 GB, so take out very large sets of files a few at a time.",
   "images-to-pdf": "Up to 500 pictures (JPG, PNG, WebP, GIF or BMP), 2 GB in total. Pictures other than JPG can be up to 25 MB and 32 megapixels each.",
+  "passport-photo-sheet": "Up to 20 people, 200 copies per person, and 20 sheets. Each photo can be up to 25 MB and 32 megapixels.",
   "merge-pdf": "Up to 50 PDFs, 1 GB in total. PDFs with a password must be unlocked first.",
   "split-pdf": "One PDF up to 1 GB, into up to 1,000 new PDFs. PDFs with a password must be unlocked first.",
   "rotate-pdf": "One PDF up to 1 GB. PDFs with a password must be unlocked first.",

@@ -62,7 +62,11 @@ export async function imagePreview(bitmap: ImageBitmap, type: ImageFormat,
     context.fillRect(0, 0, size.width, size.height);
   }
   context.drawImage(bitmap, 0, 0, size.width, size.height);
-  return { width, height, blob: await encodeCanvas(canvas, type, 0.86) };
+  try {
+    return { width, height, blob: await encodeCanvas(canvas, type, 0.86) };
+  } finally {
+    canvas.width = canvas.height = 1;
+  }
 }
 
 export async function saveEditedImage(

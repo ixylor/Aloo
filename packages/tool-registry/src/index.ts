@@ -47,7 +47,8 @@ const planned: ToolDetails[] = [
   ["crop-image", "Crop image", "Keep the part of the picture you want.", "images", "trim picture aspect ratio", "image", "image", "image", false, false, "resize-image photo-for-forms compress-image"],
   ["rotate-flip-image", "Rotate or flip image", "Turn or mirror one or more photos.", "images", "rotate turn flip mirror sideways upside down straighten orientation", "image", "image", "none", true, false, "crop-image resize-image"],
   ["image-color-picker", "Photo colour picker", "Pick a colour from a photo and see its main colours.", "images", "color colour picker eyedropper palette hex photo swatch", "image", "text", "none", false, false, "color-converter crop-image"],
-  ["photo-for-forms", "Photo for forms", "Size a passport photo or signature for an exam or job form.", "images", "passport signature exam ssc upsc pan kb ibps", "image", "jpg", "image", false, true, "compress-image crop-image resize-image"],
+  ["photo-for-forms", "Photo for forms", "Size a passport photo or signature for an exam or job form.", "images", "passport signature exam ssc upsc pan kb ibps", "image", "jpg", "image", false, true, "passport-photo-sheet compress-image crop-image resize-image"],
+  ["passport-photo-sheet", "Passport photo sheet", "Print true-size passport photos on a sheet you can cut.", "images", "passport photo sheet print 4x6 a4 35x45 studio photoshop stamp visa size copies cyber cafe csc", "image", "jpg pdf zip", "pdf", true, true, "photo-for-forms remove-background images-to-pdf"],
   ["remove-exif", "Remove photo details", "Remove hidden details like the location where a photo was taken.", "images", "exif metadata gps location privacy", "image", "image", "binary", true, false, "convert-image compress-image"],
   ["file-type-detector", "Find file type", "Find out what kind of file you have, even if its name looks wrong.", "files", "extension signature identify mime what file is this wrong unknown format magic", "file", "file-type", "binary", true, true, "checksum hex-viewer"],
   ["checksum", "File checksum", "Make a checksum to check whether a file has changed.", "files", "sha256 sha-256 sha-1 sha-512 crc32 hash verify", "file", "text", "binary", true, false, "file-type-detector compare-files encrypt-file"],
@@ -97,7 +98,7 @@ function makeTool(details: ToolDetails, status: ToolMeta["status"]): ToolMeta {
   return {
     id, name, description, category, engine, batch, popular, status,
     route: `/${id}`, offline: id !== "send-files",
-    keywords: keywords.split(" "), inputs: [input], outputs: [output],
+    keywords: keywords.split(" "), inputs: [input], outputs: output.split(" "),
     related: related ? related.split(" ") : [],
     icon: categories.find((entry) => entry.id === category)!.icon,
   };
@@ -105,7 +106,7 @@ function makeTool(details: ToolDetails, status: ToolMeta["status"]): ToolMeta {
 
 export const tools = [
   ...[...planned, ...soon].map((details) => makeTool(details,
-    ["compress-image", "photo-for-forms", "resize-image", "crop-image", "rotate-flip-image", "image-color-picker", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files", "hex-viewer", "split-file", "join-files", "encrypt-file", "decrypt-file",
+    ["compress-image", "photo-for-forms", "passport-photo-sheet", "resize-image", "crop-image", "rotate-flip-image", "image-color-picker", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files", "hex-viewer", "split-file", "join-files", "encrypt-file", "decrypt-file",
       "word-counter", "case-converter", "json-formatter", "csv-to-json", "json-to-csv", "base64", "url-encode",
       "remove-duplicate-lines", "sort-text", "text-compare", "percentage-calculator", "age-calculator", "unit-converter", "color-converter",
       "password-generator", "uuid-generator", "qr-code-generator", "barcode-generator", "zip-files", "extract-zip", "images-to-pdf",

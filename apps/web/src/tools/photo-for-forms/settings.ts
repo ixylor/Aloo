@@ -1,4 +1,5 @@
 import { formByteRange } from "../../lib/form-presets";
+import type { Position } from "../shared/crop-frame";
 
 export const maxSide = 4096;
 export const maxOutputPixels = 4_000_000;
@@ -9,11 +10,6 @@ export interface PhotoSettings {
   height: number;
   minKB: number;
   maxKB: number;
-}
-
-export interface Position {
-  x: number;
-  y: number;
 }
 
 export interface PhotoRequest {
@@ -45,17 +41,5 @@ export function photoLimits({ width, height, minKB, maxKB: upperKB }: PhotoSetti
     throw new Error("Enter a valid size range up to 25 MB. The maximum must be at least the minimum.");
   }
   return { minBytes, targetBytes };
-}
-
-export function cropRect(width: number, height: number, settings: PhotoSettings, position: Position) {
-  const ratio = settings.width / settings.height;
-  const cropWidth = Math.min(width, height * ratio);
-  const cropHeight = Math.min(height, width / ratio);
-  return {
-    x: (width - cropWidth) * position.x,
-    y: (height - cropHeight) * position.y,
-    width: cropWidth,
-    height: cropHeight,
-  };
 }
 

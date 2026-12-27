@@ -16,6 +16,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Rotate or flip image**: Turn or mirror photos, preview the changes, and save them individually or in a ZIP.
 - **Photo colour picker**: Pick a colour from a photo, see its main colours, and copy the colour codes.
 - **Photo for forms**: Size a passport photo or signature for an exam or job form.
+- **Passport photo sheet**: Print true-size photos on 4×6, 5×7, A4, or your own paper size.
 - **Remove photo details**: Remove hidden details like the location where a photo was taken.
 - **Remove image background**: Remove the background from a photo.
 
