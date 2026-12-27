@@ -109,8 +109,8 @@ search.querySelector("form")!.addEventListener("submit", async (event) => {
 document.querySelector("main")!.addEventListener("click", async (event) => {
   const link = (event.target as HTMLElement).closest("a");
   if (!link || !file || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  // Card photos are opened in the tool so they never go through the stored handoff.
-  if (link.pathname === "/id-card-print") return;
+  // Open card photos and PDFs for redaction directly in the tool to avoid storing them.
+  if (link.pathname === "/id-card-print" || link.pathname === "/redact-pdf") return;
   event.preventDefault();
   try {
     const { index } = await loadIndex();

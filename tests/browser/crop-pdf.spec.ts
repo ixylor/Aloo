@@ -62,7 +62,7 @@ test("crop: typed margins cut every page; the page says the hidden part stays in
   await page.goto("/crop-pdf");
   expect(wasm).toEqual([]);
   await expect(page.getByText("Cropping hides the edges; the hidden part is still inside the file.")).toBeVisible();
-  await expect(page.getByText("Use Redact (coming) to remove content.")).toBeVisible();
+  await expect(page.getByText("Use Hide parts of a PDF to remove content.")).toBeVisible();
   await page.locator("#images").setInputFiles({ name: "scan.pdf", mimeType: "application/pdf", buffer: pdfOf(["/MediaBox [0 0 400 300]", "/MediaBox [0 0 400 300]"]) });
   await expect(page.locator("#pdf-file")).toContainText("scan.pdf · 2 pages");
   await expect(page.locator("#crop-stage canvas")).toBeVisible();

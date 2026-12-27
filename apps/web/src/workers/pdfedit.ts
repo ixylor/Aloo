@@ -15,6 +15,7 @@ import { pageNumberStamp, type PageNumberOptions } from "../lib/pdf-page-numbers
 import { cropBoxes, type Margins } from "../lib/pdf-crop";
 import { sheetLayout, type NUpOptions } from "../lib/pdf-n-up";
 import { pictureFromFile, textPicture } from "./pdf-marks";
+import type { RedactRequest } from "./pdf-redact";
 import type { LockState, PageChoice, PageSize, PdfDetails, PdfEditEngine, Turn } from "../../../../engines/pdfedit/js/pdfedit";
 
 export interface InspectRequest { file: File }
@@ -159,8 +160,13 @@ serveTasks<{
   details: FileRequest; removeDetails: RemoveDetailsRequest; compress: CompressPdfRequest;
   organize: OrganizeRequest; scans: ScansRequest; flatten: FileRequest; pictures: PicturesRequest;
   pageSizes: FileRequest; watermark: WatermarkRequest; pageNumbers: PageNumbersRequest; crop: CropRequest;
-  nUp: NUpRequest;
+  nUp: NUpRequest; redact: RedactRequest;
 }>(worker, {
+  async redact(request, context) {
+    const { redactPdf } = await import("./pdf-redact");
+    return redactPdf(request, context, loadEngine);
+  },
+
   async nUp({ file, options }, { signal, progress }): Promise<NUpReply> {
     const started = performance.now();
     const { engine, data } = await bytesOf(file, signal);

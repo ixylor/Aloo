@@ -60,6 +60,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Add watermark to PDF**: Put text (in any language) or a logo on PDF pages, in one spot or repeated, see-through or solid.
 - **Add page numbers**: Number PDF pages as 1, Page 1, 1 of 9 or Page 1 of 9, or add Bates numbers such as ABC000123.
 - **Crop PDF**: Trim the edges of PDF pages by drawing a box on the page or typing the margins.
+- **Hide parts of a PDF**: Cover ID numbers, names or amounts with black boxes and save a copy with the covered parts removed.
 - **Pages per sheet**: Print 2, 4, 6, 8, 9 or 16 PDF pages on each A4 or Letter sheet.
 
 ### Files

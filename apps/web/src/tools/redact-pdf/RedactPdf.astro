@@ -1,0 +1,59 @@
+---
+import "../shared/cover-boxes.css";
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop accept="application/pdf,.pdf" action="Choose a PDF" />
+<div id="redact-file">
+  <p data-file-status role="status"></p>
+  <p data-file-error class="result" data-state="error" role="alert" hidden></p>
+  <template data-pdf-password>
+    <form data-pdf-password>
+      <label>Password of this PDF
+        <input type="password" autocomplete="off" spellcheck="false" required />
+      </label>
+      <label><input type="checkbox" /> Show password</label>
+      <div class="redact-row">
+        <button type="submit">Open PDF</button>
+        <button type="button" data-cancel>Cancel</button>
+      </div>
+    </form>
+  </template>
+</div>
+<fieldset id="redact-options" hidden>
+  <legend>Boxes</legend>
+  <p id="box-help" class="quiet">Drag on the page to draw a box. Drag a box to move it or drag its corner to resize it. With a box selected, use the arrow keys to move it, Shift and the arrow keys to resize it, or Delete to remove it.</p>
+  <div class="redact-row">
+    <button id="redact-previous" type="button" disabled>Previous page</button>
+    <button id="redact-next" type="button" disabled>Next page</button>
+    <span id="redact-page" role="status"></span>
+  </div>
+  <div id="redact-stage" class="cover-stage" hidden>
+    <canvas role="img" aria-label="PDF page"></canvas>
+  </div>
+  <div class="redact-row">
+    <button id="redact-add" type="button" disabled>Add a box</button>
+    <button id="redact-repeat" type="button" disabled>Put this box on every page</button>
+  </div>
+  <span id="redact-limit" role="status" hidden>You can use up to 50 boxes on each page.</span>
+  <ul id="redact-boxes" class="cover-list" aria-label="Boxes on this page" hidden></ul>
+  <p id="redact-count" role="status"></p>
+  <label><input id="redact-all" type="checkbox" aria-describedby="redact-all-hint" /> Turn every page into a picture</label>
+  <p id="redact-all-hint" class="quiet">Safest. The same words may be on other pages too.</p>
+</fieldset>
+<p><button id="redact-go" type="button" class="primary" disabled>Make the PDF</button></p>
+<section id="redact-results" aria-label="Results" aria-live="polite" hidden></section>
+<style>
+  #redact-file { overflow-wrap: anywhere }
+  [data-pdf-password] input:not([type=checkbox]) { display: block; max-inline-size: 100%; box-sizing: border-box }
+  [data-pdf-password] .redact-row { margin-block-start: .5rem }
+  .redact-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem }
+  #redact-stage { margin-block: .75rem }
+  #redact-stage canvas {
+    display: block; inline-size: auto; block-size: auto; max-inline-size: 100%; max-block-size: 480px;
+    outline: 1px solid var(--line); outline-offset: -1px;
+  }
+  #redact-all-hint { margin-block-end: 0 }
+</style>
+<script>
+  import "./client";
+</script>

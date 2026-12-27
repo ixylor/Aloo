@@ -1,5 +1,12 @@
 # Changelog
 
+## Hide parts of a PDF
+
+- Draw, move, resize or remove black boxes with a mouse, touch or keyboard. Copy a box to every page or choose to turn every page into a picture. Open one PDF up to 100 MB, including a locked PDF with its password. Choose the PDF on the tool page so it stays in memory.
+- Pages with boxes are replaced with pictures. The PDF is rebuilt without its original document details, bookmarks, destinations, attachments, forms, scripts, page labels or reading structure. If extra items could still come along with copied pages, every page becomes a picture and the result explains why.
+- The new file is opened again to check its page count and confirm its picture pages have no searchable text. A failed check stops the download.
+- Not done: finding words automatically, and keeping searchable text on pages with boxes.
+
 ## Watermarks, page numbers, crop and pages per sheet for PDFs
 
 - Add watermark to PDF: text or a picture (JPG, PNG with see-through parts, WebP), in one of nine spots or repeated across the page, at an angle, with a strength from faint to solid, on all pages or the ones typed. Text in plain English letters uses the built-in Helvetica font and stays text; text in other scripts such as Hindi is drawn as a picture with the device's fonts. Page 1 of the result is shown.
@@ -7,7 +14,7 @@
 - Crop PDF: draw, move and resize a box on the page, or type the margins in millimetres; crop every page or one. The page says plainly that the hidden part stays inside the file.
 - Pages per sheet: 2, 4, 6, 8, 9 or 16 pages on A4 or Letter sheets, turned sideways when the pages fit bigger that way, across or down, with margins and optional lines around the pages. Pages are placed as they are, so text stays sharp.
 - The page editor has four new calls: `alloo_pdfedit_page_sizes`, `alloo_pdfedit_stamp` (marks in a form of their own, drawn after the page's untouched content), `alloo_pdfedit_crop` and `alloo_pdfedit_n_up` (form XObjects made from the pages). All four respect each page's rotation and crop box offset.
-- Not done: removing the hidden part when cropping (Redact is planned), a live preview before making the file, marks for PDFs with a password (unlock them first), fonts other than Helvetica for English text, page ranges and booklet order in Pages per sheet, and keeping links, form fields and bookmarks on the sheets.
+- Not done: removing the hidden part when cropping (Hide parts of a PDF does that), a live preview before making the file, marks for PDFs with a password (unlock them first), fonts other than Helvetica for English text, page ranges and booklet order in Pages per sheet, and keeping links, form fields and bookmarks on the sheets.
 
 ## CSV viewer, unreadable text, and sizes in centimetres
 
