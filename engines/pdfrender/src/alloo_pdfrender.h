@@ -1,4 +1,4 @@
-/* Draws PDF pages as pictures with PDFium. One document is open at a time.
+/* Draws PDF pages as pictures and reads their text with PDFium. One document is open at a time.
 
    Typical use: copy the file into memory from alloo_alloc, alloo_pdfrender_open it (with a
    password if it has one), alloo_pdfrender_render each wanted page and read the RGBA pixels,
@@ -57,7 +57,26 @@ int32_t alloo_pdfrender_height(void);
 /* Frees the last picture. */
 void alloo_pdfrender_release(void);
 
-/* Closes the open document (if any) and frees its picture. */
+/* Most characters alloo_pdfrender_text reads from one page. */
+#define ALLOO_PDFRENDER_MAX_TEXT_CHARS (4 * 1024 * 1024)
+
+/* Reads the words of page `page` (from 0) in the order PDFium finds them, as UTF-16 code units.
+   Letters come out as the PDF's own Unicode mapping gives them, so Hindi and other scripts are
+   ordinary Unicode text. Lines are separated by U+000A; a word broken with a hyphen at the end of
+   a line ends its line with "-". For each line, four floats (left, top, right, bottom, in points
+   from the page's bottom left corner) give the box around its characters; a line with no drawn
+   characters has all four at 0. Returns the number of code units (0 for a page with no text,
+   such as a scan) or an error. The text stays until the next call to this function,
+   alloo_pdfrender_text_release or alloo_pdfrender_close. */
+int32_t alloo_pdfrender_text(int32_t page);
+/* The last text read (NULL when there is none), its line count and its line boxes. */
+const uint16_t *alloo_pdfrender_text_units(void);
+int32_t alloo_pdfrender_text_lines(void);
+const float *alloo_pdfrender_text_boxes(void);
+/* Frees the last text read. */
+void alloo_pdfrender_text_release(void);
+
+/* Closes the open document (if any) and frees its picture and text. */
 void alloo_pdfrender_close(void);
 
 #ifdef __cplusplus

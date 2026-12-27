@@ -23,7 +23,15 @@ interface PdfRenderExports extends WebAssembly.Exports {
   alloo_pdfrender_height(): number;
   alloo_pdfrender_release(): void;
   alloo_pdfrender_close(): void;
+  alloo_pdfrender_text(page: number): number;
+  alloo_pdfrender_text_units(): number;
+  alloo_pdfrender_text_lines(): number;
+  alloo_pdfrender_text_boxes(): number;
+  alloo_pdfrender_text_release(): void;
 }
+
+/** One line of a page's text and the box around it, in points from the page's bottom left corner. */
+export interface TextLine { text: string; left: number; top: number; right: number; bottom: number }
 
 /** ALLOO_PDFRENDER_MAX_PIXELS and ALLOO_PDFRENDER_MAX_SIDE. */
 export const maxRenderPixels = 64 * 1024 * 1024;
@@ -200,6 +208,28 @@ export async function createPdfRenderEngine(bytes: Uint8Array | ArrayBuffer) {
           return { width, height, pixels };
         } finally {
           exports.alloo_pdfrender_release();
+        }
+      });
+    },
+
+    /** The words of a page, line by line, in the order the PDF gives them. A scan gives no lines. */
+    pageText(page: number): TextLine[] {
+      return call((exports) => {
+        const units = check(exports.alloo_pdfrender_text(page));
+        try {
+          if (!units) return [];
+          const pointer = exports.alloo_pdfrender_text_units() >>> 0;
+          const count = exports.alloo_pdfrender_text_lines();
+          const boxes = exports.alloo_pdfrender_text_boxes() >>> 0;
+          const text = new TextDecoder("utf-16le").decode(new Uint8Array(exports.memory.buffer, pointer, units * 2).slice());
+          const parts = text.split("\n");
+          if (parts.length !== count) throw new PdfRenderError("damaged");
+          const view = new Float32Array(exports.memory.buffer.slice(boxes, boxes + count * 16));
+          return parts.map((line, index) => ({
+            text: line, left: view[index * 4], top: view[index * 4 + 1], right: view[index * 4 + 2], bottom: view[index * 4 + 3],
+          }));
+        } finally {
+          exports.alloo_pdfrender_text_release();
         }
       });
     },

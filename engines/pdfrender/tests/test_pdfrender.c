@@ -334,10 +334,147 @@ static void test_password(void) {
   alloo_free(pdf);
 }
 
+
+/* A PDF from numbered objects (1 is the catalog), with its cross-reference table. */
+static uint8_t *objects_pdf(const char *const *objects, int count, size_t *length) {
+  struct bytes pdf = { 0 };
+  size_t offsets[16];
+  char line[64];
+  text(&pdf, "%PDF-1.4\n");
+  for (int i = 0; i < count && i < 16; i++) {
+    offsets[i] = pdf.length;
+    snprintf(line, sizeof line, "%d 0 obj\n", i + 1);
+    text(&pdf, line); text(&pdf, objects[i]); text(&pdf, "\nendobj\n");
+  }
+  const size_t xref = pdf.length;
+  snprintf(line, sizeof line, "xref\n0 %d\n0000000000 65535 f \n", count + 1); text(&pdf, line);
+  for (int i = 0; i < count; i++) { snprintf(line, sizeof line, "%010u 00000 n \n", (unsigned)offsets[i]); text(&pdf, line); }
+  snprintf(line, sizeof line, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%u\n%%%%EOF\n", count + 1, (unsigned)xref);
+  text(&pdf, line);
+  uint8_t *copy = alloo_alloc(pdf.length);
+  memcpy(copy, pdf.data, pdf.length);
+  *length = pdf.length;
+  free(pdf.data);
+  return copy;
+}
+
+static char *stream_object(const char *dictionary, const char *content) {
+  static char buffers[4][1024];
+  static int next = 0;
+  char *out = buffers[next++ % 4];
+  snprintf(out, 1024, "<< %s /Length %u >>\nstream\n%s\nendstream", dictionary, (unsigned)strlen(content), content);
+  return out;
+}
+
+/* Page 1: three English lines (the third after a paragraph gap), a word split with a hyphen
+   over two lines, then Hindi drawn with a font whose ToUnicode map gives Devanagari letters,
+   including one code that stands for three letters (KA, VIRAMA, SSA). Page 2 is only a blue square,
+   like a scan. */
+static uint8_t *text_pdf(size_t *length) {
+  const char *cmap =
+    "/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /AllooTest def /CMapType 2 def\n"
+    "1 begincodespacerange <00> <FF> endcodespacerange\n"
+    "5 beginbfchar <41> <092D> <42> <093E> <43> <0930> <44> <0924> <45> <0915094D0937> endbfchar\n"
+    "endcmap CMapName currentdict /CMap defineresource pop end end";
+  const char *content =
+    "BT /F1 12 Tf 72 700 Td (Hello world) Tj 0 -14 Td (second line) Tj 0 -40 Td (New para) Tj\n"
+    "0 -14 Td (infor-) Tj 0 -14 Td (mation) Tj ET\n"
+    "BT /F2 12 Tf 72 560 Td <4142434445> Tj ET";
+  char page_content[1024], scan_content[1024], unicode_map[1024];
+  snprintf(page_content, sizeof page_content, "%s", stream_object("", content));
+  snprintf(scan_content, sizeof scan_content, "%s", stream_object("", "0 0 1 rg 10 10 100 100 re f"));
+  snprintf(unicode_map, sizeof unicode_map, "%s", stream_object("", cmap));
+  const char *objects[] = {
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 8 0 R >>",
+    page_content,
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 9 0 R >>",
+    unicode_map,
+    scan_content,
+  };
+  return objects_pdf(objects, 9, length);
+}
+
+static int text_is(const char *ascii_then, const uint16_t *more, size_t more_length) {
+  const uint16_t *units = alloo_pdfrender_text_units();
+  const size_t ascii = strlen(ascii_then);
+  for (size_t i = 0; i < ascii; i++) if (units[i] != (uint8_t)ascii_then[i]) return 0;
+  for (size_t i = 0; i < more_length; i++) if (units[ascii + i] != more[i]) return 0;
+  return 1;
+}
+
+static void test_text(void) {
+  size_t length;
+  uint8_t *pdf = text_pdf(&length);
+  CHECK(alloo_pdfrender_text(0) == ALLOO_PDFRENDER_BAD_ARGUMENT);
+  CHECK(alloo_pdfrender_open(pdf, (uint32_t)length, NULL) == 2);
+  const char *english = "Hello world\nsecond line\nNew para\ninfor-\nmation\n";
+  static const uint16_t hindi[] = { 0x092D, 0x093E, 0x0930, 0x0924, 0x0915, 0x094D, 0x0937 };
+  const int32_t units = alloo_pdfrender_text(0);
+  CHECK(units == (int32_t)(strlen(english) + 7));
+  if (units == (int32_t)(strlen(english) + 7)) CHECK(text_is(english, hindi, 7));
+  else {
+    const uint16_t *got = alloo_pdfrender_text_units();
+    fprintf(stderr, "text was:");
+    for (int32_t i = 0; got && i < units; i++) fprintf(stderr, " %04X", got[i]);
+    fprintf(stderr, "\n");
+  }
+  CHECK(alloo_pdfrender_text_lines() == 6);
+  const float *boxes = alloo_pdfrender_text_boxes();
+  CHECK(boxes != NULL);
+  if (boxes && alloo_pdfrender_text_lines() == 6) {
+    /* Each line's box sits below the one before; the paragraph gap is wider than a line step. */
+    for (int line = 0; line < 6; line++) {
+      CHECK(boxes[line * 4] >= 71 && boxes[line * 4] < 80);
+      CHECK(boxes[line * 4 + 1] > boxes[line * 4 + 3]);
+      if (line) CHECK(boxes[line * 4 + 1] < boxes[(line - 1) * 4 + 3] + 2);
+    }
+    const float step = boxes[1] - boxes[4 + 1], gap = boxes[4 + 1] - boxes[8 + 1];
+    CHECK(step > 12 && step < 16);
+    CHECK(gap > 37 && gap < 43);
+  }
+  /* A page with only a picture has no text. */
+  CHECK(alloo_pdfrender_text(1) == 0);
+  CHECK(alloo_pdfrender_text_lines() == 1);
+  CHECK(alloo_pdfrender_text(2) == ALLOO_PDFRENDER_BAD_ARGUMENT);
+  CHECK(alloo_pdfrender_text_units() == NULL);
+  CHECK(alloo_pdfrender_text(-1) == ALLOO_PDFRENDER_BAD_ARGUMENT);
+  CHECK(alloo_pdfrender_text(0) > 0);
+  alloo_pdfrender_text_release();
+  CHECK(alloo_pdfrender_text_units() == NULL && alloo_pdfrender_text_lines() == 0);
+  CHECK(alloo_pdfrender_text(0) > 0);
+  alloo_pdfrender_close();
+  CHECK(alloo_pdfrender_text_units() == NULL);
+  CHECK(alloo_pdfrender_text(0) == ALLOO_PDFRENDER_BAD_ARGUMENT);
+
+  /* Every cut-short copy reads without trouble or is reported damaged. */
+  for (size_t cut = 1; cut < length; cut += length / 61 + 1) {
+    const int32_t pages = alloo_pdfrender_open(pdf, (uint32_t)cut, NULL);
+    CHECK(pages >= 0 || pages == ALLOO_PDFRENDER_DAMAGED);
+    for (int32_t page = 0; page < pages; page++) {
+      const int32_t read = alloo_pdfrender_text(page);
+      CHECK(read >= 0 || read == ALLOO_PDFRENDER_DAMAGED);
+    }
+  }
+  alloo_pdfrender_close();
+  alloo_free(pdf);
+
+  /* Text from a locked PDF needs its password; the locked test page has no words. */
+  pdf = make_locked_pdf("1234 abcd", &length);
+  CHECK(alloo_pdfrender_open(pdf, (uint32_t)length, "1234 abcd") == 1);
+  CHECK(alloo_pdfrender_text(0) == 0);
+  alloo_pdfrender_close();
+  alloo_free(pdf);
+}
+
 int main(void) {
   test_render();
   test_damaged();
   test_password();
+  test_text();
   if (failures) {
     fprintf(stderr, "%d pdfrender check(s) failed\n", failures);
     return 1;
