@@ -3,6 +3,7 @@
 ## Hide part of a picture
 
 - Cover areas with black, white or squares using a mouse, touch or keyboard. Save a JPG, PNG or WebP at its original dimensions with the covered areas replaced and hidden photo details removed.
+- Convert image shows JPG and PNG in its list from the start, so slower computers never show an empty list.
 - Not done: finding faces and numbers automatically, several pictures at once, and PDFs.
 
 ## Typing test
