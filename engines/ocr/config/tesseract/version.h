@@ -1,0 +1,14 @@
+/* Tesseract's version header (made from include/tesseract/version.h.in for 5.5.6). */
+#ifndef TESSERACT_API_VERSION_H_
+#define TESSERACT_API_VERSION_H_
+
+#define TESSERACT_MAJOR_VERSION 5
+#define TESSERACT_MINOR_VERSION 5
+#define TESSERACT_MICRO_VERSION 6
+
+#define TESSERACT_VERSION \
+  (TESSERACT_MAJOR_VERSION << 16 | TESSERACT_MINOR_VERSION << 8 | TESSERACT_MICRO_VERSION)
+
+#define TESSERACT_VERSION_STR "5.5.6"
+
+#endif

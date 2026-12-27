@@ -91,7 +91,10 @@ export async function fetchModel() {
   };
   mkdirSync(dirname(manifestFile), { recursive: true });
   writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + "\n");
-  for (const filename of readdirSync(publicDir)) if (!outputs.has(filename)) unlinkSync(join(publicDir, filename));
+  // Folders (such as ocr/, written by scripts/fetch-ocr-models.mjs) are left alone.
+  for (const entry of readdirSync(publicDir, { withFileTypes: true })) {
+    if (entry.isFile() && !outputs.has(entry.name)) unlinkSync(join(publicDir, entry.name));
+  }
   return manifest;
 }
 

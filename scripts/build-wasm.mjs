@@ -9,6 +9,8 @@ import { archiveIncludes, archiveSources, archiveWasmIncludes } from "./miniz.mj
 import { buildPdfeditWasm, pdfeditDir } from "./qpdf.mjs";
 import { buildPdfrenderWasm, pdfrenderDir } from "./pdfium.mjs";
 import { buildMediaWasm } from "./ffmpeg.mjs";
+import { buildOcrWasm, ocrDir } from "./tesseract.mjs";
+import { fetchOcrModels } from "./fetch-ocr-models.mjs";
 import { fetchModel } from "./fetch-model.mjs";
 
 try {
@@ -23,6 +25,8 @@ try {
   engines.push({ name: "pdfedit", dir: pdfeditDir, build: join(pdfeditDir, "build"), sources: [] });
   // The page drawer is C++ (PDFium) and is built by scripts/pdfium.mjs.
   engines.push({ name: "pdfrender", dir: pdfrenderDir, build: join(pdfrenderDir, "build"), sources: [] });
+  // The text reader is C++ (Tesseract and Leptonica) and is built by scripts/tesseract.mjs.
+  engines.push({ name: "ocr", dir: ocrDir, build: join(ocrDir, "build"), sources: [] });
   for (const { name, dir, build, sources } of engines) {
     mkdirSync(build, { recursive: true });
     const output = join(build, `${name}.wasm`);
@@ -30,6 +34,8 @@ try {
       await buildPdfeditWasm(zig, output);
     } else if (name === "pdfrender") {
       await buildPdfrenderWasm(zig, output);
+    } else if (name === "ocr") {
+      await buildOcrWasm(zig, output);
     } else if (name === "media") {
       // FFmpeg's libraries (LGPL build) and the C interface over them: scripts/ffmpeg.mjs.
       await buildMediaWasm(zig, output);
@@ -82,6 +88,8 @@ try {
   }
   // The person finder for Remove image background (MODNet and ONNX Runtime Web).
   await fetchModel();
+  // The text reader's language files (English and Hindi).
+  await fetchOcrModels();
 } catch (error) {
   console.error(`WASM build failed: ${error.message}`);
   process.exitCode = 1;

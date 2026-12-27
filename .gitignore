@@ -6,6 +6,7 @@ engines/image/third_party/
 engines/pdfedit/third_party/
 engines/media/third_party/
 engines/pdfrender/third_party/
+engines/ocr/third_party/
 apps/web/public/wasm/
 apps/web/public/models/
 build/

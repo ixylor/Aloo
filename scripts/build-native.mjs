@@ -9,6 +9,8 @@ import { qrSources } from "./qrcodegen.mjs";
 import { archiveIncludes, archiveSources } from "./miniz.mjs";
 import { pdfeditDir, pdfeditNativeObjects } from "./qpdf.mjs";
 import { nativeTarget, pdfrenderDir, pdfrenderNativeObjects, responseFile as pdfiumResponseFile } from "./pdfium.mjs";
+import { ocrDir, ocrNativeObjects, responseFile as ocrResponseFile } from "./tesseract.mjs";
+import { ocrModel, ocrModels } from "./fetch-ocr-models.mjs";
 import { ffmpegNativeObjects, mediaDir, mediaSource, ownFlags, responseFile } from "./ffmpeg.mjs";
 
 const cOnly = ["cc", "-std=c17", "-Wall", "-Wextra", "-Werror", "-O2"];
@@ -104,6 +106,25 @@ if (nativeTarget) {
   }
 
   await pdfrenderTests(zig, helpers, test);
+
+  // The text reader is C++ (Tesseract and Leptonica): its C test draws its pictures with the
+  // page drawer, so it is linked with zig c++ against both engines' cached objects.
+  const ocrBuild = join(ocrDir, "build");
+  mkdirSync(ocrBuild, { recursive: true });
+  const models = Object.fromEntries(Object.keys(ocrModels).map((name) => [name,
+    join(root, "build", "models", `${name}-${ocrModels[name].sha256.slice(0, 16)}.traineddata`)]));
+  for (const name of Object.keys(ocrModels)) await ocrModel(name);
+  const ocrObjects = ocrResponseFile(await ocrNativeObjects(zig), "native");
+  const renderObjects = pdfiumResponseFile(await pdfrenderNativeObjects(zig), "native");
+  for (const testFile of cFiles(join(ocrDir, "tests"))) {
+    const testObject = join(ocrBuild, basename(testFile, ".c") + ".o");
+    const output = join(ocrBuild, basename(testFile, ".c") + nativeSuffix);
+    run(zig, [...cOnly, `-DALLOO_ENG_MODEL="${models.eng.replace(/\\/g, "/")}"`,
+      `-DALLOO_HIN_MODEL="${models.hin.replace(/\\/g, "/")}"`, "-c", testFile, "-o", testObject]);
+    run(zig, ["c++", "-O2", testObject, `@${ocrObjects}`, `@${renderObjects}`,
+      ...(process.platform === "win32" ? [] : ["-lm"]), "-o", output]);
+    if (test) run(output, []);
+  }
 
   // The media engine: its C interface and test, linked with FFmpeg's libraries (compiled once
   // and cached in engines/media/build).
