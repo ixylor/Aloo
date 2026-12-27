@@ -49,7 +49,7 @@ export async function openEditableImage(file: File, signal: AbortSignal) {
   return { bitmap, type };
 }
 
-export async function imagePreview(bitmap: ImageBitmap | OffscreenCanvas, type: ImageFormat,
+export function drawImagePreview(bitmap: ImageBitmap | OffscreenCanvas, type: ImageFormat,
   bounds = { maxWidth: 480, maxHeight: 360 }) {
   const { width, height } = bitmap;
   const size = fitDimensions(width, height, bounds);
@@ -62,6 +62,13 @@ export async function imagePreview(bitmap: ImageBitmap | OffscreenCanvas, type: 
     context.fillRect(0, 0, size.width, size.height);
   }
   context.drawImage(bitmap, 0, 0, size.width, size.height);
+  return { canvas, context };
+}
+
+export async function imagePreview(bitmap: ImageBitmap | OffscreenCanvas, type: ImageFormat,
+  bounds?: { maxWidth: number; maxHeight: number }) {
+  const { width, height } = bitmap;
+  const { canvas } = drawImagePreview(bitmap, type, bounds);
   try {
     return { width, height, blob: await encodeCanvas(canvas, type, 0.86) };
   } finally {
@@ -73,7 +80,19 @@ export async function saveEditedImage(
   bitmap: ImageBitmap, type: "jpeg" | "png" | "webp", width: number, height: number, crop?: CropRect,
 ) {
   return saveImage(bitmap, `image/${type}`, width, height, crop,
-    "This browser cannot save the original file type. Try another browser.");
+    unsupportedOriginal);
+}
+
+const unsupportedOriginal = "This browser cannot save the original file type. Try another browser.";
+
+export function editedImageFormat(type: Awaited<ReturnType<typeof decodeImage>>["type"]) {
+  if (type === "jpeg") return { output: "image/jpeg", extension: "jpg" } as const;
+  if (type === "webp") return { output: "image/webp", extension: "webp" } as const;
+  return { output: "image/png", extension: "png" } as const;
+}
+
+export function saveEditedCanvas(canvas: OffscreenCanvas, type: ImageFormat) {
+  return saveImageCanvas(canvas, type, unsupportedOriginal);
 }
 
 // How much detail each format keeps when saving. AVIF looks as good at a lower number.

@@ -14,6 +14,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Convert image**: Change the file type of one or more pictures.
 - **Crop image**: Keep the part of the picture you want.
 - **Rotate or flip image**: Turn or mirror photos, preview the changes, and save them individually or in a ZIP.
+- **Adjust image**: Change brightness, contrast, and colour, blur or sharpen photos, or make them black and white.
 - **Photo colour picker**: Pick a colour from a photo, see its main colours, and copy the colour codes.
 - **Photo for forms**: Size a passport photo or signature for an exam or job form.
 - **Joint photo or signature**: Put two people side by side, place a signature below a photo, or add a name and date for a form.

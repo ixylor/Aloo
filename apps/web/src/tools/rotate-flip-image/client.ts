@@ -3,7 +3,7 @@ import { takeFile } from "../../lib/saved-data";
 import { addTurn, noTurn, shouldTurn, type TurnFilter, type TurnStep } from "../../lib/turn";
 import type { TurnPreview } from "../../workers/rotate-flip-image";
 import { maxFiles } from "../compress-image/types";
-import { imageResult, pendingImage, runImageBatch } from "../shared/image-batch";
+import { imageResult, pendingImage, resetImageResult, runImageBatch } from "../shared/image-batch";
 import { imageWorker, listenForImages } from "../shared/image-client";
 import { editedImageName, imageDownloads } from "../shared/image-downloads";
 
@@ -45,9 +45,7 @@ function showPhoto(photo: Photo) {
   const shown = matches ? turn : noTurn;
   preview.dataset.quarters = String(shown.quarters);
   preview.toggleAttribute("data-flipped", shown.flipped);
-  row.querySelectorAll("progress, .download").forEach((element) => element.remove());
-  delete row.dataset.state;
-  message.textContent = file.name;
+  resetImageResult(photo, file);
   if (error) {
     row.dataset.state = "error";
     message.textContent += ` — ${error}`;

@@ -44,8 +44,9 @@ const planned: ToolDetails[] = [
   ["compress-image", "Compress image", "Make a photo smaller so it fits an upload limit.", "images", "kb 20kb 50kb 100kb reduce size smaller photo jpg jpeg compress", "image", "image", "image", true, true, "resize-image photo-for-forms convert-image"],
   ["resize-image", "Resize image", "Change the width and height of a photo.", "images", "pixels dimensions scale", "image", "image", "image", true, true, "compress-image photo-for-forms crop-image"],
   ["convert-image", "Convert image", "Change the file type of one or more pictures.", "images", "jpg jpeg png webp avif format", "image", "image", "image", true, false, "compress-image resize-image remove-exif"],
-  ["crop-image", "Crop image", "Keep the part of the picture you want.", "images", "trim picture aspect ratio", "image", "image", "image", false, false, "resize-image photo-for-forms compress-image"],
+  ["crop-image", "Crop image", "Keep the part of the picture you want.", "images", "trim picture aspect ratio", "image", "image", "image", false, false, "resize-image photo-for-forms compress-image adjust-image"],
   ["rotate-flip-image", "Rotate or flip image", "Turn or mirror one or more photos.", "images", "rotate turn flip mirror sideways upside down straighten orientation", "image", "image", "none", true, false, "crop-image resize-image"],
+  ["adjust-image", "Adjust image", "Brighten photos, change their colours, soften them, or bring out details.", "images", "adjust brightness contrast saturation blur sharpen grayscale black white photo editor filter enhance", "image", "image", "none", true, false, "crop-image rotate-flip-image compress-image"],
   ["image-color-picker", "Photo colour picker", "Pick a colour from a photo and see its main colours.", "images", "color colour picker eyedropper palette hex photo swatch", "image", "text", "none", false, false, "color-converter crop-image"],
   ["photo-for-forms", "Photo for forms", "Size a passport photo or signature for an exam or job form.", "images", "passport signature exam ssc upsc pan kb ibps", "image", "jpg", "image", false, true, "joint-photo signature-cleaner passport-photo-sheet compress-image crop-image resize-image"],
   ["joint-photo", "Joint photo or signature", "Put two people, a photo and signature, or a name and date into one form photo.", "images", "joint photo couple marriage registration joint account photo signature join merge combine name date dob exam form ssc csc cyber cafe", "image", "jpg", "none", false, true, "photo-for-forms passport-photo-sheet compress-image signature-cleaner"],
@@ -116,7 +117,7 @@ function makeTool(details: ToolDetails, status: ToolMeta["status"]): ToolMeta {
 
 export const tools = [
   ...[...planned, ...soon].map((details) => makeTool(details,
-    ["compress-image", "photo-for-forms", "joint-photo", "signature-cleaner", "passport-photo-sheet", "print-photos", "id-card-print", "resize-image", "crop-image", "rotate-flip-image", "image-color-picker", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files", "hex-viewer", "split-file", "join-files", "encrypt-file", "decrypt-file",
+    ["compress-image", "photo-for-forms", "joint-photo", "signature-cleaner", "passport-photo-sheet", "print-photos", "id-card-print", "resize-image", "crop-image", "rotate-flip-image", "adjust-image", "image-color-picker", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files", "hex-viewer", "split-file", "join-files", "encrypt-file", "decrypt-file",
       "word-counter", "case-converter", "json-formatter", "csv-to-json", "json-to-csv", "base64", "url-encode",
       "remove-duplicate-lines", "sort-text", "text-compare", "percentage-calculator", "age-calculator", "unit-converter", "color-converter",
       "password-generator", "uuid-generator", "qr-code-generator", "barcode-generator", "zip-files", "extract-zip", "images-to-pdf", "scan-to-pdf",

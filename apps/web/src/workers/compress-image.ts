@@ -11,6 +11,8 @@ import { openPhoto, preparePhoto } from "./photo-for-forms";
 import { inspectResize, resize } from "./resize-image";
 import { openCrop, saveCrop } from "./crop-image";
 import { openTurnPreview, saveTurn, type TurnRequest } from "./rotate-flip-image";
+import type { AdjustRequest } from "./adjust-image";
+import type { Adjustments } from "../lib/adjust";
 import type { CropRect } from "../tools/shared/crop-frame";
 import type { ResizeRequest } from "../tools/resize-image/settings";
 import type { PhotoRequest } from "../tools/photo-for-forms/settings";
@@ -33,6 +35,7 @@ serveTasks<{
   inspectResize: File; resize: ResizeRequest;
   openCrop: File; saveCrop: CropRect;
   openTurnPreview: File; saveTurn: TurnRequest;
+  openAdjustPreview: File; previewAdjustment: Adjustments; saveAdjustment: AdjustRequest;
   convert: { file: File; type: ImageFormat | "image/avif" };
   removeDetails: File;
 }>(worker, {
@@ -44,6 +47,15 @@ serveTasks<{
   saveCrop,
   openTurnPreview,
   saveTurn,
+  async openAdjustPreview(file, context) {
+    return (await import("./adjust-image")).openAdjustPreview(file, context);
+  },
+  async previewAdjustment(settings) {
+    return (await import("./adjust-image")).previewAdjustment(settings);
+  },
+  async saveAdjustment(request, context) {
+    return (await import("./adjust-image")).saveAdjustment(request, context);
+  },
 
   async convert({ file, type }, { signal }) {
     const bitmap = await openImage(file, signal);

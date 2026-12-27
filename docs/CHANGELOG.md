@@ -1,5 +1,11 @@
 # Changelog
 
+## Adjust image
+
+- Change brightness, contrast, and colour, blur or sharpen a batch of photos, or make them black and white. Compare the first photo with its original as you work.
+- Save JPG, PNG, and WebP photos in their original type. GIF and BMP save as a single PNG. Download photos separately or in a ZIP.
+- Not done: levels and curves, colour temperature, ready-made filters, and adjusting only part of a photo.
+
 ## Print photos
 
 - Arrange photos and copies on A4, 4×6, 5×7, or your own paper. Choose how many photos to put on each page or set an exact photo size. Keep the whole photo, fill the space, or print in black and white.

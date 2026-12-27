@@ -1,0 +1,49 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+import ImageBatchResults from "../shared/ImageBatchResults.astro";
+
+const sliders = [
+  { id: "brightness", name: "Brightness", min: -100 },
+  { id: "contrast", name: "Contrast", min: -100 },
+  { id: "saturation", name: "Saturation", min: -100 },
+  { id: "blur", name: "Blur", min: 0 },
+  { id: "sharpen", name: "Sharpen", min: 0 },
+];
+---
+<ImageDrop multiple accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" />
+<fieldset id="adjust-settings" disabled>
+  <legend>Adjust photos</legend>
+  <div class="sliders">
+    {sliders.map(({ id, name, min }) => (
+      <div class="slider">
+        <label for={id}>{name}</label>
+        <input type="range" id={id} {min} max="100" value="0" />
+        <span data-value={id} aria-hidden="true">0</span>
+      </div>
+    ))}
+  </div>
+  <div class="adjust-actions">
+    <label><input type="checkbox" id="black-and-white" /> Black and white</label>
+    <button type="button" id="reset-adjustments">Start again</button>
+  </div>
+</fieldset>
+<div id="adjust-preview" hidden>
+  <label><input type="checkbox" id="show-original" /> Show the original</label>
+  <img alt="Preview" />
+</div>
+<ImageBatchResults />
+<p class="quiet">Saving a JPG again loses a little detail. Hidden details such as location are left out. GIF and BMP are saved as a single PNG picture.</p>
+<script>
+  import "./client";
+</script>
+<style>
+  .sliders { display: grid; gap: .35rem 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); margin-block-end: .75rem }
+  .slider { display: grid; grid-template-columns: minmax(0, 1fr) 4ch; column-gap: .5rem; align-items: center }
+  .slider label { grid-column: 1 / -1 }
+  .slider input { inline-size: 100%; min-inline-size: 0; margin-inline: 0 }
+  .slider span { text-align: end; font-variant-numeric: tabular-nums }
+  .adjust-actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap }
+  #adjust-preview { margin-block-start: 1rem }
+  #adjust-preview img { display: block; max-inline-size: 100%; max-block-size: 24rem; object-fit: contain; margin-block-start: .5rem }
+  :global(#image-results .result), :global(#image-status) { overflow-wrap: anywhere }
+</style>
