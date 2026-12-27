@@ -13,6 +13,7 @@
 #include <qpdf/Pl_Flate.hh>
 #include <qpdf/QPDF.hh>
 #include <qpdf/QPDFExc.hh>
+#include <qpdf/QPDFMatrix.hh>
 #include <qpdf/QPDFObjGen.hh>
 #include <qpdf/QPDFObjectHandle.hh>
 #include <qpdf/QPDFPageObjectHelper.hh>
@@ -1739,6 +1740,68 @@ number(double value)
     std::snprintf(text, sizeof text, "%.6g", value);
     return text;
 }
+
+// A page as it is shown: its crop box, turned by its own rotation (0, 90, 180 or 270 degrees).
+struct Shown
+{
+    double llx = 0, lly = 0, urx = 612, ury = 792;
+    int turn = 0;
+
+    bool
+    empty() const
+    {
+        return !(urx - llx > 0) || !(ury - lly > 0);
+    }
+    bool
+    sideways() const
+    {
+        return turn == 90 || turn == 270;
+    }
+    double
+    width() const
+    {
+        return sideways() ? ury - lly : urx - llx;
+    }
+    double
+    height() const
+    {
+        return sideways() ? urx - llx : ury - lly;
+    }
+    // From the shown page (points, origin at its bottom left corner) to the page's own space.
+    void
+    matrix(double& a, double& b, double& c, double& d, double& e, double& f) const
+    {
+        a = 1, b = 0, c = 0, d = 1, e = llx, f = lly;
+        if (turn == 90) {
+            a = 0, b = 1, c = -1, d = 0, e = urx, f = lly;
+        } else if (turn == 180) {
+            a = -1, b = 0, c = 0, d = -1, e = urx, f = ury;
+        } else if (turn == 270) {
+            a = 0, b = -1, c = 1, d = 0, e = llx, f = ury;
+        }
+    }
+};
+
+Shown
+shown_page(QPDFObjectHandle handle)
+{
+    Shown shown;
+    QPDFPageObjectHelper helper(handle);
+    QPDFObjectHandle box = helper.getCropBox();
+    if (box.isRectangle()) {
+        auto const rectangle = box.getArrayAsRectangle();
+        shown.llx = std::min(rectangle.llx, rectangle.urx);
+        shown.urx = std::max(rectangle.llx, rectangle.urx);
+        shown.lly = std::min(rectangle.lly, rectangle.ury);
+        shown.ury = std::max(rectangle.lly, rectangle.ury);
+    }
+    QPDFObjectHandle rotate = handle.getKey("/Rotate");
+    if (rotate.isInteger()) {
+        int const turn = static_cast<int>(((rotate.getIntValue() % 360) + 360) % 360);
+        shown.turn = turn % 90 == 0 ? turn : 0;
+    }
+    return shown;
+}
 } // namespace
 
 extern "C" int
@@ -1810,36 +1873,15 @@ alloo_pdfedit_text_layer(
 
             QPDFObjectHandle handle = all[page];
             QPDFPageObjectHelper helper(handle);
-            double llx = 0, lly = 0, urx = 612, ury = 792;
-            QPDFObjectHandle box = helper.getCropBox();
-            if (box.isRectangle()) {
-                auto const rectangle = box.getArrayAsRectangle();
-                llx = std::min(rectangle.llx, rectangle.urx);
-                urx = std::max(rectangle.llx, rectangle.urx);
-                lly = std::min(rectangle.lly, rectangle.ury);
-                ury = std::max(rectangle.lly, rectangle.ury);
-            }
-            int turn = 0;
-            QPDFObjectHandle rotate = handle.getKey("/Rotate");
-            if (rotate.isInteger()) {
-                turn = static_cast<int>(((rotate.getIntValue() % 360) + 360) % 360);
-            }
-            double const box_width = urx - llx, box_height = ury - lly;
-            if (box_width <= 0 || box_height <= 0) {
+            Shown const shown = shown_page(handle);
+            if (shown.empty()) {
                 continue;
             }
-            bool const sideways = turn == 90 || turn == 270;
-            double const sx = (sideways ? box_height : box_width) / width;
-            double const sy = (sideways ? box_width : box_height) / height;
+            double const sx = shown.width() / width;
+            double const sy = shown.height() / height;
             // From the shown page (origin bottom left) to the page's own space.
-            double a = 1, b = 0, c = 0, d = 1, e = llx, f = lly;
-            if (turn == 90) {
-                a = 0, b = 1, c = -1, d = 0, e = urx, f = lly;
-            } else if (turn == 180) {
-                a = -1, b = 0, c = 0, d = -1, e = urx, f = ury;
-            } else if (turn == 270) {
-                a = 0, b = -1, c = 1, d = 0, e = llx, f = ury;
-            }
+            double a, b, c, d, e, f;
+            shown.matrix(a, b, c, d, e, f);
             std::string const matrix = number(a * sx) + " " + number(b * sx) + " " +
                 number(c * sy) + " " + number(d * sy) + " " + number(e) + " " + number(f) + " cm\n";
 
@@ -1870,5 +1912,488 @@ alloo_pdfedit_text_layer(
     });
     status = scrub(status, key);
     wipe(key);
+    return finish(status);
+}
+
+namespace
+{
+// Reads a PDF without a password for one job; the pages get their inherited boxes and resources.
+// Must run inside guarded(). Leaves `pdf` empty and returns a negative status when it cannot.
+int
+open_plain(uint8_t const* data, size_t length, std::unique_ptr<QPDF>& pdf)
+{
+    pdf = read_pdf(data, length);
+    if (pdf->isEncrypted()) {
+        pdf.reset();
+        return fail(ALLOO_PDFEDIT_ENCRYPTED, "The PDF is protected with a password.");
+    }
+    int const pages = page_total(*pdf);
+    if (pages < 0) {
+        pdf.reset();
+        return pages;
+    }
+    pdf->pushInheritedAttributesToPage();
+    return pages;
+}
+
+QPDFObjectHandle
+rectangle(double llx, double lly, double urx, double ury)
+{
+    return QPDFObjectHandle::newArray(QPDFObjectHandle::Rectangle(llx, lly, urx, ury));
+}
+
+void
+write_deterministic(QPDF& pdf)
+{
+    QPDFWriter writer(pdf);
+    writer.setDeterministicID(true);
+    write_to_output(writer);
+}
+
+// Reads the little-endian uint32 values and byte runs of a stamp, never past its end.
+struct StampReader
+{
+    uint8_t const* data;
+    size_t length;
+    size_t at = 0;
+
+    bool
+    u32(uint32_t& value)
+    {
+        if (length - at < 4) {
+            return false;
+        }
+        value = read_u32(data + at);
+        at += 4;
+        return true;
+    }
+    bool
+    bytes(uint32_t size, uint8_t const*& start)
+    {
+        if (size > length - at) {
+            return false;
+        }
+        start = data + at;
+        at += size;
+        return true;
+    }
+};
+
+// One picture of a stamp as an image XObject (see alloo_pdfedit_stamp). Returns a null handle
+// and sets `problem` when the picture is not valid.
+QPDFObjectHandle
+stamp_picture(
+    QPDF& pdf,
+    uint32_t kind,
+    uint32_t width,
+    uint32_t height,
+    uint32_t components,
+    uint8_t const* bytes,
+    uint32_t size,
+    char const*& problem)
+{
+    problem = "A picture in the stamp is not valid.";
+    if (width == 0 || height == 0 || width > ALLOO_PDFEDIT_MAX_IMAGE_SIDE ||
+        height > ALLOO_PDFEDIT_MAX_IMAGE_SIDE ||
+        static_cast<uint64_t>(width) * height > ALLOO_PDFEDIT_MAX_IMAGE_PIXELS) {
+        return {};
+    }
+    QPDFObjectHandle image = pdf.newStream();
+    QPDFObjectHandle dict = image.getDict();
+    dict.replaceKey("/Type", QPDFObjectHandle::newName("/XObject"));
+    dict.replaceKey("/Subtype", QPDFObjectHandle::newName("/Image"));
+    dict.replaceKey("/Width", QPDFObjectHandle::newInteger(width));
+    dict.replaceKey("/Height", QPDFObjectHandle::newInteger(height));
+    dict.replaceKey("/BitsPerComponent", QPDFObjectHandle::newInteger(8));
+    if (kind == ALLOO_PDFEDIT_STAMP_JPEG) {
+        if ((components != 1 && components != 3) || size < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8) {
+            return {};
+        }
+        dict.replaceKey(
+            "/ColorSpace", QPDFObjectHandle::newName(components == 1 ? "/DeviceGray" : "/DeviceRGB"));
+        image.replaceStreamData(
+            std::string(reinterpret_cast<char const*>(bytes), size),
+            QPDFObjectHandle::newName("/DCTDecode"),
+            QPDFObjectHandle::newNull());
+        return image;
+    }
+    if (kind != ALLOO_PDFEDIT_STAMP_RGBA || components != 4 ||
+        static_cast<uint64_t>(size) != static_cast<uint64_t>(width) * height * 4) {
+        return {};
+    }
+    size_t const pixels = static_cast<size_t>(width) * height;
+    std::string colours(pixels * 3, '\0');
+    std::string alpha(pixels, '\0');
+    bool opaque = true;
+    for (size_t i = 0; i < pixels; ++i) {
+        colours[i * 3] = static_cast<char>(bytes[i * 4]);
+        colours[i * 3 + 1] = static_cast<char>(bytes[i * 4 + 1]);
+        colours[i * 3 + 2] = static_cast<char>(bytes[i * 4 + 2]);
+        alpha[i] = static_cast<char>(bytes[i * 4 + 3]);
+        opaque = opaque && bytes[i * 4 + 3] == 255;
+    }
+    dict.replaceKey("/ColorSpace", QPDFObjectHandle::newName("/DeviceRGB"));
+    image.replaceStreamData(colours, QPDFObjectHandle::newNull(), QPDFObjectHandle::newNull());
+    if (!opaque) {
+        QPDFObjectHandle mask = pdf.newStream(alpha);
+        QPDFObjectHandle mask_dict = mask.getDict();
+        mask_dict.replaceKey("/Type", QPDFObjectHandle::newName("/XObject"));
+        mask_dict.replaceKey("/Subtype", QPDFObjectHandle::newName("/Image"));
+        mask_dict.replaceKey("/Width", QPDFObjectHandle::newInteger(width));
+        mask_dict.replaceKey("/Height", QPDFObjectHandle::newInteger(height));
+        mask_dict.replaceKey("/BitsPerComponent", QPDFObjectHandle::newInteger(8));
+        mask_dict.replaceKey("/ColorSpace", QPDFObjectHandle::newName("/DeviceGray"));
+        dict.replaceKey("/SMask", mask);
+    }
+    return image;
+}
+
+// A finite number from a list of doubles.
+bool
+sane(double value)
+{
+    return value == value && value > -1e9 && value < 1e9;
+}
+} // namespace
+
+extern "C" int
+alloo_pdfedit_page_sizes(uint8_t const* data, size_t length)
+{
+    // `data` may be the last output: keep it alive until this call is done.
+    std::string const previous = std::exchange(output, std::string());
+    if (!data) {
+        return fail(ALLOO_PDFEDIT_ARGUMENT, "No data.");
+    }
+    int status = guarded([&]() {
+        std::unique_ptr<QPDF> pdf;
+        int const pages = open_plain(data, length, pdf);
+        if (pages < 0) {
+            return pages;
+        }
+        std::string sizes;
+        for (QPDFObjectHandle page: pdf->getAllPages()) {
+            Shown const shown = shown_page(page);
+            double const values[2] = {shown.width(), shown.height()};
+            sizes.append(reinterpret_cast<char const*>(values), sizeof values);
+        }
+        output = std::move(sizes);
+        return pages;
+    });
+    return finish(status);
+}
+
+extern "C" int
+alloo_pdfedit_stamp(uint8_t const* data, size_t length, uint8_t const* stamp, size_t stamp_length)
+{
+    // `data` may be the last output: keep it alive until this call is done.
+    std::string const previous = std::exchange(output, std::string());
+    if (!data || (!stamp && stamp_length)) {
+        return fail(ALLOO_PDFEDIT_ARGUMENT, "No data.");
+    }
+    if (stamp_length > ALLOO_PDFEDIT_MAX_LAYER) {
+        return fail(ALLOO_PDFEDIT_LIMIT, "The stamp is too large.");
+    }
+    int status = guarded([&]() {
+        std::unique_ptr<QPDF> pdf;
+        int const pages = open_plain(data, length, pdf);
+        if (pages < 0) {
+            return pages;
+        }
+        StampReader reader{stamp, stamp_length};
+        char const* const short_stamp = "The stamp is cut short.";
+
+        // Resources shared by the stamps on every page.
+        QPDFObjectHandle states = QPDFObjectHandle::newDictionary();
+        uint32_t count = 0;
+        if (!reader.u32(count)) {
+            return fail(ALLOO_PDFEDIT_ARGUMENT, short_stamp);
+        }
+        if (count > ALLOO_PDFEDIT_MAX_STAMP_ALPHAS) {
+            return fail(ALLOO_PDFEDIT_LIMIT, "The stamp has too many see-through levels.");
+        }
+        for (uint32_t i = 0; i < count; ++i) {
+            uint32_t thousandths = 0;
+            if (!reader.u32(thousandths)) {
+                return fail(ALLOO_PDFEDIT_ARGUMENT, short_stamp);
+            }
+            if (thousandths > 1000) {
+                return fail(ALLOO_PDFEDIT_ARGUMENT, "A see-through level is out of range.");
+            }
+            QPDFObjectHandle state = QPDFObjectHandle::parse("<< /Type /ExtGState >>");
+            QPDFObjectHandle value = QPDFObjectHandle::newReal(thousandths / 1000.0, 3);
+            state.replaceKey("/ca", value);
+            state.replaceKey("/CA", value);
+            states.replaceKey("/AllooA" + std::to_string(i), pdf->makeIndirectObject(state));
+        }
+        QPDFObjectHandle pictures = QPDFObjectHandle::newDictionary();
+        if (!reader.u32(count)) {
+            return fail(ALLOO_PDFEDIT_ARGUMENT, short_stamp);
+        }
+        if (count > ALLOO_PDFEDIT_MAX_STAMP_PICTURES) {
+            return fail(ALLOO_PDFEDIT_LIMIT, "The stamp has too many pictures.");
+        }
+        for (uint32_t i = 0; i < count; ++i) {
+            uint32_t kind = 0, width = 0, height = 0, components = 0, size = 0;
+            uint8_t const* bytes = nullptr;
+            if (!reader.u32(kind) || !reader.u32(width) || !reader.u32(height) ||
+                !reader.u32(components) || !reader.u32(size) || !reader.bytes(size, bytes)) {
+                return fail(ALLOO_PDFEDIT_ARGUMENT, short_stamp);
+            }
+            char const* problem = "";
+            QPDFObjectHandle image =
+                stamp_picture(*pdf, kind, width, height, components, bytes, size, problem);
+            if (!image.isInitialized()) {
+                return fail(ALLOO_PDFEDIT_ARGUMENT, problem);
+            }
+            pictures.replaceKey("/AllooP" + std::to_string(i), image);
+        }
+        QPDFObjectHandle resources = QPDFObjectHandle::newDictionary();
+        bool needs_font = false;
+        resources.replaceKey("/ExtGState", states);
+        resources.replaceKey("/XObject", pictures);
+        resources = pdf->makeIndirectObject(resources);
+
+        std::vector<QPDFObjectHandle> const all = pdf->getAllPages();
+        std::vector<bool> done(all.size(), false);
+        // Pages of the same shape with the same marks share one form.
+        std::map<std::string, QPDFObjectHandle> made;
+        while (reader.at < reader.length) {
+            uint32_t page = 0, size = 0;
+            uint8_t const* content = nullptr;
+            if (!reader.u32(page) || !reader.u32(size) || !reader.bytes(size, content)) {
+                return fail(ALLOO_PDFEDIT_ARGUMENT, short_stamp);
+            }
+            if (page >= all.size() || done[page]) {
+                return fail(ALLOO_PDFEDIT_ARGUMENT, "A page in the stamp is out of range.");
+            }
+            done[page] = true;
+            QPDFObjectHandle handle = all[page];
+            Shown const shown = shown_page(handle);
+            if (shown.empty()) {
+                continue;
+            }
+            // The marks are a form of their own, drawn in the page as it is shown, so their names
+            // can never clash with the page's own resources.
+            double a, b, c, d, e, f;
+            shown.matrix(a, b, c, d, e, f);
+            std::string text(reinterpret_cast<char const*>(content), size);
+            needs_font = needs_font || text.find("/AllooF") != std::string::npos;
+            std::string key = number(a) + " " + number(b) + " " + number(c) + " " + number(d) + " " +
+                number(e) + " " + number(f) + " " + number(shown.width()) + " " +
+                number(shown.height()) + "\n";
+            key += text;
+            QPDFObjectHandle& form = made[key];
+            if (!form.isInitialized()) {
+                form = pdf->newStream(std::move(text));
+                QPDFObjectHandle form_dict = form.getDict();
+                form_dict.replaceKey("/Type", QPDFObjectHandle::newName("/XObject"));
+                form_dict.replaceKey("/Subtype", QPDFObjectHandle::newName("/Form"));
+                form_dict.replaceKey("/BBox", rectangle(0, 0, shown.width(), shown.height()));
+                form_dict.replaceKey(
+                    "/Matrix", QPDFObjectHandle::newArray(QPDFObjectHandle::Matrix(a, b, c, d, e, f)));
+                form_dict.replaceKey("/Resources", resources);
+            }
+
+            QPDFObjectHandle page_resources = handle.getKey("/Resources");
+            if (!page_resources.isDictionary()) {
+                page_resources = QPDFObjectHandle::newDictionary();
+                handle.replaceKey("/Resources", page_resources);
+            }
+            QPDFObjectHandle forms = page_resources.getKey("/XObject");
+            if (!forms.isDictionary()) {
+                forms = QPDFObjectHandle::newDictionary();
+                page_resources.replaceKey("/XObject", forms);
+            }
+            int suffix = 1;
+            std::string const name = page_resources.getUniqueResourceName("/AllooStamp", suffix);
+            forms.replaceKey(name, form);
+            QPDFPageObjectHelper helper(handle);
+            helper.addPageContents(pdf->newStream(std::string("q\n")), true);
+            helper.addPageContents(pdf->newStream("Q\nq\n" + name + " Do\nQ\n"), false);
+        }
+        // The built-in font, only when a mark uses it.
+        if (needs_font) {
+            QPDFObjectHandle fonts = QPDFObjectHandle::newDictionary();
+            fonts.replaceKey("/AllooF", pdf->makeIndirectObject(QPDFObjectHandle::parse(
+                "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")));
+            resources.replaceKey("/Font", fonts);
+        }
+        write_deterministic(*pdf);
+        return pages;
+    });
+    return finish(status);
+}
+
+extern "C" int
+alloo_pdfedit_crop(uint8_t const* data, size_t length, double const* boxes, size_t count)
+{
+    // `data` may be the last output: keep it alive until this call is done.
+    std::string const previous = std::exchange(output, std::string());
+    if (!data || !boxes || count == 0) {
+        return fail(ALLOO_PDFEDIT_ARGUMENT, "No data.");
+    }
+    if (count > ALLOO_PDFEDIT_MAX_PAGES) {
+        return fail(ALLOO_PDFEDIT_LIMIT, "Too many pages.");
+    }
+    int status = guarded([&]() {
+        std::unique_ptr<QPDF> pdf;
+        int const pages = open_plain(data, length, pdf);
+        if (pages < 0) {
+            return pages;
+        }
+        std::vector<QPDFObjectHandle> const all = pdf->getAllPages();
+        std::vector<bool> done(all.size(), false);
+        for (size_t i = 0; i < count; ++i) {
+            double const* box = boxes + i * 5;
+            for (int k = 0; k < 5; ++k) {
+                if (!sane(box[k])) {
+                    return fail(ALLOO_PDFEDIT_ARGUMENT, "A crop box is not a number.");
+                }
+            }
+            if (box[0] < 0 || box[0] >= static_cast<double>(all.size()) ||
+                box[0] != static_cast<double>(static_cast<uint32_t>(box[0]))) {
+                return fail(ALLOO_PDFEDIT_ARGUMENT, "A page to crop is out of range.");
+            }
+            size_t const page = static_cast<size_t>(box[0]);
+            if (done[page]) {
+                return fail(ALLOO_PDFEDIT_ARGUMENT, "A page is cropped twice.");
+            }
+            done[page] = true;
+            QPDFObjectHandle handle = all[page];
+            Shown const shown = shown_page(handle);
+            double const left = std::max(0.0, std::min(box[1], box[3]));
+            double const bottom = std::max(0.0, std::min(box[2], box[4]));
+            double const right = std::min(shown.width(), std::max(box[1], box[3]));
+            double const top = std::min(shown.height(), std::max(box[2], box[4]));
+            if (shown.empty() || right - left < ALLOO_PDFEDIT_MIN_PAGE_SIDE ||
+                top - bottom < ALLOO_PDFEDIT_MIN_PAGE_SIDE) {
+                return fail(ALLOO_PDFEDIT_ARGUMENT, "A crop box is too small.");
+            }
+            double a, b, c, d, e, f;
+            shown.matrix(a, b, c, d, e, f);
+            double const x1 = a * left + c * bottom + e, y1 = b * left + d * bottom + f;
+            double const x2 = a * right + c * top + e, y2 = b * right + d * top + f;
+            QPDFObjectHandle crop =
+                rectangle(std::min(x1, x2), std::min(y1, y2), std::max(x1, x2), std::max(y1, y2));
+            handle.replaceKey("/CropBox", crop);
+            handle.replaceKey("/TrimBox", crop.shallowCopy());
+            // Boxes that would reach past the new edges follow them.
+            for (char const* key: {"/BleedBox", "/ArtBox"}) {
+                if (handle.hasKey(key)) {
+                    handle.replaceKey(key, crop.shallowCopy());
+                }
+            }
+        }
+        write_deterministic(*pdf);
+        return pages;
+    });
+    return finish(status);
+}
+
+extern "C" int
+alloo_pdfedit_n_up(
+    uint8_t const* data,
+    size_t length,
+    double sheet_width,
+    double sheet_height,
+    uint32_t sheets,
+    uint32_t const* slots,
+    double const* boxes,
+    size_t count,
+    double border)
+{
+    // `data` may be the last output: keep it alive until this call is done.
+    std::string const previous = std::exchange(output, std::string());
+    if (!data || !slots || !boxes || count == 0) {
+        return fail(ALLOO_PDFEDIT_ARGUMENT, "No data.");
+    }
+    if (!sane(sheet_width) || !sane(sheet_height) || sheet_width < ALLOO_PDFEDIT_MIN_PAGE_SIDE ||
+        sheet_height < ALLOO_PDFEDIT_MIN_PAGE_SIDE || sheet_width > ALLOO_PDFEDIT_MAX_PAGE_SIDE ||
+        sheet_height > ALLOO_PDFEDIT_MAX_PAGE_SIDE || !sane(border) || border < 0 || border > 20) {
+        return fail(ALLOO_PDFEDIT_ARGUMENT, "The sheet size is out of range.");
+    }
+    if (sheets == 0 || sheets > ALLOO_PDFEDIT_MAX_PAGES || count > ALLOO_PDFEDIT_MAX_N_UP) {
+        return fail(ALLOO_PDFEDIT_LIMIT, "Too many sheets or pages.");
+    }
+    int status = guarded([&]() {
+        std::unique_ptr<QPDF> pdf;
+        int const pages = open_plain(data, length, pdf);
+        if (pages < 0) {
+            return pages;
+        }
+        for (size_t i = 0; i < count; ++i) {
+            double const* box = boxes + i * 4;
+            if (slots[i * 2] >= sheets || slots[i * 2 + 1] >= static_cast<uint32_t>(pages)) {
+                return fail(ALLOO_PDFEDIT_ARGUMENT, "A page or sheet is out of range.");
+            }
+            if (!sane(box[0]) || !sane(box[1]) || !sane(box[2]) || !sane(box[3]) ||
+                box[2] < 1 || box[3] < 1 || box[0] < -0.5 || box[1] < -0.5 ||
+                box[0] + box[2] > sheet_width + 0.5 || box[1] + box[3] > sheet_height + 0.5) {
+                return fail(ALLOO_PDFEDIT_ARGUMENT, "A place on a sheet is out of range.");
+            }
+        }
+        auto& document = QPDFPageDocumentHelper::get(*pdf);
+        // Printed comments and stamps are drawn into their pages first: forms do not carry them.
+        document.flattenAnnotations(an_print, an_invisible | an_hidden);
+        std::vector<QPDFPageObjectHelper> originals = document.getAllPages();
+        std::vector<QPDFObjectHandle> forms(originals.size());
+
+        std::vector<QPDFPageObjectHelper> made;
+        std::vector<std::string> contents(sheets);
+        made.reserve(sheets);
+        for (uint32_t s = 0; s < sheets; ++s) {
+            QPDFObjectHandle sheet = QPDFObjectHandle::parse("<< /Type /Page >>");
+            sheet.replaceKey("/MediaBox", rectangle(0, 0, sheet_width, sheet_height));
+            sheet.replaceKey("/Resources", QPDFObjectHandle::parse("<< /XObject << >> >>"));
+            made.emplace_back(pdf->makeIndirectObject(sheet));
+        }
+        for (size_t i = 0; i < count; ++i) {
+            uint32_t const s = slots[i * 2];
+            uint32_t const p = slots[i * 2 + 1];
+            if (!forms[p].isInitialized()) {
+                forms[p] = originals[p].getFormXObjectForPage(true);
+            }
+            double const* box = boxes + i * 4;
+            QPDFObjectHandle::Rectangle const place(box[0], box[1], box[0] + box[2], box[1] + box[3]);
+            std::string const name = "/AllooPage" + std::to_string(i);
+            QPDFMatrix cm;
+            std::string const drawn = made[s].placeFormXObject(forms[p], name, place, cm, false, true, true);
+            QPDFObjectHandle const bbox = forms[p].getDict().getKey("/BBox");
+            if (!bbox.isRectangle()) {
+                continue; // A page with no area has nothing to show.
+            }
+            made[s].getObjectHandle().getKey("/Resources").getKey("/XObject").replaceKey(name, forms[p]);
+            contents[s] += drawn;
+            if (border > 0) {
+                QPDFMatrix shown = cm;
+                QPDFObjectHandle matrix = forms[p].getDict().getKey("/Matrix");
+                if (matrix.isMatrix()) {
+                    shown.concat(QPDFMatrix(matrix.getArrayAsMatrix()));
+                }
+                auto const r = shown.transformRectangle(bbox.getArrayAsRectangle());
+                contents[s] += "q\n0 G\n" + number(border) + " w\n" + number(r.llx) + " " + number(r.lly) +
+                    " " + number(r.urx - r.llx) + " " + number(r.ury - r.lly) + " re\nS\nQ\n";
+            }
+        }
+        for (uint32_t s = 0; s < sheets; ++s) {
+            made[s].getObjectHandle().replaceKey("/Contents", pdf->newStream(contents[s]));
+            document.addPage(made[s], false);
+        }
+        for (auto const& original: originals) {
+            document.removePage(original);
+        }
+        // Parts of the catalog that point at the old pages.
+        QPDFObjectHandle root = pdf->getRoot();
+        for (char const* key:
+             {"/Outlines", "/AcroForm", "/PageLabels", "/OpenAction", "/StructTreeRoot", "/Dests"}) {
+            root.removeKey(key);
+        }
+        QPDFObjectHandle names = root.getKey("/Names");
+        if (names.isDictionary()) {
+            names.removeKey("/Dests");
+        }
+        write_deterministic(*pdf);
+        return static_cast<int>(sheets);
+    });
     return finish(status);
 }

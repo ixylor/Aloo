@@ -309,6 +309,77 @@ ALLOO_EXPORT(alloo_pdfedit_text_layer)
 int alloo_pdfedit_text_layer(const uint8_t *data, size_t length, const char *password, size_t password_length,
                              const uint8_t *layer, size_t layer_length);
 
+/*
+ * Fills the output buffer with two doubles (in the machine's byte order; little-endian in
+ * WebAssembly) for each page: its width and height in points as it is shown (its crop box,
+ * turned by its rotation). Returns the number of pages or a negative status
+ * (ALLOO_PDFEDIT_ENCRYPTED for any PDF with a password).
+ */
+ALLOO_EXPORT(alloo_pdfedit_page_sizes)
+int alloo_pdfedit_page_sizes(const uint8_t *data, size_t length);
+
+/* Kinds of picture in a stamp. */
+enum alloo_pdfedit_stamp_picture {
+  /* A JPEG file, kept as it is; `components` is 1 (gray) or 3 (colour). */
+  ALLOO_PDFEDIT_STAMP_JPEG = 1,
+  /* width x height RGBA pixels, rows top to bottom; `components` is 4. See-through pixels become a soft mask. */
+  ALLOO_PDFEDIT_STAMP_RGBA = 2,
+};
+
+/* Most see-through levels and pictures in one stamp. */
+#define ALLOO_PDFEDIT_MAX_STAMP_ALPHAS 64
+#define ALLOO_PDFEDIT_MAX_STAMP_PICTURES 16
+
+/*
+ * Writes a copy with marks (watermarks, page numbers) drawn over some pages. The pages' own
+ * content is kept as it is, drawn first in its own graphics state; the marks are drawn after it
+ * as a form XObject of their own, so their resource names never clash with the page's.
+ *
+ * `stamp` is made of little-endian uint32 values and bytes:
+ *   - a count of see-through levels, then each level in thousandths (0 clear to 1000 solid):
+ *     graphics states /AllooA0, /AllooA1 … setting both the fill (/ca) and stroke (/CA) levels;
+ *   - a count of pictures, then for each: kind (enum alloo_pdfedit_stamp_picture), width,
+ *     height, components, byte length and the bytes: images /AllooP0, /AllooP1 … (at most
+ *     ALLOO_PDFEDIT_MAX_IMAGE_SIDE a side and ALLOO_PDFEDIT_MAX_IMAGE_PIXELS);
+ *   - then records of page (from 0, each page at most once), content length and that many bytes
+ *     of PDF page content. The content is drawn on the page as it is shown, in points from its
+ *     bottom left corner, and may use the levels, the pictures and the font /AllooF
+ *     (Helvetica, WinAnsiEncoding).
+ * The levels and pictures are stored once for all pages. Returns the number of pages or a
+ * negative status (ALLOO_PDFEDIT_ENCRYPTED for any PDF with a password).
+ */
+ALLOO_EXPORT(alloo_pdfedit_stamp)
+int alloo_pdfedit_stamp(const uint8_t *data, size_t length, const uint8_t *stamp, size_t stamp_length);
+
+/*
+ * Writes a copy with some pages cropped: `boxes` holds `count` records of five doubles: page
+ * (from 0, each page at most once), then left, bottom, right and top in points on the page as it
+ * is shown (from its bottom left corner). The box is kept inside the page and must be at least
+ * ALLOO_PDFEDIT_MIN_PAGE_SIDE a side. It becomes the page's crop box and trim box (and its bleed
+ * and art boxes, if it has them), in the page's own space whatever its rotation. Nothing is
+ * removed: the hidden parts stay in the file. Returns the number of pages or a negative status.
+ */
+ALLOO_EXPORT(alloo_pdfedit_crop)
+int alloo_pdfedit_crop(const uint8_t *data, size_t length, const double *boxes, size_t count);
+
+/* Most pages placed by one alloo_pdfedit_n_up call. */
+#define ALLOO_PDFEDIT_MAX_N_UP 1000000u
+
+/*
+ * Pages per sheet: writes a new PDF of `sheets` blank sheets of `sheet_width` x `sheet_height`
+ * points with pages of the PDF drawn on them. For place i, slots[2i] is the sheet (from 0) and
+ * slots[2i + 1] the page (from 0); boxes[4i..4i+3] is the box on the sheet (left, bottom,
+ * width, height in points). Each page is drawn as it is shown (its trim box, turned by its
+ * rotation), as large as fits in its box and centred in it, as a form XObject made from the
+ * page, so its content is not copied. When `border` (0 to 20 points) is not 0, a black line of
+ * that width is drawn around each page. Printed comments are drawn into the pages first; the
+ * form, bookmarks and page labels are left out, as they belong to the old pages. Returns the
+ * number of sheets or a negative status.
+ */
+ALLOO_EXPORT(alloo_pdfedit_n_up)
+int alloo_pdfedit_n_up(const uint8_t *data, size_t length, double sheet_width, double sheet_height,
+                       uint32_t sheets, const uint32_t *slots, const double *boxes, size_t count, double border);
+
 /* The last written file; valid until the next write or alloo_pdfedit_output_free. */
 ALLOO_EXPORT(alloo_pdfedit_output)
 const uint8_t *alloo_pdfedit_output(void);

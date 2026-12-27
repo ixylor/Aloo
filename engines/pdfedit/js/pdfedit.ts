@@ -5,7 +5,8 @@
  * ones and removes document details (one-shot calls that take a whole file), and makes PDFs
  * smaller by swapping pictures for smaller JPEGs (compressOpen … compressWrite). Also opens PDFs
  * with their password and blank pages for the page organizer, flattens forms, and reads every
- * picture in a PDF to save it (picturesOpen, pictureData, pictureMask).
+ * picture in a PDF to save it (picturesOpen, pictureData, pictureMask). Draws marks over pages
+ * (stamp: watermarks, page numbers), crops pages, and puts several pages on each sheet (nUp).
  */
 
 interface PdfEditExports extends WebAssembly.Exports {
@@ -42,6 +43,11 @@ interface PdfEditExports extends WebAssembly.Exports {
   alloo_pdfedit_pictures_open(data: number, length: number): number;
   alloo_pdfedit_picture_info(index: number, info: number): number;
   alloo_pdfedit_image_mask(index: number): number;
+  alloo_pdfedit_page_sizes(data: number, length: number): number;
+  alloo_pdfedit_stamp(data: number, length: number, stamp: number, stampLength: number): number;
+  alloo_pdfedit_crop(data: number, length: number, boxes: number, count: number): number;
+  alloo_pdfedit_n_up(data: number, length: number, sheetWidth: number, sheetHeight: number, sheets: number,
+    slots: number, boxes: number, count: number, border: number): number;
 }
 
 /** Status codes from enum alloo_pdfedit_status (alloo_pdfedit.h). */
@@ -118,6 +124,40 @@ export interface TextLayerPage { page: number; width: number; height: number; co
 /** ALLOO_PDFEDIT_MAX_LAYER. */
 export const maxLayerBytes = 256 * 1024 * 1024;
 
+/** A page's size in points as it is shown (its crop box, turned by its rotation). */
+export interface PageSize { width: number; height: number }
+
+/**
+ * A picture for a stamp (enum alloo_pdfedit_stamp_picture): a JPEG kept as it is, or RGBA pixels
+ * (rows top to bottom) whose see-through parts become a soft mask.
+ */
+export type StampPicture =
+  | { kind: "jpeg"; width: number; height: number; components: 1 | 3; bytes: Uint8Array }
+  | { kind: "rgba"; width: number; height: number; pixels: Uint8Array };
+
+/**
+ * Marks to draw over pages (see alloo_pdfedit_stamp). `levels` (0 clear to 1 solid) are the
+ * graphics states /AllooA0, /AllooA1 …, `pictures` the images /AllooP0, /AllooP1 …; each page's
+ * `content` (PDF page content, one byte per character) is drawn on the page as shown, in points
+ * from its bottom left corner, and may also use the font /AllooF (Helvetica, WinAnsiEncoding).
+ */
+export interface Stamp {
+  levels?: number[];
+  pictures?: StampPicture[];
+  pages: { page: number; content: string }[];
+}
+
+/** ALLOO_PDFEDIT_MAX_STAMP_ALPHAS and ALLOO_PDFEDIT_MAX_STAMP_PICTURES. */
+export const maxStampLevels = 64;
+export const maxStampPictures = 16;
+
+/** A crop box on a page as shown, in points from its bottom left corner. */
+export interface CropBox { page: number; left: number; bottom: number; right: number; top: number }
+
+/** Pages per sheet: where page `page` (from 0) goes on sheet `sheet` (from 0), in points from the bottom left. */
+export interface SheetPlace { sheet: number; page: number; x: number; y: number; width: number; height: number }
+export interface SheetLayout { sheetWidth: number; sheetHeight: number; sheets: number; places: SheetPlace[]; border?: number }
+
 /** A written file and its page count. */
 export interface PdfOutput { bytes: Uint8Array; pages: number }
 
@@ -155,6 +195,44 @@ export class PdfEditError extends Error {
     this.name = "PdfEditError";
     this.detail = detail;
   }
+}
+
+/** The bytes alloo_pdfedit_stamp reads (see alloo_pdfedit.h). */
+export function stampBytes({ levels = [], pictures = [], pages }: Stamp) {
+  if (levels.length > maxStampLevels || pictures.length > maxStampPictures) {
+    throw new PdfEditError(pdfEditStatus.limit, "Too many see-through levels or pictures.");
+  }
+  let size = 8 + levels.length * 4;
+  for (const picture of pictures) size += 20 + (picture.kind === "jpeg" ? picture.bytes.length : picture.pixels.length);
+  for (const { content } of pages) size += 8 + content.length;
+  if (size > maxLayerBytes) throw new PdfEditError(pdfEditStatus.limit, "The marks are too large.");
+  const bytes = new Uint8Array(size);
+  const view = new DataView(bytes.buffer);
+  let at = 0;
+  const u32 = (value: number) => { view.setUint32(at, value, true); at += 4; };
+  u32(levels.length);
+  for (const level of levels) u32(Math.round(Math.min(1, Math.max(0, level)) * 1000));
+  u32(pictures.length);
+  for (const picture of pictures) {
+    const data = picture.kind === "jpeg" ? picture.bytes : picture.pixels;
+    u32(picture.kind === "jpeg" ? 1 : 2);
+    u32(picture.width);
+    u32(picture.height);
+    u32(picture.kind === "jpeg" ? picture.components : 4);
+    u32(data.length);
+    bytes.set(data, at);
+    at += data.length;
+  }
+  for (const { page, content } of pages) {
+    u32(page);
+    u32(content.length);
+    for (let i = 0; i < content.length; i++) {
+      const code = content.charCodeAt(i);
+      if (code > 0xff) throw new PdfEditError(pdfEditStatus.argument, "Page marks must be single-byte text.");
+      bytes[at++] = code;
+    }
+  }
+  return bytes;
 }
 
 function imports(memory: () => WebAssembly.Memory): WebAssembly.Imports {
@@ -564,6 +642,73 @@ export async function createPdfEditEngine(bytes: Uint8Array | ArrayBuffer) {
           exports.alloo_free(layer);
         }
       }, (_exports, pages, bytes) => ({ bytes, pages }));
+    },
+
+    /** Each page's size in points as it is shown. */
+    pageSizes(data: Uint8Array): PageSize[] {
+      return oneShot(data, null, (exports, pointer) => exports.alloo_pdfedit_page_sizes(pointer, data.length),
+        (_exports, pages, bytes) => {
+          const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+          if (bytes.length !== pages * 16) throw new PdfEditError(pdfEditStatus.failed, "Page sizes are cut short.");
+          return Array.from({ length: pages }, (_, page) => ({
+            width: view.getFloat64(page * 16, true), height: view.getFloat64(page * 16 + 8, true),
+          }));
+        });
+    },
+
+    /** A copy with marks drawn over pages (alloo_pdfedit_stamp); the pages' own content is kept as it is. */
+    stamp(data: Uint8Array, stamp: Stamp): PdfOutput {
+      const records = stampBytes(stamp);
+      return oneShot(data, null, (exports, pointer) => {
+        const block = allocate(exports, Math.max(1, records.length));
+        try {
+          new Uint8Array(exports.memory.buffer, block, records.length).set(records);
+          return exports.alloo_pdfedit_stamp(pointer, data.length, block, records.length);
+        } finally {
+          exports.alloo_free(block);
+        }
+      }, (_exports, pages, bytes) => ({ bytes, pages }));
+    },
+
+    /** A copy with some pages cropped (their crop and trim boxes set); the hidden parts stay in the file. */
+    crop(data: Uint8Array, boxes: CropBox[]): PdfOutput {
+      if (!boxes.length) throw new PdfEditError(pdfEditStatus.argument, "No pages to crop.");
+      const values = boxes.flatMap(({ page, left, bottom, right, top }) => [page, left, bottom, right, top]);
+      return oneShot(data, null, (exports, pointer) => {
+        const block = allocate(exports, values.length * 8);
+        try {
+          const view = new DataView(exports.memory.buffer, block, values.length * 8);
+          values.forEach((value, index) => view.setFloat64(index * 8, value, true));
+          return exports.alloo_pdfedit_crop(pointer, data.length, block, boxes.length);
+        } finally {
+          exports.alloo_free(block);
+        }
+      }, (_exports, pages, bytes) => ({ bytes, pages }));
+    },
+
+    /** Pages per sheet: a new PDF of sheets with the pages drawn on them, each fitted and centred in its place. */
+    nUp(data: Uint8Array, layout: SheetLayout): PdfOutput {
+      const { places } = layout;
+      if (!places.length) throw new PdfEditError(pdfEditStatus.argument, "No pages to place.");
+      return oneShot(data, null, (exports, pointer) => {
+        const slots = allocate(exports, places.length * 8);
+        let boxes = 0;
+        try {
+          boxes = allocate(exports, places.length * 32);
+          const slotView = new DataView(exports.memory.buffer, slots, places.length * 8);
+          const boxView = new DataView(exports.memory.buffer, boxes, places.length * 32);
+          places.forEach(({ sheet, page, x, y, width, height }, index) => {
+            slotView.setUint32(index * 8, sheet, true);
+            slotView.setUint32(index * 8 + 4, page, true);
+            [x, y, width, height].forEach((value, at) => boxView.setFloat64(index * 32 + at * 8, value, true));
+          });
+          return exports.alloo_pdfedit_n_up(pointer, data.length, layout.sheetWidth, layout.sheetHeight, layout.sheets,
+            slots, boxes, places.length, layout.border ?? 0);
+        } finally {
+          exports.alloo_free(slots);
+          if (boxes) exports.alloo_free(boxes);
+        }
+      }, (_exports, sheets, bytes) => ({ bytes, pages: sheets }));
     },
 
     /** The document details saved in the PDF (title, author, dates, XMP metadata and so on). */
