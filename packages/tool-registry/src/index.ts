@@ -76,6 +76,8 @@ const planned: ToolDetails[] = [
   ["split-file", "Split file", "Break a large file into smaller parts that are easier to send or store.", "files", "parts chunks divide pieces 001", "file", "file", "none", false, false, "join-files"],
   ["zip-files", "Zip files", "Pack files or a whole folder into one ZIP archive.", "files", "archive compress folder pack zip", "file", "zip", "archive", true, false, "extract-zip split-file"],
   ["extract-zip", "Extract ZIP", "Open a ZIP archive and save the files inside.", "files", "unzip unpack open zip archive", "zip", "file", "archive", false, false, "zip-files file-type-detector"],
+  ["rename-files", "Rename many files", "Change the names of several files and download the copies in one ZIP.", "files", "rename many files bulk batch photos number prefix", "file", "zip", "archive", true, false, "duplicate-files zip-files"],
+  ["duplicate-files", "Find duplicate files", "Find files with the same contents and see how much space the extra copies take.", "files", "duplicate same files find copies clean space photos", "file", "text", "binary", true, false, "rename-files compare-files checksum"],
   ["join-files", "Join file parts", "Put the parts of a split file back together.", "files", "parts chunks combine merge pieces 001", "file", "file", "none", false, false, "split-file"],
   ["encrypt-file", "Lock a file", "Protect a file with a password before sharing it.", "security", "encrypt secure aes privacy", "file", "encrypted-file", "crypto", false, true, "decrypt-file password-generator"],
   ["decrypt-file", "Unlock a file", "Open a file locked with Alloo using its password.", "security", "decrypt open aes password", "encrypted-file", "file", "crypto", false, false, "encrypt-file"],
@@ -162,7 +164,7 @@ export const tools = [
       "favicon-maker", "collage-maker", "hide-details", "split-image", "join-images", "round-image", "meme-maker", "social-size", "blur-background", "signature-maker", "photo-dpi", "increase-image-size", "word-counter", "case-converter", "json-formatter", "csv-to-json", "json-to-csv", "base64", "url-encode",
       "remove-duplicate-lines", "sort-text", "text-compare", "kruti-dev-to-unicode", "clean-text", "percentage-calculator", "age-calculator", "age-limit", "random-picker", "timer", "exam-countdown", "unit-converter", "color-converter",
       "gst-calculator", "emi-calculator", "marks-percentage", "amount-in-words", "cash-counter", "resume-maker", "marriage-biodata", "typing-test", "labels", "visiting-cards", "rate-list", "photo-check",
-      "password-generator", "uuid-generator", "qr-code-generator", "barcode-generator", "zip-files", "extract-zip", "images-to-pdf", "scan-to-pdf",
+      "password-generator", "uuid-generator", "qr-code-generator", "barcode-generator", "zip-files", "extract-zip", "rename-files", "duplicate-files", "images-to-pdf", "scan-to-pdf",
       "merge-pdf", "split-pdf", "rotate-pdf", "unlock-pdf", "protect-pdf", "repair-pdf", "pdf-remove-details", "compress-pdf", "pdf-to-images", "pdf-to-text", "ocr-pdf", "image-to-text", "organize-pdf", "flatten-pdf", "pdf-extract-images", "pdf-to-word", "pdf-to-excel", "pdf-to-powerpoint", "remove-background", "send-files", "video-to-gif", "trim-audio"].includes(details[0]) ? "available" : "soon")),
 ];
 

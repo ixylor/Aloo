@@ -1,0 +1,10 @@
+---
+import ImageDrop from "./ImageDrop.astro";
+---
+<ImageDrop multiple accept="" action="Choose files" />
+<p>
+  <button type="button" id="choose-folder" hidden>Choose a folder</button>
+  <input type="file" id="choose-folder-input" webkitdirectory multiple hidden />
+  <slot />
+</p>
+<p id="file-picker-status" role="status" hidden></p>

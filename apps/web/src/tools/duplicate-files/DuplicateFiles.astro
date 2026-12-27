@@ -1,0 +1,17 @@
+---
+import ManyFilesPicker from "../shared/ManyFilesPicker.astro";
+---
+<ManyFilesPicker />
+<p>Alloo cannot delete files on your computer. Use this list to remove copies yourself, and check a file before you delete it.</p>
+<section aria-label="Result" id="duplicate-result" class="result" hidden>
+  <p id="duplicate-status" role="status"></p>
+  <progress id="duplicate-progress" aria-label="Checking files" max="1" hidden></progress>
+  <button type="button" id="copy-duplicates" hidden>Copy the list</button>
+  <button type="button" id="cancel-duplicates" hidden>Cancel</button>
+  <button type="button" id="clear-duplicates" hidden>Start again</button>
+  <p id="duplicate-copy-status" role="status" hidden></p>
+  <ol id="duplicate-groups" hidden></ol>
+</section>
+<script>
+  import "./client";
+</script>

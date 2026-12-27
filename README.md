@@ -67,6 +67,8 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Split file**: Break a large file into smaller parts that are easier to send or store.
 - **Zip files**: Pack files or a whole folder into one ZIP archive.
 - **Extract ZIP**: Open a ZIP archive and save the files inside.
+- **Rename many files**: Preview new names for up to 1,000 files and save copies in one ZIP.
+- **Find duplicate files**: Find files with the same contents and see how much space the extra copies take.
 - **Join file parts**: Put the parts of a split file back together.
 - **Send files**: Send files from one device to another, directly, with a 6-digit code.
 

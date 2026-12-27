@@ -1,5 +1,11 @@
 # Changelog
 
+## Rename many files and find duplicates
+
+- Rename up to 1,000 files at a time. Preview names as you type and save copies in a ZIP with the original contents. The ZIP puts all the copies together at the top level.
+- Find files with the same contents and see how much space the extra copies take. Only files that share a size need checking, and empty files are grouped without being read. You can cancel the check or copy the result list.
+- Not done: renaming in place, keeping the folder layout in the ZIP, and deleting files (a website cannot).
+
 ## Tick boxes and homepage size
 
 - Tick boxes and radio buttons line up with their words on every page, and the whole label can be tapped.

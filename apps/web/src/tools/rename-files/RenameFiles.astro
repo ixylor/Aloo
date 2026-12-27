@@ -1,0 +1,66 @@
+---
+import ManyFilesPicker from "../shared/ManyFilesPicker.astro";
+---
+<ManyFilesPicker>
+  <small>Files from a folder all go into the same place in the ZIP. Folder paths are not kept.</small>
+</ManyFilesPicker>
+<p>Your files on your computer are not changed. You get copies with new names.</p>
+<fieldset id="rename-options">
+  <legend>How to rename the files</legend>
+  <div class="options">
+    <label>Find <input type="text" id="find" autocomplete="off" /></label>
+    <label>Replace with <input type="text" id="replace" autocomplete="off" /></label>
+    <label>Add to the start <input type="text" id="prefix" autocomplete="off" /></label>
+    <label>Add to the end <input type="text" id="suffix" autocomplete="off" /></label>
+    <label>Letters
+      <select id="letters">
+        <option value="keep">Keep</option>
+        <option value="lower">small letters</option>
+        <option value="upper">CAPITAL LETTERS</option>
+      </select>
+    </label>
+    <label>Spaces
+      <select id="spaces">
+        <option value="keep">Keep</option>
+        <option value="dash">Dash</option>
+        <option value="underscore">Underscore</option>
+      </select>
+    </label>
+    <label>Order
+      <select id="order">
+        <option value="added">As added</option>
+        <option value="name">By name</option>
+        <option value="date">By date (oldest first)</option>
+      </select>
+    </label>
+  </div>
+  <label><input type="checkbox" id="number-them" /> Number them</label>
+  <div id="number-options" hidden>
+    <div class="options">
+      <label>Name <input type="text" id="base" placeholder="Keep each name" autocomplete="off" /></label>
+      <label>Start at <input type="number" id="start" min="0" max="999999999" value="1" /></label>
+      <label>Digits <input type="number" id="digits" min="1" max="10" value="3" /></label>
+    </div>
+  </div>
+</fieldset>
+<p id="rename-limit" role="status"></p>
+<section id="rename-preview" aria-labelledby="new-names-title" hidden>
+  <h2 id="new-names-title">New names</h2>
+  <ul id="new-names" aria-labelledby="new-names-title" tabindex="0"></ul>
+  <p id="more-names" hidden></p>
+</section>
+<p>
+  <button type="button" id="download-renamed" class="primary" disabled>Download renamed files (ZIP)</button>
+  <button type="button" id="clear-renamed" hidden>Start again</button>
+</p>
+<section aria-label="Result" class="result" id="rename-result" hidden>
+  <p id="rename-status" role="status"></p>
+  <progress id="rename-progress" aria-label="Making ZIP" max="1" hidden></progress>
+  <a class="download" id="rename-download" download="renamed-files.zip" hidden>Download renamed-files.zip</a>
+</section>
+<style>
+  #new-names { max-block-size: 15rem; overflow: auto }
+</style>
+<script>
+  import "./client";
+</script>
