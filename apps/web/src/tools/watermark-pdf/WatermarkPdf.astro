@@ -1,0 +1,99 @@
+---
+import { markSpots } from "../../lib/watermark";
+import ImageDrop from "../shared/ImageDrop.astro";
+import PdfPagePreview from "../shared/PdfPagePreview.astro";
+
+const spotName = (spot: string) => spot[0].toUpperCase() + spot.slice(1).replace("-", " ");
+---
+<ImageDrop accept="application/pdf,.pdf" action="Choose a PDF" />
+<p id="pdf-file" hidden></p>
+<fieldset id="watermark-options" class="mark-options">
+  <legend>Watermark</legend>
+  <label>Watermark
+    <select id="mark-kind">
+      <option value="text" selected>Text</option>
+      <option value="picture">Picture</option>
+    </select>
+  </label>
+  <div id="mark-text-fields" class="mark-row">
+    <label>Text
+      <input type="text" id="mark-text" maxlength="100" autocomplete="off" dir="auto" value="CONFIDENTIAL" />
+    </label>
+    <label>Text size
+      <input type="number" id="mark-size" min="6" max="200" step="1" value="60" />
+    </label>
+    <label>Colour
+      <select id="mark-colour">
+        <option value="#808080" selected>Grey</option>
+        <option value="#c62828">Red</option>
+        <option value="#1a1b4b">Dark blue</option>
+        <option value="#000000">Black</option>
+        <option value="own">Own colour</option>
+      </select>
+    </label>
+    <label id="mark-own-colour-field" hidden>Own colour
+      <input type="color" id="mark-own-colour" value="#12805c" />
+    </label>
+  </div>
+  <p id="mark-script-note" class="quiet" hidden>Letters other than plain English ones are drawn as a picture, so they look right on every device but can't be copied as text.</p>
+  <div id="mark-picture-fields" class="mark-row" hidden>
+    <label>Picture (JPG, PNG or WebP)
+      <input type="file" id="mark-picture" accept="image/jpeg,image/png,image/webp" />
+    </label>
+    <label>Width (share of the page)
+      <select id="mark-share">
+        <option value="0.2">20%</option>
+        <option value="0.3">30%</option>
+        <option value="0.4" selected>40%</option>
+        <option value="0.6">60%</option>
+        <option value="0.8">80%</option>
+      </select>
+    </label>
+  </div>
+  <div class="mark-row">
+    <label id="mark-spot-field">Place
+      <select id="mark-spot">
+        {markSpots.map((spot) => <option value={spot} selected={spot === "middle"}>{spotName(spot)}</option>)}
+      </select>
+    </label>
+    <label>Angle
+      <select id="mark-angle">
+        <option value="0">Straight</option>
+        <option value="45" selected>Slanted up (45°)</option>
+        <option value="-45">Slanted down (45°)</option>
+        <option value="90">Up the page (90°)</option>
+      </select>
+    </label>
+    <label>Strength
+      <select id="mark-opacity">
+        <option value="0.15">Faint (15%)</option>
+        <option value="0.3" selected>Light (30%)</option>
+        <option value="0.5">Medium (50%)</option>
+        <option value="1">Solid</option>
+      </select>
+    </label>
+  </div>
+  <label class="mark-check"><input type="checkbox" id="mark-tiled" /> Repeat across the page</label>
+  <label>Pages
+    <input id="mark-pages" type="text" autocomplete="off" spellcheck="false" placeholder="All pages, or for example 1-3, 8-" />
+  </label>
+</fieldset>
+<p><button type="button" id="watermark-go" class="primary" disabled>Add watermark</button></p>
+<p id="watermark-status" role="status"></p>
+<section aria-label="Results" id="watermark-results" hidden></section>
+<PdfPagePreview id="watermark-preview" caption="Page 1 of the new PDF" />
+<p class="quiet">The watermark is added on top of each page. Text, pictures and quality stay the same, and your original file is not changed.</p>
+<style>
+  .mark-options { display: grid; gap: .75rem }
+  .mark-options label { display: grid; gap: .25rem; justify-items: start }
+  .mark-options .mark-check { display: flex; gap: .4rem; align-items: center }
+  .mark-row { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: end }
+  .mark-row[hidden], .mark-options label[hidden] { display: none }
+  #mark-text { inline-size: min(100%, 20rem) }
+  #mark-size { inline-size: 6rem }
+  #mark-pages { inline-size: min(100%, 18rem) }
+  .mark-options p { margin: 0 }
+</style>
+<script>
+  import "./client";
+</script>

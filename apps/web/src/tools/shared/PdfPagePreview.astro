@@ -1,0 +1,13 @@
+---
+/** Page 1 of a PDF drawn in a canvas (see pdf-preview.ts). */
+const { id, caption } = Astro.props;
+---
+<figure class="pdf-page-preview" {id} hidden>
+  <canvas role="img" aria-label={caption}></canvas>
+  <figcaption>{caption}</figcaption>
+</figure>
+<style>
+  .pdf-page-preview { margin: 1rem 0 }
+  canvas { display: block; inline-size: auto; block-size: auto; max-inline-size: 100%; max-block-size: 480px; border: 1px solid var(--line) }
+  figcaption { color: var(--muted); font-size: .875rem; margin-block-start: .25rem }
+</style>

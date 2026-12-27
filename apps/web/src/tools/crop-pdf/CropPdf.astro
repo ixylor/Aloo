@@ -1,0 +1,59 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+import PdfPagePreview from "../shared/PdfPagePreview.astro";
+
+const sides = [["top", "Top"], ["right", "Right"], ["bottom", "Bottom"], ["left", "Left"]];
+---
+<ImageDrop accept="application/pdf,.pdf" action="Choose a PDF" />
+<p id="pdf-file" hidden></p>
+<p><strong>Cropping hides the edges; the hidden part is still inside the file.</strong> Use Redact (coming) to remove content.</p>
+<fieldset id="crop-options" class="crop-options">
+  <legend>Crop</legend>
+  <div class="crop-row">
+    <label class="crop-check"><input type="radio" name="crop-which" value="all" checked /> All pages</label>
+    <label class="crop-check"><input type="radio" name="crop-which" value="one" /> One page</label>
+    <label id="crop-page-field" hidden>Page
+      <input type="number" id="crop-page" min="1" step="1" value="1" />
+    </label>
+  </div>
+  <p class="quiet">Drag on the page to draw the part to keep, then move the box or drag its corner. Or type how much to cut off each side.</p>
+  <div class="crop-stage" id="crop-stage" hidden>
+    <canvas role="img" aria-label="The page to crop"></canvas>
+    <div id="crop-frame" class="crop-frame" aria-hidden="true"><span class="crop-handle"></span></div>
+  </div>
+  <div class="crop-row">
+    {sides.map(([id, name]) => (
+      <label>{name} (mm)
+        <input type="number" id={`crop-${id}`} min="0" step="0.5" value="0" />
+      </label>
+    ))}
+  </div>
+</fieldset>
+<p><button type="button" id="crop-go" class="primary" disabled>Crop PDF</button></p>
+<p id="crop-status" role="status"></p>
+<section aria-label="Results" id="crop-results" hidden></section>
+<PdfPagePreview id="crop-preview" caption="Page 1 of the new PDF" />
+<p class="quiet">Text, pictures and quality stay the same, and your original file is not changed.</p>
+<style>
+  .crop-options { display: grid; gap: .75rem }
+  .crop-options label { display: grid; gap: .25rem; justify-items: start }
+  .crop-options .crop-check { display: flex; gap: .4rem; align-items: center }
+  .crop-options label[hidden] { display: none }
+  .crop-options p { margin: 0 }
+  .crop-row { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: end }
+  .crop-row input[type="number"] { inline-size: 6rem }
+  .crop-stage { position: relative; inline-size: fit-content; max-inline-size: 100%; overflow: hidden; touch-action: none; cursor: crosshair; user-select: none }
+  .crop-stage[hidden] { display: none }
+  .crop-stage canvas { display: block; inline-size: auto; block-size: auto; max-inline-size: 100%; max-block-size: 480px; border: 1px solid var(--line) }
+  .crop-frame {
+    position: absolute; inset: 0; box-sizing: border-box; cursor: move;
+    border: 2px solid #fff; outline: 1px solid #1a1b4b; box-shadow: 0 0 0 9999px rgb(26 27 75 / .45);
+  }
+  .crop-handle {
+    position: absolute; inset: auto -2px -2px auto; inline-size: 18px; block-size: 18px; cursor: nwse-resize;
+    background: #fff; box-shadow: 0 0 0 1px #1a1b4b;
+  }
+</style>
+<script>
+  import "./client";
+</script>

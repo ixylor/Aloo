@@ -1,0 +1,53 @@
+---
+import { perSheetChoices } from "../../lib/pdf-n-up";
+import ImageDrop from "../shared/ImageDrop.astro";
+import PdfPagePreview from "../shared/PdfPagePreview.astro";
+---
+<ImageDrop accept="application/pdf,.pdf" action="Choose a PDF" />
+<p id="pdf-file" hidden></p>
+<fieldset id="sheet-options" class="sheet-options">
+  <legend>Sheets</legend>
+  <div class="sheet-row">
+    <label>Pages per sheet
+      <select id="sheet-count">
+        {perSheetChoices.map((count) => <option value={count} selected={count === 2}>{count}</option>)}
+      </select>
+    </label>
+    <label>Paper
+      <select id="sheet-paper">
+        <option value="a4" selected>A4</option>
+        <option value="letter">Letter</option>
+      </select>
+    </label>
+    <label>Order
+      <select id="sheet-order">
+        <option value="across" selected>Across, then down</option>
+        <option value="down">Down, then across</option>
+      </select>
+    </label>
+    <label>Margin
+      <select id="sheet-margin">
+        <option value="0">None</option>
+        <option value="5" selected>Small (5 mm)</option>
+        <option value="10">Normal (10 mm)</option>
+      </select>
+    </label>
+  </div>
+  <label class="sheet-check"><input type="checkbox" id="sheet-border" /> Draw a line around each page</label>
+  <p class="quiet">The sheet turns sideways by itself when the pages fit bigger that way.</p>
+</fieldset>
+<p><button type="button" id="sheet-go" class="primary" disabled>Make sheets</button></p>
+<p id="sheet-status" role="status"></p>
+<section aria-label="Results" id="sheet-results" hidden></section>
+<PdfPagePreview id="sheet-preview" caption="Page 1 of the new PDF" />
+<p class="quiet">Pages are placed as they are, so text stays sharp. Links, form fields and bookmarks are left out of the new PDF; printed comments stay. Your original file is not changed.</p>
+<style>
+  .sheet-options { display: grid; gap: .75rem }
+  .sheet-options label { display: grid; gap: .25rem; justify-items: start }
+  .sheet-options .sheet-check { display: flex; gap: .4rem; align-items: center }
+  .sheet-row { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: end }
+  .sheet-options p { margin: 0 }
+</style>
+<script>
+  import "./client";
+</script>

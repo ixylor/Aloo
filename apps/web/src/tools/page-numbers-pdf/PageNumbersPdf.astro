@@ -1,0 +1,75 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+import PdfPagePreview from "../shared/PdfPagePreview.astro";
+---
+<ImageDrop accept="application/pdf,.pdf" action="Choose a PDF" />
+<p id="pdf-file" hidden></p>
+<fieldset id="number-options" class="number-options">
+  <legend>Page numbers</legend>
+  <div class="number-row">
+    <label>Numbers
+      <select id="number-mode">
+        <option value="plain" selected>Page numbers</option>
+        <option value="bates">Bates numbers (for legal files)</option>
+      </select>
+    </label>
+    <label id="number-format-field">Style
+      <select id="number-format">
+        <option value="n" selected>1</option>
+        <option value="page-n">Page 1</option>
+        <option value="n-of-total">1 of 9</option>
+        <option value="page-n-of-total">Page 1 of 9</option>
+      </select>
+    </label>
+    <label id="number-prefix-field" hidden>Text before the number
+      <input type="text" id="number-prefix" maxlength="20" autocomplete="off" spellcheck="false" value="ABC" />
+    </label>
+    <label id="number-digits-field" hidden>Digits
+      <input type="number" id="number-digits" min="1" max="12" step="1" value="6" />
+    </label>
+    <label>First number
+      <input type="number" id="number-start" min="0" step="1" value="1" />
+    </label>
+  </div>
+  <div class="number-row">
+    <label>Place
+      <select id="number-spot">
+        <option value="top-left">Top left</option>
+        <option value="top">Top middle</option>
+        <option value="top-right">Top right</option>
+        <option value="bottom-left">Bottom left</option>
+        <option value="bottom" selected>Bottom middle</option>
+        <option value="bottom-right">Bottom right</option>
+      </select>
+    </label>
+    <label>Text size
+      <input type="number" id="number-size" min="6" max="72" step="1" value="11" />
+    </label>
+    <label>Distance from the edge (mm)
+      <input type="number" id="number-margin" min="0" max="50" step="1" value="10" />
+    </label>
+  </div>
+  <label class="number-check"><input type="checkbox" id="number-skip" /> No number on the first page (a cover)</label>
+  <label>Pages
+    <input id="number-pages" type="text" autocomplete="off" spellcheck="false" placeholder="All pages, or for example 3-" />
+  </label>
+  <p id="number-example" class="quiet" aria-live="polite"></p>
+</fieldset>
+<p><button type="button" id="number-go" class="primary" disabled>Add page numbers</button></p>
+<p id="number-status" role="status"></p>
+<section aria-label="Results" id="number-results" hidden></section>
+<PdfPagePreview id="number-preview" caption="Page 1 of the new PDF" />
+<p class="quiet">Numbers are added on top of each page in a plain standard font. Text, pictures and quality stay the same, and your original file is not changed.</p>
+<style>
+  .number-options { display: grid; gap: .75rem }
+  .number-options label { display: grid; gap: .25rem; justify-items: start }
+  .number-options .number-check { display: flex; gap: .4rem; align-items: center }
+  .number-row { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: end }
+  .number-options label[hidden] { display: none }
+  .number-row input[type="number"] { inline-size: 7rem }
+  #number-pages { inline-size: min(100%, 18rem) }
+  .number-options p { margin: 0 }
+</style>
+<script>
+  import "./client";
+</script>

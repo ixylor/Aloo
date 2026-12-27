@@ -1,5 +1,14 @@
 # Changelog
 
+## Watermarks, page numbers, crop and pages per sheet for PDFs
+
+- Add watermark to PDF: text or a picture (JPG, PNG with see-through parts, WebP), in one of nine spots or repeated across the page, at an angle, with a strength from faint to solid, on all pages or the ones typed. Text in plain English letters uses the built-in Helvetica font and stays text; text in other scripts such as Hindi is drawn as a picture with the device's fonts. Page 1 of the result is shown.
+- Add page numbers: six places, the first number, four styles (1, Page 1, 1 of N, Page 1 of N), text size, distance from the edge, no number on a cover page, chosen pages, and Bates numbers (text before the number and zero-padded digits, such as ABC000123). Search finds it by "bates".
+- Crop PDF: draw, move and resize a box on the page, or type the margins in millimetres; crop every page or one. The page says plainly that the hidden part stays inside the file.
+- Pages per sheet: 2, 4, 6, 8, 9 or 16 pages on A4 or Letter sheets, turned sideways when the pages fit bigger that way, across or down, with margins and optional lines around the pages. Pages are placed as they are, so text stays sharp.
+- The page editor has four new calls: `alloo_pdfedit_page_sizes`, `alloo_pdfedit_stamp` (marks in a form of their own, drawn after the page's untouched content), `alloo_pdfedit_crop` and `alloo_pdfedit_n_up` (form XObjects made from the pages). All four respect each page's rotation and crop box offset.
+- Not done: removing the hidden part when cropping (Redact is planned), a live preview before making the file, marks for PDFs with a password (unlock them first), fonts other than Helvetica for English text, page ranges and booklet order in Pages per sheet, and keeping links, form fields and bookmarks on the sheets.
+
 ## CSV viewer, unreadable text, and sizes in centimetres
 
 - Open CSV and TSV files up to 100 MB. Scroll large tables, sort, find and clean rows, then save a copy for Excel or as plain CSV or TSV.

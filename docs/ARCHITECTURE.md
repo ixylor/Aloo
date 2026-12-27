@@ -85,7 +85,7 @@ disposes of the late result when possible.
 | `media` | C | Read audio and video, make GIFs, trim and re-encode audio, draw waveforms | FFmpeg 9.1 (LGPL-only build: no GPL or non-free parts) | Video to GIF, Trim audio |
 | `pdf` | C | Read JPEG information and write PDFs from images | None | Images to PDF |
 | `ocr` | C++ | Read printed text in pictures (English, Hindi) | Tesseract (LSTM reader only), Leptonica, Zig's C++ exception runtime | OCR PDF, Image to text, and scanned pages in PDF to Word, Excel and PowerPoint |
-| `pdfedit` | C++ | Read and edit PDFs | qpdf, zlib, Zig's C++ exception runtime | Merge PDFs, Split PDF, Rotate PDF, Compress PDF, Organize PDF pages, Flatten PDF, Save pictures from a PDF, OCR PDF (invisible text layer) |
+| `pdfedit` | C++ | Read and edit PDFs | qpdf, zlib, Zig's C++ exception runtime | Merge PDFs, Split PDF, Rotate PDF, Compress PDF, Organize PDF pages, Flatten PDF, Save pictures from a PDF, OCR PDF (invisible text layer), Add watermark to PDF, Add page numbers, Crop PDF, Pages per sheet |
 | `pdfrender` | C++ | Draw PDF pages as pictures and read their text | PDFium (with Anti-Grain Geometry, Little CMS, OpenJPEG), FreeType, Abseil, Highway, fast_float, Dragonbox, ICU (character tables only), zlib, MozJPEG | PDF to images, PDF to text, PDF to Word, PDF to Excel, PDF to PowerPoint; any tool through the page drawer API below |
 | `qr` | C | Encode QR codes | Nayuki QR Code generator | QR code generator, Send files |
 
@@ -153,6 +153,35 @@ PDFium's own copy is overwritten when the document closes, which happens before 
 It is never stored, cached, logged or put into an error message. Only a PDF opened without a
 password stays open between calls (so page previews do not read the file again).
 
+## Page marks, crop and pages per sheet
+
+Four tools change pages with the page editor without touching what the pages already draw. Each page's
+size as shown (its crop box, turned by its `/Rotate`) comes from `alloo_pdfedit_page_sizes`; the tools
+work in those shown points, from the bottom left corner, and the engine maps them to each page's own
+space whatever its rotation and crop box offset.
+
+- **Marks** (Add watermark to PDF, Add page numbers): `alloo_pdfedit_stamp` takes see-through levels
+  (graphics states with `/ca` and `/CA`), pictures (a JPEG kept as it is, or RGBA pixels whose clear
+  parts become a soft mask) and page content per page. The content goes into a form XObject of its own
+  (with a `/Matrix` from shown to page space), drawn after the page's own content, which is wrapped
+  in `q`/`Q` and left as it is; the form's resources never mix with the page's, so marking a page
+  twice is safe. Pages of the same shape with the same marks share one form, and pictures are stored
+  once. Text in plain English letters uses the built-in Helvetica font (`apps/web/src/lib/pdf-stamp.ts`
+  has its widths); other text, such as Hindi, is drawn as a picture with the device's fonts in the PDF
+  worker (`apps/web/src/workers/pdf-marks.ts`). Layouts: `apps/web/src/lib/pdf-watermark.ts` (nine
+  spots or tiled, reusing the image watermark's placement) and `apps/web/src/lib/pdf-page-numbers.ts`.
+- **Crop PDF**: `alloo_pdfedit_crop` sets each chosen page's crop box and trim box (and its bleed and art
+  boxes, when it has them). Nothing is removed; the page says so. `apps/web/src/lib/pdf-crop.ts` turns
+  margins and the box drawn on the page drawer's preview into crop boxes.
+- **Pages per sheet**: `alloo_pdfedit_n_up` makes each page a form XObject (qpdf's
+  `getFormXObjectForPage`) and places it on new sheets with `placeFormXObject`, fitted and centred,
+  with an optional line around it. Printed comments are drawn into the pages first; links, form fields,
+  bookmarks and page labels are left out. `apps/web/src/lib/pdf-n-up.ts` picks the grid and whether the
+  sheet turns sideways.
+
+Each tool shows page 1 of its result (or the cropped page) drawn by the page drawer
+(`apps/web/src/tools/shared/pdf-preview.ts`).
+
 ## Text reader
 
 `engines/ocr` is Tesseract 5.5.6 and Leptonica 1.87.0 compiled to WebAssembly by `scripts/tesseract.mjs`
@@ -212,7 +241,7 @@ static imports. The limits use multiples of 1,024 bytes.
 - The following pages have a total limit of 25 KiB gzipped and checks for WASM references
   in their HTML and scripts. Find file type, File checksum, Compare two files, Look inside
   a file, Split file, Join file parts, Zip files, Extract ZIP, Send files, Lock a file,
-  Unlock a file, Images to PDF, OCR PDF, Image to text, Merge PDFs, Split PDF, Rotate PDF, Organize PDF pages, Flatten PDF, Save pictures from a PDF, PDF to images, PDF to text, PDF to Word, PDF to Excel, PDF to PowerPoint, Remove image background,
+  Unlock a file, Images to PDF, OCR PDF, Image to text, Merge PDFs, Split PDF, Rotate PDF, Organize PDF pages, Flatten PDF, Save pictures from a PDF, Add watermark to PDF, Add page numbers, Crop PDF, Pages per sheet, PDF to images, PDF to text, PDF to Word, PDF to Excel, PDF to PowerPoint, Remove image background,
   and all Text and Everyday tools.
 
 The homepage check looks for WASM references in the HTML and for WASM or worker references in

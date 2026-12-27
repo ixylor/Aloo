@@ -9,7 +9,13 @@ import { compressPdf, type PdfPreset } from "../lib/pdf-compress";
 import { interleave } from "../lib/pdf-scans";
 import { pictureFile, pictureNames, planPictures, skippedSummary } from "../lib/pdf-pictures";
 import { blankSizes, isBlank, maxOrganizePages, type OrganizePage } from "../lib/pdf-organize";
-import type { LockState, PageChoice, PdfDetails, PdfEditEngine, Turn } from "../../../../engines/pdfedit/js/pdfedit";
+import { choosePages } from "../lib/pdf-stamp";
+import { checkText, watermarkStamp, type Mark, type WatermarkOptions } from "../lib/pdf-watermark";
+import { pageNumberStamp, type PageNumberOptions } from "../lib/pdf-page-numbers";
+import { cropBoxes, type Margins } from "../lib/pdf-crop";
+import { sheetLayout, type NUpOptions } from "../lib/pdf-n-up";
+import { pictureFromFile, textPicture } from "./pdf-marks";
+import type { LockState, PageChoice, PageSize, PdfDetails, PdfEditEngine, Turn } from "../../../../engines/pdfedit/js/pdfedit";
 
 export interface InspectRequest { file: File }
 export interface InspectReply { pages: number }
@@ -52,6 +58,28 @@ export interface PicturesReply {
   tiny: number; skipped: number; skippedText: string;
   milliseconds: number;
 }
+/** Each page's size in points as it is shown. */
+export interface PageSizesReply { sizes: PageSize[] }
+/**
+ * Add watermark to PDF: text (drawn in the built-in font, or as a picture when it needs other
+ * letters) or a picture as a share of each page's width, on the pages typed ("" for all).
+ */
+export interface WatermarkRequest {
+  file: File;
+  pages: string;
+  options: WatermarkOptions;
+  mark: { kind: "text"; text: string; size: number; colour: string } | { kind: "picture"; file: File; share: number };
+}
+/** Add page numbers: on the pages typed ("" for all). */
+export interface PageNumbersRequest { file: File; pages: string; options: PageNumberOptions }
+/** Crop PDF: the same margins (points, on each page as shown) cut from every page, or from page `page` (from 0) only. */
+export interface CropRequest { file: File; margins: Margins; page: number | null }
+/** Pages per sheet: every page of the PDF, several to a sheet. */
+export interface NUpRequest { file: File; options: NUpOptions }
+/** `pages` sheets holding the PDF's `sourcePages` pages. */
+export interface NUpReply extends PdfReply { sourcePages: number; landscape: boolean }
+/** A PDF with marks on `marked` pages. */
+export interface MarkedReply extends PdfReply { marked: number }
 export type SplitReply =
   | { zip: Blob; files: number; milliseconds: number }
   | { parts: { name: string; blob: Blob; pages: number }[]; milliseconds: number };
@@ -130,7 +158,74 @@ serveTasks<{
   lockState: FileRequest; unlock: UnlockRequest; protect: ProtectRequest; repair: FileRequest;
   details: FileRequest; removeDetails: RemoveDetailsRequest; compress: CompressPdfRequest;
   organize: OrganizeRequest; scans: ScansRequest; flatten: FileRequest; pictures: PicturesRequest;
+  pageSizes: FileRequest; watermark: WatermarkRequest; pageNumbers: PageNumbersRequest; crop: CropRequest;
+  nUp: NUpRequest;
 }>(worker, {
+  async nUp({ file, options }, { signal, progress }): Promise<NUpReply> {
+    const started = performance.now();
+    const { engine, data } = await bytesOf(file, signal);
+    const sizes = engine.pageSizes(data);
+    const layout = sheetLayout(sizes, options);
+    progress(0.3);
+    const { bytes, pages } = engine.nUp(data, layout);
+    progress(1);
+    return { blob: pdfBlob(bytes), pages, sourcePages: sizes.length, landscape: layout.landscape, milliseconds: performance.now() - started };
+  },
+
+  async crop({ file, margins, page }, { signal }): Promise<MarkedReply> {
+    const started = performance.now();
+    const { engine, data } = await bytesOf(file, signal);
+    const sizes = engine.pageSizes(data);
+    if (page !== null && !(Number.isInteger(page) && page >= 0 && page < sizes.length)) {
+      throw new Error(`Page ${page + 1} is not in this PDF.`);
+    }
+    const planned = cropBoxes(sizes, page === null ? sizes.map((_, index) => index) : [page], margins);
+    if ("problem" in planned) throw new Error(planned.problem);
+    const { bytes, pages } = engine.crop(data, planned.boxes);
+    return { blob: pdfBlob(bytes), pages, marked: planned.boxes.length, milliseconds: performance.now() - started };
+  },
+
+  async pageNumbers({ file, pages, options }, { signal, progress }): Promise<MarkedReply> {
+    const started = performance.now();
+    const { engine, data } = await bytesOf(file, signal);
+    const sizes = engine.pageSizes(data);
+    const chosen = choosePages(pages, sizes.length);
+    if ("problem" in chosen) throw new Error(chosen.problem);
+    const stamp = pageNumberStamp(sizes, chosen.pages, options);
+    progress(0.3);
+    const { bytes, pages: total } = engine.stamp(data, stamp);
+    progress(1);
+    return { blob: pdfBlob(bytes), pages: total, marked: stamp.pages.length, milliseconds: performance.now() - started };
+  },
+
+  async pageSizes({ file }, { signal }): Promise<PageSizesReply> {
+    const { engine, data } = await bytesOf(file, signal);
+    return { sizes: engine.pageSizes(data) };
+  },
+
+  async watermark({ file, pages, options, mark }, { signal, progress }): Promise<MarkedReply> {
+    const started = performance.now();
+    const { engine, data } = await bytesOf(file, signal);
+    const sizes = engine.pageSizes(data);
+    const chosen = choosePages(pages, sizes.length);
+    if ("problem" in chosen) throw new Error(chosen.problem);
+    let drawn: Mark;
+    if (mark.kind === "text") {
+      const checked = checkText(mark.text);
+      if ("problem" in checked) throw new Error(checked.problem);
+      drawn = checked.plain
+        ? { kind: "text", text: checked.text, size: mark.size, colour: mark.colour }
+        : { kind: "picture", ...await textPicture(checked.text, mark.size, mark.colour) };
+    } else {
+      drawn = { kind: "picture", picture: await pictureFromFile(mark.file), width: { share: mark.share } };
+    }
+    signal.throwIfAborted();
+    progress(0.3);
+    const { bytes, pages: total } = engine.stamp(data, watermarkStamp(sizes, chosen.pages, drawn, options));
+    progress(1);
+    return { blob: pdfBlob(bytes), pages: total, marked: chosen.pages.length, milliseconds: performance.now() - started };
+  },
+
   async pictures({ file, includeTiny, zip }, { signal, progress }): Promise<PicturesReply> {
     const started = performance.now();
     const { engine, data } = await bytesOf(file, signal);
