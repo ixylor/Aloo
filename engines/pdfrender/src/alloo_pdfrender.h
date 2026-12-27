@@ -1,0 +1,67 @@
+/* Draws PDF pages as pictures with PDFium. One document is open at a time.
+
+   Typical use: copy the file into memory from alloo_alloc, alloo_pdfrender_open it (with a
+   password if it has one), alloo_pdfrender_render each wanted page and read the RGBA pixels,
+   then alloo_pdfrender_close. The file's memory must stay untouched until the document is
+   closed. Malformed files are reported with ALLOO_PDFRENDER_DAMAGED. */
+#ifndef ALLOO_PDFRENDER_H
+#define ALLOO_PDFRENDER_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+enum {
+  ALLOO_PDFRENDER_OK = 0,
+  ALLOO_PDFRENDER_DAMAGED = -1,          /* not a PDF, or too broken to read */
+  ALLOO_PDFRENDER_PASSWORD_NEEDED = -2,  /* locked with a password and none was given */
+  ALLOO_PDFRENDER_WRONG_PASSWORD = -3,   /* locked, and the password given does not open it */
+  ALLOO_PDFRENDER_UNSUPPORTED = -4,      /* uses a lock (security handler) PDFium cannot open */
+  ALLOO_PDFRENDER_TOO_LARGE = -5,        /* the picture asked for is over the size limit */
+  ALLOO_PDFRENDER_NO_MEMORY = -6,
+  ALLOO_PDFRENDER_BAD_ARGUMENT = -7,     /* no open document, page out of range, bad size */
+};
+
+/* Largest picture alloo_pdfrender_render makes: 64 million pixels, at most 32768 a side. */
+#define ALLOO_PDFRENDER_MAX_PIXELS (64u * 1024u * 1024u)
+#define ALLOO_PDFRENDER_MAX_SIDE 32768
+
+void *alloo_alloc(size_t size);
+void alloo_free(void *pointer);
+
+/* Opens `length` bytes of PDF. `password` is a NUL-terminated string or NULL; it is used only
+   to open the file and its bytes are wiped from the engine's copy when the document is closed.
+   Closes any document already open. Returns the page count (0 or more) or an error. */
+int32_t alloo_pdfrender_open(const uint8_t *data, uint32_t length, const char *password);
+
+/* Number of pages of the open document, or an error. */
+int32_t alloo_pdfrender_page_count(void);
+
+/* Writes the page's width and height in points (1/72 inch), as shown (after its own
+   rotation), to size[0] and size[1]. */
+int32_t alloo_pdfrender_page_size(int32_t page, float *size);
+
+/* Draws page `page` (from 0) to fit width x height pixels on white, turned clockwise by
+   `quarter_turns` (0-3) on top of the page's own rotation. Pixels are RGBA, 4 bytes each,
+   rows top to bottom with no padding. */
+int32_t alloo_pdfrender_render(int32_t page, int32_t width, int32_t height, int32_t quarter_turns);
+
+/* The last picture made by alloo_pdfrender_render (NULL when there is none). */
+uint8_t *alloo_pdfrender_pixels(void);
+int32_t alloo_pdfrender_width(void);
+int32_t alloo_pdfrender_height(void);
+
+/* Frees the last picture. */
+void alloo_pdfrender_release(void);
+
+/* Closes the open document (if any) and frees its picture. */
+void alloo_pdfrender_close(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

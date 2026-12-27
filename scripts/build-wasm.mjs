@@ -7,6 +7,7 @@ import { jpegIncludes, jpegSources, jpegWarnings } from "./mozjpeg.mjs";
 import { qrSources, qrWasmIncludes } from "./qrcodegen.mjs";
 import { archiveIncludes, archiveSources, archiveWasmIncludes } from "./miniz.mjs";
 import { buildPdfeditWasm, pdfeditDir } from "./qpdf.mjs";
+import { buildPdfrenderWasm, pdfrenderDir } from "./pdfium.mjs";
 import { buildMediaWasm } from "./ffmpeg.mjs";
 import { fetchModel } from "./fetch-model.mjs";
 
@@ -20,11 +21,15 @@ try {
   const engines = engineSources();
   // The page editor is C++ (qpdf) and is built by scripts/qpdf.mjs.
   engines.push({ name: "pdfedit", dir: pdfeditDir, build: join(pdfeditDir, "build"), sources: [] });
+  // The page drawer is C++ (PDFium) and is built by scripts/pdfium.mjs.
+  engines.push({ name: "pdfrender", dir: pdfrenderDir, build: join(pdfrenderDir, "build"), sources: [] });
   for (const { name, dir, build, sources } of engines) {
     mkdirSync(build, { recursive: true });
     const output = join(build, `${name}.wasm`);
     if (name === "pdfedit") {
       await buildPdfeditWasm(zig, output);
+    } else if (name === "pdfrender") {
+      await buildPdfrenderWasm(zig, output);
     } else if (name === "media") {
       // FFmpeg's libraries (LGPL build) and the C interface over them: scripts/ffmpeg.mjs.
       await buildMediaWasm(zig, output);

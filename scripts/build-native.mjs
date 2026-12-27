@@ -8,6 +8,7 @@ import { jpegIncludes, jpegSources, jpegWarnings } from "./mozjpeg.mjs";
 import { qrSources } from "./qrcodegen.mjs";
 import { archiveIncludes, archiveSources } from "./miniz.mjs";
 import { pdfeditDir, pdfeditNativeObjects } from "./qpdf.mjs";
+import { pdfrenderDir, pdfrenderNativeObjects, responseFile as pdfiumResponseFile } from "./pdfium.mjs";
 import { ffmpegNativeObjects, mediaDir, mediaSource, ownFlags, responseFile } from "./ffmpeg.mjs";
 
 try {
@@ -63,6 +64,18 @@ try {
     const output = join(build, basename(testFile, ".c") + nativeSuffix);
     run(zig, [...cOnly, "-c", testFile, "-o", testObject]);
     run(zig, ["c++", "-O2", testObject, ...helpers, ...objects, "-o", output]);
+    if (test) run(output, []);
+  }
+
+  // The page drawer is C++ (PDFium): its C test (which makes PDFs with engines/pdf and JPEGs
+  // with MozJPEG) is linked with zig c++ against the cached PDFium objects.
+  const renderBuild = join(pdfrenderDir, "build");
+  const pdfium = pdfiumResponseFile(await pdfrenderNativeObjects(zig), "native");
+  for (const testFile of cFiles(join(pdfrenderDir, "tests"))) {
+    const testObject = join(renderBuild, basename(testFile, ".c") + ".o");
+    const output = join(renderBuild, basename(testFile, ".c") + nativeSuffix);
+    run(zig, [...cOnly, ...jpegIncludes, "-c", testFile, "-o", testObject]);
+    run(zig, ["c++", "-O2", testObject, ...helpers, `@${pdfium}`, "-o", output]);
     if (test) run(output, []);
   }
 

@@ -1,0 +1,347 @@
+/* Native tests for the page drawer. Built + run by `pnpm test:native`. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
+#include <time.h>
+#include "jpeglib.h"
+#include "../src/alloo_pdfrender.h"
+#include "../../pdf/src/alloo_pdf.h"
+
+static int failures = 0;
+#define CHECK(cond) do { if (!(cond)) { fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); failures++; } } while (0)
+
+struct bytes { uint8_t *data; size_t length, capacity; };
+
+static void append(struct bytes *b, const void *data, size_t length) {
+  if (b->length + length > b->capacity) {
+    b->capacity = (b->length + length) * 2;
+    b->data = realloc(b->data, b->capacity);
+    if (!b->data) { fprintf(stderr, "out of memory\n"); exit(1); }
+  }
+  memcpy(b->data + b->length, data, length);
+  b->length += length;
+}
+
+static void text(struct bytes *b, const char *s) { append(b, s, strlen(s)); }
+
+static void add(struct bytes *b, int written) {
+  CHECK(written > 0);
+  if (written > 0) append(b, alloo_pdf_output(), (size_t)written);
+}
+
+/* A solid-colour baseline JPEG made with libjpeg. */
+static uint8_t *solid_jpeg(unsigned width, unsigned height, const uint8_t rgb[3], unsigned long *size) {
+  struct jpeg_compress_struct cinfo;
+  struct jpeg_error_mgr error;
+  unsigned char *out = NULL;
+  cinfo.err = jpeg_std_error(&error);
+  jpeg_create_compress(&cinfo);
+  jpeg_mem_dest(&cinfo, &out, size);
+  cinfo.image_width = width;
+  cinfo.image_height = height;
+  cinfo.input_components = 3;
+  cinfo.in_color_space = JCS_RGB;
+  jpeg_set_defaults(&cinfo);
+  jpeg_set_quality(&cinfo, 95, TRUE);
+  jpeg_start_compress(&cinfo, TRUE);
+  uint8_t *row = malloc(width * 3);
+  for (unsigned x = 0; x < width; x++) memcpy(row + x * 3, rgb, 3);
+  while (cinfo.next_scanline < height) {
+    JSAMPROW rows[1] = { row };
+    jpeg_write_scanlines(&cinfo, rows, 1);
+  }
+  jpeg_finish_compress(&cinfo);
+  jpeg_destroy_compress(&cinfo);
+  free(row);
+  return out;
+}
+
+/* An A4 PDF from Alloo's writer: page 1 has a red picture over its left half, page 2 a blue
+   picture over all of it. Returned in memory from alloo_alloc. */
+static const uint8_t red[3] = { 220, 20, 30 }, blue[3] = { 20, 40, 210 };
+
+static uint8_t *make_pdf(size_t *length) {
+  struct bytes pdf = { 0 };
+  add(&pdf, alloo_pdf_begin());
+  for (int page = 0; page < 2; page++) {
+    unsigned long size = 0;
+    uint8_t *jpeg = solid_jpeg(64, 64, page ? blue : red, &size);
+    struct alloo_pdf_jpeg info;
+    CHECK(alloo_pdf_jpeg_info(jpeg, size, &info) == ALLOO_PDF_OK);
+    add(&pdf, alloo_pdf_page_start(&info, (uint32_t)size, 59528, 84189, 0, 0, page ? 59528 : 29764, 84189));
+    append(&pdf, jpeg, size);
+    add(&pdf, alloo_pdf_page_end());
+    free(jpeg);
+  }
+  add(&pdf, alloo_pdf_finish());
+  uint8_t *copy = alloo_alloc(pdf.length);
+  memcpy(copy, pdf.data, pdf.length);
+  *length = pdf.length;
+  free(pdf.data);
+  return copy;
+}
+
+/* ---- MD5 and RC4, for a PDF locked with the standard 40-bit security handler (revision 2). */
+struct md5 { uint32_t state[4]; uint64_t length; uint8_t block[64]; size_t used; };
+
+static uint32_t rol(uint32_t x, int c) { return (x << c) | (x >> (32 - c)); }
+
+static void md5_block(struct md5 *m, const uint8_t *p) {
+  static const uint32_t k[64] = {
+    0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+    0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+    0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa, 0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+    0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed, 0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+    0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c, 0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+    0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05, 0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+    0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039, 0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+    0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391 };
+  static const int r[64] = { 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+    5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 4, 11, 16, 23, 4, 11, 16, 23,
+    4, 11, 16, 23, 4, 11, 16, 23, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21 };
+  uint32_t w[16];
+  for (int i = 0; i < 16; i++) w[i] = (uint32_t)p[i * 4] | (uint32_t)p[i * 4 + 1] << 8 | (uint32_t)p[i * 4 + 2] << 16 | (uint32_t)p[i * 4 + 3] << 24;
+  uint32_t a = m->state[0], b = m->state[1], c = m->state[2], d = m->state[3];
+  for (int i = 0; i < 64; i++) {
+    uint32_t f; int g;
+    if (i < 16) { f = (b & c) | (~b & d); g = i; }
+    else if (i < 32) { f = (d & b) | (~d & c); g = (5 * i + 1) % 16; }
+    else if (i < 48) { f = b ^ c ^ d; g = (3 * i + 5) % 16; }
+    else { f = c ^ (b | ~d); g = (7 * i) % 16; }
+    uint32_t t = d; d = c; c = b;
+    b = b + rol(a + f + k[i] + w[g], r[i]);
+    a = t;
+  }
+  m->state[0] += a; m->state[1] += b; m->state[2] += c; m->state[3] += d;
+}
+
+static void md5_start(struct md5 *m) {
+  m->state[0] = 0x67452301; m->state[1] = 0xefcdab89; m->state[2] = 0x98badcfe; m->state[3] = 0x10325476;
+  m->length = 0; m->used = 0;
+}
+
+static void md5_add(struct md5 *m, const void *data, size_t length) {
+  const uint8_t *p = data;
+  m->length += length;
+  while (length--) {
+    m->block[m->used++] = *p++;
+    if (m->used == 64) { md5_block(m, m->block); m->used = 0; }
+  }
+}
+
+static void md5_end(struct md5 *m, uint8_t out[16]) {
+  const uint64_t bits = m->length * 8;
+  const uint8_t one = 0x80, zero = 0;
+  md5_add(m, &one, 1);
+  while (m->used != 56) md5_add(m, &zero, 1);
+  for (int i = 0; i < 8; i++) { uint8_t byte = (uint8_t)(bits >> (8 * i)); md5_add(m, &byte, 1); }
+  for (int i = 0; i < 16; i++) out[i] = (uint8_t)(m->state[i / 4] >> (8 * (i % 4)));
+}
+
+static void rc4(const uint8_t *key, size_t key_length, uint8_t *data, size_t length) {
+  uint8_t s[256];
+  for (int i = 0; i < 256; i++) s[i] = (uint8_t)i;
+  for (int i = 0, j = 0; i < 256; i++) {
+    j = (j + s[i] + key[i % key_length]) & 255;
+    uint8_t t = s[i]; s[i] = s[j]; s[j] = t;
+  }
+  for (size_t n = 0, i = 0, j = 0; n < length; n++) {
+    i = (i + 1) & 255; j = (j + s[i]) & 255;
+    uint8_t t = s[i]; s[i] = s[j]; s[j] = t;
+    data[n] ^= s[(s[i] + s[j]) & 255];
+  }
+}
+
+static const uint8_t padding[32] = {
+  0x28, 0xBF, 0x4E, 0x5E, 0x4E, 0x75, 0x8A, 0x41, 0x64, 0x00, 0x4E, 0x56, 0xFF, 0xFA, 0x01, 0x08,
+  0x2E, 0x2E, 0x00, 0xB6, 0xD0, 0x68, 0x3E, 0x80, 0x2F, 0x0C, 0xA9, 0xFE, 0x64, 0x53, 0x69, 0x7A };
+
+static void pad(const char *password, uint8_t out[32]) {
+  size_t n = strlen(password);
+  if (n > 32) n = 32;
+  memcpy(out, password, n);
+  memcpy(out + n, padding, 32 - n);
+}
+
+static void hex(struct bytes *b, const uint8_t *data, size_t length) {
+  char two[3];
+  text(b, "<");
+  for (size_t i = 0; i < length; i++) { snprintf(two, sizeof two, "%02X", data[i]); text(b, two); }
+  text(b, ">");
+}
+
+/* A one-page PDF locked with `user` (and an owner password), whose encrypted content stream
+   fills the page with green. */
+static uint8_t *make_locked_pdf(const char *user, size_t *length) {
+  const uint8_t id[16] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
+  const int32_t permissions = -4;
+  uint8_t padded[32], digest[16], owner[32], key[5], check[32];
+  struct md5 m;
+
+  pad("owner-secret", padded);
+  md5_start(&m); md5_add(&m, padded, 32); md5_end(&m, digest);
+  pad(user, owner);
+  rc4(digest, 5, owner, 32);
+
+  pad(user, padded);
+  md5_start(&m); md5_add(&m, padded, 32); md5_add(&m, owner, 32);
+  uint8_t p[4] = { (uint8_t)permissions, (uint8_t)(permissions >> 8), (uint8_t)(permissions >> 16), (uint8_t)(permissions >> 24) };
+  md5_add(&m, p, 4); md5_add(&m, id, 16); md5_end(&m, digest);
+  memcpy(key, digest, 5);
+  memcpy(check, padding, 32);
+  rc4(key, 5, check, 32);
+
+  /* The content stream is object 4: its key is MD5(key, 4, 0, 0, 0, 0)[0..10]. */
+  char content[] = "0 0.6 0.2 rg 0 0 200 200 re f";
+  const size_t content_length = strlen(content);
+  uint8_t object_key_input[10] = { 0 };
+  memcpy(object_key_input, key, 5);
+  object_key_input[5] = 4;
+  uint8_t object_key[16];
+  md5_start(&m); md5_add(&m, object_key_input, 10); md5_end(&m, object_key);
+  rc4(object_key, 10, (uint8_t *)content, content_length);
+
+  struct bytes pdf = { 0 };
+  size_t offsets[6];
+  char line[128];
+  text(&pdf, "%PDF-1.4\n");
+  offsets[1] = pdf.length; text(&pdf, "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+  offsets[2] = pdf.length; text(&pdf, "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+  offsets[3] = pdf.length; text(&pdf, "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R >>\nendobj\n");
+  offsets[4] = pdf.length;
+  snprintf(line, sizeof line, "4 0 obj\n<< /Length %u >>\nstream\n", (unsigned)content_length);
+  text(&pdf, line); append(&pdf, content, content_length); text(&pdf, "\nendstream\nendobj\n");
+  offsets[5] = pdf.length;
+  text(&pdf, "5 0 obj\n<< /Filter /Standard /V 1 /R 2 /O ");
+  hex(&pdf, owner, 32); text(&pdf, " /U "); hex(&pdf, check, 32);
+  snprintf(line, sizeof line, " /P %d >>\nendobj\n", (int)permissions); text(&pdf, line);
+  const size_t xref = pdf.length;
+  text(&pdf, "xref\n0 6\n0000000000 65535 f \n");
+  for (int i = 1; i <= 5; i++) { snprintf(line, sizeof line, "%010u 00000 n \n", (unsigned)offsets[i]); text(&pdf, line); }
+  text(&pdf, "trailer\n<< /Size 6 /Root 1 0 R /Encrypt 5 0 R /ID [");
+  hex(&pdf, id, 16); hex(&pdf, id, 16);
+  snprintf(line, sizeof line, "] >>\nstartxref\n%u\n%%%%EOF\n", (unsigned)xref); text(&pdf, line);
+
+  uint8_t *copy = alloo_alloc(pdf.length);
+  memcpy(copy, pdf.data, pdf.length);
+  *length = pdf.length;
+  free(pdf.data);
+  return copy;
+}
+
+static const uint8_t *pixel(int x, int y) {
+  return alloo_pdfrender_pixels() + ((size_t)y * (size_t)alloo_pdfrender_width() + (size_t)x) * 4;
+}
+
+static int near(const uint8_t *p, const uint8_t rgb[3], int tolerance) {
+  for (int i = 0; i < 3; i++) if (abs((int)p[i] - (int)rgb[i]) > tolerance) return 0;
+  return p[3] == 255;
+}
+
+static const uint8_t white[3] = { 255, 255, 255 }, green[3] = { 0, 153, 51 };
+
+static void test_render(void) {
+  size_t length;
+  uint8_t *pdf = make_pdf(&length);
+  CHECK(alloo_pdfrender_open(pdf, (uint32_t)length, NULL) == 2);
+  CHECK(alloo_pdfrender_page_count() == 2);
+
+  float size[2] = { 0, 0 };
+  CHECK(alloo_pdfrender_page_size(0, size) == ALLOO_PDFRENDER_OK);
+  CHECK(size[0] > 595.2f && size[0] < 595.4f && size[1] > 841.8f && size[1] < 842.0f);
+
+  /* A4 at 150 DPI. */
+  const int width = (int)(size[0] / 72 * 150 + 0.5f), height = (int)(size[1] / 72 * 150 + 0.5f);
+  CHECK(width == 1240 && height == 1754);
+  const clock_t start = clock();
+  CHECK(alloo_pdfrender_render(0, width, height, 0) == ALLOO_PDFRENDER_OK);
+  const double ms = (double)(clock() - start) * 1000.0 / CLOCKS_PER_SEC;
+  printf("pdfrender: A4 page at 150 DPI (%dx%d) in %.1f ms\n", width, height, ms);
+  CHECK(alloo_pdfrender_width() == width && alloo_pdfrender_height() == height);
+  CHECK(near(pixel(300, 877), red, 8));
+  CHECK(near(pixel(5, 5), red, 8));
+  CHECK(near(pixel(930, 877), white, 0));
+  CHECK(near(pixel(1235, 1750), white, 0));
+
+  /* A quarter turn clockwise: the left half becomes the top half. */
+  CHECK(alloo_pdfrender_render(0, height / 4, width / 4, 1) == ALLOO_PDFRENDER_OK);
+  CHECK(near(pixel(height / 8, width / 16), red, 8));
+  CHECK(near(pixel(height / 8, width * 3 / 16), white, 0));
+
+  CHECK(alloo_pdfrender_render(1, 100, 141, 0) == ALLOO_PDFRENDER_OK);
+  CHECK(near(pixel(50, 70), blue, 8));
+
+  /* Limits and bad arguments never draw. */
+  CHECK(alloo_pdfrender_render(0, 40000, 10, 0) == ALLOO_PDFRENDER_TOO_LARGE);
+  CHECK(alloo_pdfrender_render(0, 9000, 9000, 0) == ALLOO_PDFRENDER_TOO_LARGE);
+  CHECK(alloo_pdfrender_pixels() == NULL);
+  CHECK(alloo_pdfrender_render(2, 10, 10, 0) == ALLOO_PDFRENDER_BAD_ARGUMENT);
+  CHECK(alloo_pdfrender_render(-1, 10, 10, 0) == ALLOO_PDFRENDER_BAD_ARGUMENT);
+  CHECK(alloo_pdfrender_render(0, 0, 10, 0) == ALLOO_PDFRENDER_BAD_ARGUMENT);
+  CHECK(alloo_pdfrender_render(0, 10, 10, 4) == ALLOO_PDFRENDER_BAD_ARGUMENT);
+  CHECK(alloo_pdfrender_page_size(5, size) == ALLOO_PDFRENDER_BAD_ARGUMENT);
+  alloo_pdfrender_close();
+  CHECK(alloo_pdfrender_page_count() == ALLOO_PDFRENDER_BAD_ARGUMENT);
+  CHECK(alloo_pdfrender_render(0, 10, 10, 0) == ALLOO_PDFRENDER_BAD_ARGUMENT);
+
+  /* Every cut-short copy either opens (PDFium rebuilds the index) or is reported damaged. */
+  for (size_t cut = 1; cut < length; cut += length / 97 + 1) {
+    const int32_t pages = alloo_pdfrender_open(pdf, (uint32_t)cut, NULL);
+    CHECK(pages >= 0 || pages == ALLOO_PDFRENDER_DAMAGED);
+    for (int32_t page = 0; page < pages; page++) (void)alloo_pdfrender_render(page, 50, 70, 0);
+  }
+  alloo_pdfrender_close();
+  alloo_free(pdf);
+}
+
+static void test_damaged(void) {
+  uint8_t *junk = alloo_alloc(4096);
+  srand(7);
+  for (int i = 0; i < 4096; i++) junk[i] = (uint8_t)rand();
+  CHECK(alloo_pdfrender_open(junk, 4096, NULL) == ALLOO_PDFRENDER_DAMAGED);
+  CHECK(alloo_pdfrender_open(junk, 0, NULL) == ALLOO_PDFRENDER_DAMAGED);
+  CHECK(alloo_pdfrender_open(NULL, 10, NULL) == ALLOO_PDFRENDER_DAMAGED);
+  memcpy(junk, "%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 9 0 R >> endobj\ntrailer << /Root 1 0 R >>\n", 84);
+  const int32_t pages = alloo_pdfrender_open(junk, 4096, NULL);
+  CHECK(pages == 0 || pages == ALLOO_PDFRENDER_DAMAGED);
+  alloo_pdfrender_close();
+  alloo_free(junk);
+}
+
+static void test_password(void) {
+  size_t length;
+  uint8_t *pdf = make_locked_pdf("1234 abcd", &length);
+  CHECK(alloo_pdfrender_open(pdf, (uint32_t)length, NULL) == ALLOO_PDFRENDER_PASSWORD_NEEDED);
+  CHECK(alloo_pdfrender_open(pdf, (uint32_t)length, "") == ALLOO_PDFRENDER_PASSWORD_NEEDED);
+  CHECK(alloo_pdfrender_open(pdf, (uint32_t)length, "wrong") == ALLOO_PDFRENDER_WRONG_PASSWORD);
+  CHECK(alloo_pdfrender_page_count() == ALLOO_PDFRENDER_BAD_ARGUMENT);
+  CHECK(alloo_pdfrender_open(pdf, (uint32_t)length, "1234 abcd") == 1);
+  CHECK(alloo_pdfrender_render(0, 100, 100, 0) == ALLOO_PDFRENDER_OK);
+  CHECK(near(pixel(50, 50), green, 2));
+  alloo_pdfrender_close();
+  /* The owner password opens it too. */
+  CHECK(alloo_pdfrender_open(pdf, (uint32_t)length, "owner-secret") == 1);
+  alloo_pdfrender_close();
+  alloo_free(pdf);
+
+  /* Locked with an empty user password (limits only): opens without asking. */
+  pdf = make_locked_pdf("", &length);
+  CHECK(alloo_pdfrender_open(pdf, (uint32_t)length, NULL) == 1);
+  CHECK(alloo_pdfrender_render(0, 20, 20, 0) == ALLOO_PDFRENDER_OK);
+  CHECK(near(pixel(10, 10), green, 2));
+  alloo_pdfrender_close();
+  alloo_free(pdf);
+}
+
+int main(void) {
+  test_render();
+  test_damaged();
+  test_password();
+  if (failures) {
+    fprintf(stderr, "%d pdfrender check(s) failed\n", failures);
+    return 1;
+  }
+  printf("pdfrender: all checks passed\n");
+  return 0;
+}
