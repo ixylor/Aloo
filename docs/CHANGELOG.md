@@ -1,5 +1,11 @@
 # Changelog
 
+## UPI and contact QR codes
+
+- Make a payment QR code from a UPI ID and name, with an optional amount and note. Make a contact QR code that phones can save from a name and a phone number or email. The details stay on this device and disappear when the page closes.
+- Print a black-and-white card for any QR code. Payment cards show the recipient and payment details. Other cards can have a title you type.
+- Payments and UPI ID verification happen in the payer's app.
+
 ## GST, loan, marks, amount in words, and cash tools
 
 - Add or remove GST, work out loan payments and interest, and convert marks or CGPA with the working shown.

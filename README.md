@@ -81,7 +81,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Age calculator**: Find your age on any date in years, months, and days.
 - **Unit converter**: Convert lengths, weights, temperatures, and file sizes.
 - **Colour converter**: Convert colour codes and check how easy text is to read.
-- **QR code generator**: Make a QR code for a link or a piece of text.
+- **QR code generator**: Make a QR code for text, a link, Wi-Fi, a phone number, email, a UPI payment, or a contact. Download the code or print it as a card.
 - **Barcode generator**: Make a barcode for text or a product number and save it as a picture.
 
 ### Video and audio

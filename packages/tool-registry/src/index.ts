@@ -90,7 +90,7 @@ const planned: ToolDetails[] = [
   ["unit-converter", "Unit converter", "Convert lengths, weights, temperatures, and file sizes.", "everyday", "length weight mass temperature data", "number", "number", "none", false, false, "percentage-calculator"],
   ["color-converter", "Colour converter", "Convert colour codes and check how easy text is to read.", "everyday", "color colour hex rgb hsl oklch cmyk contrast picker", "text", "text", "none", false, false, "unit-converter image-color-picker"],
   ["send-files", "Send files", "Send files from one device to another, directly, with a 6-digit code.", "files", "share transfer phone computer pc laptop mobile receive wifi airdrop nearby", "file", "file", "binary", true, false, "zip-files checksum split-file"],
-  ["qr-code-generator", "QR code generator", "Make a QR code for a link or a piece of text.", "everyday", "barcode scan url", "text", "image", "qr", false, true, "url-encode barcode-generator"],
+  ["qr-code-generator", "QR code generator", "Make a QR code for text, a link, Wi-Fi, a phone number, email, a UPI payment, or a contact.", "everyday", "barcode scan url upi payment pay shop bhim contact vcard visiting card", "text", "image", "qr", false, true, "url-encode barcode-generator"],
   ["barcode-generator", "Barcode generator", "Make a barcode for text or a product number and save it as a picture.", "everyday", "barcode code128 ean upc product label isbn sku", "text", "image", "none", false, false, "qr-code-generator"],
 ];
 

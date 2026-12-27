@@ -1,0 +1,21 @@
+[data-print-only] { display: none }
+
+@media print {
+  html:has(main > [data-print-only]:not([hidden])),
+  body:has(main > [data-print-only]:not([hidden])),
+  body:has(main > [data-print-only]:not([hidden])) > main {
+    margin: 0;
+    padding: 0;
+    max-inline-size: none;
+    background: white;
+    color: black;
+    color-scheme: light;
+  }
+
+  body:has(main > [data-print-only]:not([hidden])) > :not(main),
+  main:has(> [data-print-only]:not([hidden])) > :not([data-print-only]) {
+    display: none !important;
+  }
+
+  [data-print-only] { display: block }
+}

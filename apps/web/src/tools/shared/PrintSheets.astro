@@ -1,19 +1,13 @@
 ---
+import "../../styles/print-only.css";
+
 interface Props { id?: string }
 const { id } = Astro.props;
 ---
-<div {id} data-print-pages aria-hidden="true"></div>
+<div {id} data-print-pages data-print-only aria-hidden="true"></div>
 
 <style is:global>
-  [data-print-pages] { display: none }
   @media print {
-    html:has([data-print-pages]), body:has([data-print-pages]), body:has([data-print-pages]) > main {
-      margin: 0; padding: 0; max-inline-size: none; background: white;
-    }
-    body:has([data-print-pages]) > :not(main), body:has([data-print-pages]) > main > :not([data-print-pages]) {
-      display: none !important;
-    }
-    [data-print-pages] { display: block }
     [data-print-sheet] {
       display: block; width: var(--sheet-width); height: var(--sheet-height);
       break-inside: avoid; print-color-adjust: exact;
