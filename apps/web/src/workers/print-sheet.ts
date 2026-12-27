@@ -6,7 +6,7 @@ import { mmToPixels, sheetDpi, type Size } from "../lib/print-sheet";
 import type { SheetExport } from "../tools/shared/sheet-types";
 import { loadArchive } from "./archive-engine";
 import { encodeCanvas } from "./image";
-import { loadPdf } from "./pdf-engine";
+import { jpegPagesToPdf } from "./pdf-engine";
 
 export function sheetCanvas(paper: Size) {
   const canvas = new OffscreenCanvas(mmToPixels(paper.width), mmToPixels(paper.height));
@@ -41,15 +41,8 @@ export async function exportSheets({ paper, sheets, format, filename }: SheetExp
     const entries = sheets.map((file, index) => ({ file, path: `${filename}-${index + 1}.jpg` }));
     return (await engine.zip(entries, "store", { signal })).blob;
   }
-  const engine = await loadPdf(signal);
-  signal.throwIfAborted();
-  const pdf = engine.createDocument();
   const width = paper.width * 7200 / 25.4, height = paper.height * 7200 / 25.4;
-  for (const sheet of sheets) {
-    const info = await engine.readJpeg(sheet);
-    signal.throwIfAborted();
-    if (typeof info === "number") throw new Error("This browser made a sheet that could not be saved as PDF.");
-    pdf.addJpeg(sheet, info, { pageWidth: width, pageHeight: height, x: 0, y: 0, width, height });
-  }
-  return pdf.finish();
+  const box = { pageWidth: width, pageHeight: height, x: 0, y: 0, width, height };
+  return jpegPagesToPdf(sheets.map((jpeg) => ({ jpeg, box })), signal,
+    "This browser made a sheet that could not be saved as PDF.");
 }

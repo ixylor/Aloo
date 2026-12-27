@@ -28,6 +28,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Merge PDFs**: Combine several PDF documents into one.
 - **Split PDF**: Save PDF pages as separate documents.
 - **Images to PDF**: Put photos together into a PDF document.
+- **Scan to PDF**: Straighten and clean phone photos of papers and save one PDF within an upload limit.
 - **Rotate PDF**: Turn sideways PDF pages the right way up.
 
 ### Files

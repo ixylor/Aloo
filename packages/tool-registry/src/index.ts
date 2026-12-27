@@ -87,7 +87,8 @@ const planned: ToolDetails[] = [
 const soon: ToolDetails[] = [
   ["merge-pdf", "Merge PDFs", "Combine several PDF documents into one.", "pdf", "combine join pdfs documents together one file", "pdf", "pdf", "pdf", true, true, "split-pdf rotate-pdf images-to-pdf"],
   ["split-pdf", "Split PDF", "Save PDF pages as separate documents.", "pdf", "extract pages remove delete keep separate page range", "pdf", "pdf", "pdf", false, false, "merge-pdf rotate-pdf"],
-  ["images-to-pdf", "Images to PDF", "Put photos together into a PDF document.", "pdf", "jpg jpeg png webp photos pictures scan convert a4 document", "image", "pdf", "pdf", true, false, "compress-image convert-image resize-image"],
+  ["images-to-pdf", "Images to PDF", "Put photos together into a PDF document.", "pdf", "jpg jpeg png webp photos pictures scan convert a4 document", "image", "pdf", "pdf", true, false, "scan-to-pdf compress-image convert-image resize-image"],
+  ["scan-to-pdf", "Scan to PDF", "Straighten and clean photos of papers, then save one PDF that fits your upload limit.", "pdf", "scan scanner camscanner document paper photo camera phone pdf a4 straighten crop clean kb marksheet certificate csc cyber cafe", "image", "pdf", "pdf", true, true, "images-to-pdf merge-pdf id-card-print"],
   ["rotate-pdf", "Rotate PDF", "Turn sideways PDF pages the right way up.", "pdf", "orientation pages turn sideways upside down landscape portrait", "pdf", "pdf", "pdf", false, false, "merge-pdf split-pdf"],
   ["unlock-pdf", "Unlock PDF", "Open a password-protected PDF with its password and save a copy without it.", "pdf", "password remove decrypt open protected locked secured e-aadhaar aadhaar aadhar e-pan pan bank statement restrictions print copy csc cyber cafe", "pdf", "pdf", "pdf", false, false, "protect-pdf merge-pdf split-pdf"],
   ["protect-pdf", "Protect PDF", "Lock a PDF with a password before you share it.", "pdf", "password encrypt secure lock aes privacy restrict printing copying", "pdf", "pdf", "pdf", false, false, "unlock-pdf pdf-remove-details encrypt-file"],
@@ -116,7 +117,7 @@ export const tools = [
     ["compress-image", "photo-for-forms", "joint-photo", "signature-cleaner", "passport-photo-sheet", "id-card-print", "resize-image", "crop-image", "rotate-flip-image", "image-color-picker", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files", "hex-viewer", "split-file", "join-files", "encrypt-file", "decrypt-file",
       "word-counter", "case-converter", "json-formatter", "csv-to-json", "json-to-csv", "base64", "url-encode",
       "remove-duplicate-lines", "sort-text", "text-compare", "percentage-calculator", "age-calculator", "unit-converter", "color-converter",
-      "password-generator", "uuid-generator", "qr-code-generator", "barcode-generator", "zip-files", "extract-zip", "images-to-pdf",
+      "password-generator", "uuid-generator", "qr-code-generator", "barcode-generator", "zip-files", "extract-zip", "images-to-pdf", "scan-to-pdf",
       "merge-pdf", "split-pdf", "rotate-pdf", "unlock-pdf", "protect-pdf", "repair-pdf", "pdf-remove-details", "remove-background", "send-files", "video-to-gif", "trim-audio"].includes(details[0]) ? "available" : "soon")),
 ];
 

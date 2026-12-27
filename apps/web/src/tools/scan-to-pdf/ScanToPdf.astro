@@ -1,0 +1,72 @@
+---
+import CornerDialog from "../shared/CornerDialog.astro";
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop multiple action="Choose photos" />
+<p>
+  <button id="scan-camera-button" type="button">Take a photo</button>
+  <input id="scan-camera" type="file" accept="image/*" capture="environment" hidden />
+</p>
+<p id="scan-opening" role="status" hidden></p>
+<ul id="scan-errors" class="plain result" data-state="error" aria-live="polite" hidden></ul>
+<p id="scan-count" role="status" hidden></p>
+<ol id="scan-pages" class="plain" aria-label="Pages"></ol>
+<template id="scan-row">
+  <li>
+    <img alt="" hidden />
+    <div>
+      <strong data-name></strong>
+      <p class="quiet" data-edges hidden>The page edges were not found, so the whole photo is used. Press Adjust to set the corners.</p>
+      <div class="scan-actions">
+        <button type="button" data-turn>Turn</button>
+        <button type="button" data-adjust>Adjust</button>
+        <button type="button" data-up>Move up</button>
+        <button type="button" data-down>Move down</button>
+        <button type="button" data-remove>Remove</button>
+      </div>
+    </div>
+  </li>
+</template>
+<fieldset id="scan-settings" class="options">
+  <legend>PDF settings</legend>
+  <label>Look
+    <select id="scan-look">
+      <option value="clean">Clean document</option>
+      <option value="colour">Colour photo</option>
+      <option value="bw">Black and white</option>
+    </select>
+  </label>
+  <label>Page size
+    <select id="scan-size">
+      <option value="a4">A4</option>
+      <option value="fit">Same as the page</option>
+    </select>
+  </label>
+  <label>Largest PDF size (KB)
+    <input id="scan-limit" type="number" step="any" min="0.001" inputmode="decimal" />
+  </label>
+</fieldset>
+<section id="scan-result" class="result" aria-label="Result" hidden>
+  <p id="scan-status" role="status"></p>
+  <progress id="scan-progress" max="1" aria-label="Preparing PDF" hidden></progress>
+  <div id="scan-download"></div>
+</section>
+<CornerDialog subject="page" />
+<style>
+  #scan-opening, #scan-errors, #scan-pages :global(li) { overflow-wrap: anywhere }
+  #scan-pages { display: grid; gap: .5rem; padding: 0 }
+  #scan-pages :global(li) {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem;
+    border: 1px solid var(--line); border-radius: .75rem; padding: .75rem;
+  }
+  #scan-pages :global(img) { max-inline-size: 6rem; max-block-size: 8rem; object-fit: contain }
+  #scan-pages :global(.scan-actions) { display: flex; flex-wrap: wrap; gap: .25rem }
+  #scan-pages :global(button) { font-size: .875rem }
+  #scan-progress { inline-size: 100% }
+  @media (min-width: 38rem) {
+    #scan-pages :global(li) { grid-template-columns: 6rem minmax(0, 1fr) }
+  }
+</style>
+<script>
+  import "./client";
+</script>

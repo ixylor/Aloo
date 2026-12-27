@@ -1,5 +1,11 @@
 # Changelog
 
+## Scan to PDF
+
+- Find page edges in phone photos, adjust the corners, and turn or reorder the pages. Save a clean colour, black-and-white, or original-colour PDF on A4 or pages that fit the photos.
+- Set a size limit for the whole PDF. The tool lowers image quality and then resolution, and reports when the limit is too small.
+- Not done: text recognition, curved book pages, and live camera view.
+
 ## Signature and thumb print
 
 - Clean ink from a paper photo, adjust its colour, turn it, and cut close to the ink. Save a 300 DPI JPG at the form's pixel and file size limits, or save a see-through PNG.

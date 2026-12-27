@@ -1,4 +1,5 @@
 ---
+import CornerDialog from "../shared/CornerDialog.astro";
 import PhotoSlot from "../shared/PhotoSlot.astro";
 import PrintSheets from "../shared/PrintSheets.astro";
 import PrintSizeNote from "../shared/PrintSizeNote.astro";
@@ -57,23 +58,7 @@ import PrintSizeNote from "../shared/PrintSizeNote.astro";
   <p id="card-flip-help" class="quiet" hidden>Choose “Flip on the long edge” in the printer window.</p>
 </fieldset>
 
-<dialog id="card-adjust" aria-labelledby="card-adjust-title" aria-describedby="card-adjust-help">
-  <h2 id="card-adjust-title"></h2>
-  <p id="card-adjust-help">Move each corner to the edge of the card. Use the arrow keys to move it by a little. Hold Shift to move it farther.</p>
-  <div class="card-corner-area">
-    <div id="card-corner-photo">
-      <img alt="" draggable="false" />
-      <canvas aria-hidden="true"></canvas>
-      {["Top left corner", "Top right corner", "Bottom right corner", "Bottom left corner"].map((name) =>
-        <button type="button" class="card-corner" aria-label={name} />)}
-    </div>
-  </div>
-  <p id="card-corner-error" role="status"></p>
-  <div class="card-actions">
-    <button id="card-reset" type="button">Use the whole photo</button>
-    <button id="card-done" class="primary" type="button">Done</button>
-  </div>
-</dialog>
+<CornerDialog subject="card" />
 
 <section id="card-result" class="result" aria-label="Result" hidden>
   <p id="card-status" role="status"></p>
@@ -102,21 +87,6 @@ import PrintSizeNote from "../shared/PrintSizeNote.astro";
   .options .card-check { display: inline-flex; align-items: center; gap: .4rem; min-block-size: 44px }
   .card-check input { inline-size: auto; min-block-size: auto }
   #card-preview { display: block; max-inline-size: 100%; max-block-size: 420px; margin-block: .75rem }
-  #card-adjust { inline-size: min(38rem, calc(100% - 1rem)); border: 1px solid var(--line); border-radius: 14px }
-  .card-corner-area { padding: 24px }
-  #card-corner-photo { position: relative; margin-inline: auto }
-  #card-corner-photo img { position: absolute; left: 50%; top: 50%; max-inline-size: none; user-select: none }
-  #card-corner-photo canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none }
-  .card-corner {
-    position: absolute; transform: translate(-50%, -50%); touch-action: none;
-    inline-size: 44px; block-size: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent;
-  }
-  .card-corner:hover { background: transparent }
-  .card-corner::after {
-    content: ""; display: block; margin: auto; inline-size: 14px; block-size: 14px;
-    border: 2px solid #1a1b4b; border-radius: 50%; background: var(--accent);
-  }
-  #card-corner-error { color: light-dark(#92211b, #ffc3be); min-block-size: 1.5em }
 </style>
 
 <script>

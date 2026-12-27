@@ -1,0 +1,39 @@
+---
+interface Props { subject: "card" | "page" }
+const { subject } = Astro.props;
+---
+<dialog id="corner-adjust" aria-labelledby="corner-adjust-title" aria-describedby="corner-adjust-help">
+  <h2 id="corner-adjust-title"></h2>
+  <p id="corner-adjust-help">Move each corner to the edge of the {subject}. Use the arrow keys to move it by a little. Hold Shift to move it farther.</p>
+  <div class="corner-corner-area">
+    <div id="corner-corner-photo">
+      <img alt="" draggable="false" />
+      <canvas aria-hidden="true"></canvas>
+      {["Top left corner", "Top right corner", "Bottom right corner", "Bottom left corner"].map((name) =>
+        <button type="button" class="corner-corner" aria-label={name} />)}
+    </div>
+  </div>
+  <p id="corner-corner-error" role="status"></p>
+  <div class="corner-actions">
+    <button id="corner-reset" type="button">Use the whole photo</button>
+    <button id="corner-done" class="primary" type="button">Done</button>
+  </div>
+</dialog>
+<style>
+  #corner-adjust { inline-size: min(38rem, calc(100% - 1rem)); border: 1px solid var(--line); border-radius: 14px; overflow-wrap: anywhere }
+  .corner-corner-area { padding: 24px }
+  #corner-corner-photo { position: relative; margin-inline: auto }
+  #corner-corner-photo img { position: absolute; left: 50%; top: 50%; max-inline-size: none; user-select: none }
+  #corner-corner-photo canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none }
+  .corner-corner {
+    position: absolute; transform: translate(-50%, -50%); touch-action: none;
+    inline-size: 44px; block-size: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent;
+  }
+  .corner-corner:hover { background: transparent }
+  .corner-corner::after {
+    content: ""; display: block; margin: auto; inline-size: 14px; block-size: 14px;
+    border: 2px solid #1a1b4b; border-radius: 50%; background: var(--accent);
+  }
+  #corner-corner-error { color: light-dark(#92211b, #ffc3be); min-block-size: 1.5em }
+  .corner-actions { display: flex; flex-wrap: wrap; gap: .5rem }
+</style>

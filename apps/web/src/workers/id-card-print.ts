@@ -8,7 +8,7 @@ import type { CardPhoto, CardRequest } from "../tools/id-card-print/types";
 import type { SheetExport, SheetOutput } from "../tools/shared/sheet-types";
 import { openImage } from "./image";
 import { drawSheetTile, encodeSheet, exportSheets, sheetCanvas } from "./print-sheet";
-import { previewPhoto, serial } from "./photo-tasks";
+import { drawTurned, previewPhoto, serial } from "./photo-tasks";
 
 const tileWidth = mmToPixels(cardSize.width), tileHeight = mmToPixels(cardSize.height);
 
@@ -19,16 +19,6 @@ function canvasContext(width: number, height: number) {
   context.fillRect(0, 0, width, height);
   context.imageSmoothingQuality = "high";
   return context;
-}
-
-function drawTurned(context: OffscreenCanvasRenderingContext2D, bitmap: ImageBitmap, turns: number,
-  x: number, y: number, scale: number) {
-  context.save();
-  context.translate(x, y);
-  context.rotate(turns * Math.PI / 2);
-  context.drawImage(bitmap, -bitmap.width * scale / 2, -bitmap.height * scale / 2,
-    bitmap.width * scale, bitmap.height * scale);
-  context.restore();
 }
 
 async function prepareSide({ file, turns, corners }: CardPhoto, { blackAndWhite, brighten }: CardRequest,
