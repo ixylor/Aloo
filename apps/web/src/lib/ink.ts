@@ -116,15 +116,17 @@ function inkBounds(data: Uint8ClampedArray, visited: Uint8Array, width: number, 
   return hasInk ? { x: left, y: top, width: right - left + 1, height: bottom - top + 1 } : null;
 }
 
-export function cleanInk({ data, width, height }: Pixels, { kind, strength, color }: InkOptions) {
-  const output = new Uint8ClampedArray(data.length);
-  if (width < 1 || height < 1) return { data: output, box: null };
+export function pixelLight({ data, width, height }: Pixels) {
   const light = new Uint8Array(width * height);
   for (let i = 0; i < light.length; i++) {
     const p = i * 4;
     const luma = (54 * data[p] + 183 * data[p + 1] + 19 * data[p + 2]) / 256;
     light[i] = Math.round(255 - (255 - luma) * data[p + 3] / 255);
   }
+  return light;
+}
+
+export function paperBrightness(light: Uint8Array, width: number, height: number) {
   const tile = Math.max(16, Math.round(Math.min(width, height) / 6));
   const columns = Math.max(1, Math.round(width / tile));
   const rows = Math.max(1, Math.round(height / tile));
@@ -133,20 +135,29 @@ export function cleanInk({ data, width, height }: Pixels, { kind, strength, colo
   const vertical = paperAxis(height, rows);
   const across = columns > 1 ? 1 : 0;
   const down = rows > 1 ? columns : 0;
+  return (x: number, y: number) => {
+    const cell = vertical.start[y] * columns + horizontal.start[x];
+    const u = horizontal.mix[x], v = vertical.mix[y];
+    const upper = grid[cell] + (grid[cell + across] - grid[cell]) * u;
+    const lower = grid[cell + down] + (grid[cell + down + across] - grid[cell + down]) * u;
+    return Math.min(255, upper + (lower - upper) * v);
+  };
+}
+
+export function cleanInk(pixels: Pixels, { kind, strength, color }: InkOptions) {
+  const { data, width, height } = pixels;
+  const output = new Uint8ClampedArray(data.length);
+  if (width < 1 || height < 1) return { data: output, box: null };
+  const light = pixelLight(pixels);
+  const paperAt = paperBrightness(light, width, height);
   const level = Math.max(0, Math.min(100, strength));
   const floor = kind === "thumb" ? 10 + level * 0.16 : 10 + level * 0.36;
   const range = kind === "thumb" ? 112 : 91;
 
   for (let y = 0, i = 0; y < height; y++) {
-    const row = vertical.start[y] * columns;
-    const v = vertical.mix[y];
     for (let x = 0; x < width; x++, i++) {
       const p = i * 4;
-      const cell = row + horizontal.start[x];
-      const u = horizontal.mix[x];
-      const upper = grid[cell] + (grid[cell + across] - grid[cell]) * u;
-      const lower = grid[cell + down] + (grid[cell + down + across] - grid[cell + down]) * u;
-      const paper = Math.min(255, upper + (lower - upper) * v);
+      const paper = paperAt(x, y);
       const contrast = (paper - light[i]) * 255 / Math.max(64, paper);
       if (contrast <= floor || !data[p + 3]) continue;
       const coverage = Math.min(1, (contrast - floor) / range);
