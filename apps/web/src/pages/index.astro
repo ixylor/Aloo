@@ -3,13 +3,10 @@ import { availableTools, categories, tools } from "../../../../packages/tool-reg
 import Base from "../layouts/Base.astro";
 
 const available = availableTools();
-const index = available.map(({ name, route, keywords, inputs, description }) => ({ name, route, keywords, inputs, description }));
-// Planned tools, so a search for one says it is coming instead of "no match".
-const soon = tools.filter((tool) => tool.status === "soon").map(({ name, keywords }) => ({ name, route: "", keywords, inputs: [], description: "" }));
 ---
 <Base title="Alloo – All your tools. One place." description="Free tools for photos, files, and text. Your files stay on this device." home>
   <h1>What do you need to do?</h1>
-  <search id="tool-search" data-index={JSON.stringify(index)} data-soon={JSON.stringify(soon)}>
+  <search id="tool-search">
     <form class="composer">
       <label class="sr-only" for="query">Search tools</label>
       <input type="search" id="query" placeholder="Search tools" autocomplete="off" aria-controls="matches" />

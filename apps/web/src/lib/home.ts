@@ -3,23 +3,25 @@ import { formatBytes } from "./format";
 import { saveFile } from "./saved-data";
 import { maxBytes as maxImageBytes } from "../tools/compress-image/types";
 
-interface Entry {
-  name: string;
-  route: string;
-  description: string;
-  keywords: string[];
-  inputs: string[];
-}
-
 const search = document.querySelector<HTMLElement>("#tool-search")!;
-const index: Entry[] = JSON.parse(search.dataset.index!);
-const soon: Entry[] = JSON.parse(search.dataset.soon ?? "[]");
 const query = document.querySelector<HTMLInputElement>("#query")!;
 const picker = document.querySelector<HTMLInputElement>("#home-file")!;
 const matches = document.querySelector<HTMLUListElement>("#matches")!;
 const details = document.querySelector<HTMLElement>("#file-details")!;
 const status = document.querySelector<HTMLElement>("#search-status")!;
 let file: File | undefined;
+let loading: Promise<typeof import("./home-index")> | undefined;
+let revision = 0;
+let rendered = Promise.resolve();
+
+// The words to search are fetched on first use, so the homepage stays small as tools are added.
+function loadIndex() {
+  loading ??= import("./home-index").catch((error) => {
+    loading = undefined;
+    throw error;
+  });
+  return loading;
+}
 
 function say(message: string) {
   status.hidden = !message;
@@ -27,6 +29,26 @@ function say(message: string) {
 }
 
 function render() {
+  rendered = showMatches();
+}
+
+async function showMatches() {
+  const current = ++revision;
+  if (!file && !query.value.trim()) {
+    matches.replaceChildren();
+    matches.hidden = true;
+    say("");
+    return;
+  }
+  let tools: Awaited<ReturnType<typeof loadIndex>>;
+  try {
+    tools = await loadIndex();
+  } catch {
+    if (current === revision) say("Search could not load. Check your connection, or pick a tool from the list below.");
+    return;
+  }
+  if (current !== revision) return;
+  const { index, soon } = tools;
   const kind = file?.type.startsWith("image/") || (file && /\.(?:jpe?g|png|webp|gif|avif|bmp|svg|ico)$/i.test(file.name)) ? "image" : file && /\.zip$/i.test(file.name) ? "zip" : file && /\.pdf$/i.test(file.name) ? "pdf" : "file";
   const candidates = file ? index.filter((tool) => tool.inputs.includes(kind) || tool.inputs.includes("file")) : index;
   const ranked = query.value.trim() ? rankTools(candidates, query.value) : file ? candidates : [];
@@ -56,6 +78,7 @@ function selectFile(selected: File) {
   render();
 }
 
+query.addEventListener("focus", () => void loadIndex().catch(() => {}));
 query.addEventListener("input", render);
 picker.addEventListener("change", () => {
   if (picker.files?.[0]) selectFile(picker.files[0]);
@@ -71,8 +94,9 @@ search.addEventListener("drop", (event) => {
   selectFile(selected);
 });
 
-search.querySelector("form")!.addEventListener("submit", (event) => {
+search.querySelector("form")!.addEventListener("submit", async (event) => {
   event.preventDefault();
+  await rendered;
   matches.querySelector("a")?.click();
 });
 matches.addEventListener("click", async (event) => {
