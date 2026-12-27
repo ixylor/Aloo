@@ -66,21 +66,34 @@ export function upiText(details: UpiDetails) {
   return `upi://pay?${parts.join("&")}`;
 }
 
-type ContactDetails = { name: string; phone?: string; email?: string; organisation?: string; address?: string };
+type ContactDetails = {
+  name: string;
+  phone?: string;
+  phone2?: string;
+  email?: string;
+  organisation?: string;
+  title?: string;
+  website?: string;
+  address?: string;
+};
 
 const escapeVCard = (value: string) => value.replace(/([\\;,])/g, "\\$1").replace(/\r\n|\r|\n/g, "\\n");
 
-export function contactText({ name, phone, email, organisation, address }: ContactDetails) {
+export function contactText({ name, phone, phone2, email, organisation, title, website, address }: ContactDetails) {
   const fullName = name.trim();
   const number = phoneText(phone ?? "").slice(4);
+  const secondNumber = phoneText(phone2 ?? "").slice(4);
   const mailbox = email?.trim();
-  if (!fullName || (!number && !mailbox)) return "";
+  if (!fullName || (!number && !secondNumber && !mailbox)) return "";
 
   const person = escapeVCard(fullName);
   const lines = ["BEGIN:VCARD", "VERSION:3.0", `N:;${person};;;`, `FN:${person}`];
   if (organisation?.trim()) lines.push(`ORG:${escapeVCard(organisation.trim())}`);
+  if (title?.trim()) lines.push(`TITLE:${escapeVCard(title.trim())}`);
   if (number) lines.push(`TEL;TYPE=CELL:${number}`);
+  if (secondNumber && secondNumber !== number) lines.push(`TEL;TYPE=CELL:${secondNumber}`);
   if (mailbox) lines.push(`EMAIL:${escapeVCard(mailbox)}`);
+  if (website?.trim()) lines.push(`URL:${escapeVCard(website.trim())}`);
   if (address?.trim()) lines.push(`ADR:;;${escapeVCard(address.trim())};;;;`);
   lines.push("END:VCARD");
   return lines.join("\r\n");
