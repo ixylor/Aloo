@@ -211,9 +211,154 @@ static void test_bad_input(void) {
   CHECK(alloo_pdfedit_open(one, small) > 0);
 }
 
+/* A copy of the last written file, from alloo_alloc. */
+static uint8_t *copy_output(size_t *length) {
+  *length = alloo_pdfedit_output_size();
+  return copy_of(alloo_pdfedit_output(), *length);
+}
+
+static void test_passwords(void) {
+  size_t length;
+  uint8_t *pdf = make_pdf(2, &length);
+  CHECK(alloo_pdfedit_lock_state(pdf, length) == ALLOO_PDFEDIT_LOCK_NONE);
+
+  /* No password, or one that is too long, is refused. */
+  CHECK(alloo_pdfedit_protect(pdf, length, "", 0, 0) == ALLOO_PDFEDIT_ARGUMENT);
+  CHECK(alloo_pdfedit_protect(pdf, length, NULL, 3, 0) == ALLOO_PDFEDIT_ARGUMENT);
+  CHECK(alloo_pdfedit_output_size() == 0);
+
+  const char *password = "Asha1990";
+  CHECK(alloo_pdfedit_protect(pdf, length, password, strlen(password), ALLOO_PDFEDIT_ALLOW_PRINT) == 2);
+  size_t locked_length;
+  uint8_t *locked = copy_output(&locked_length);
+  CHECK(contains(locked, locked_length, "/Encrypt"));
+  CHECK(contains(locked, locked_length, "/R 6"));
+  CHECK(!contains(locked, locked_length, password));
+  CHECK(alloo_pdfedit_lock_state(locked, locked_length) == ALLOO_PDFEDIT_LOCK_PASSWORD);
+  CHECK(alloo_pdfedit_open(copy_of(locked, locked_length), locked_length) == ALLOO_PDFEDIT_ENCRYPTED);
+  /* Salts and keys are random: protecting again gives a different file. */
+  CHECK(alloo_pdfedit_protect(pdf, length, password, strlen(password), ALLOO_PDFEDIT_ALLOW_PRINT) == 2);
+  CHECK(alloo_pdfedit_output_size() != locked_length ||
+    memcmp(alloo_pdfedit_output(), locked, locked_length) != 0);
+  /* Protecting a protected PDF is refused. */
+  CHECK(alloo_pdfedit_protect(locked, locked_length, "other", 5, 0) == ALLOO_PDFEDIT_ENCRYPTED);
+
+  /* A wrong password: a plain status, no output, and a message without the password. */
+  const char *wrong = "asha1990";
+  CHECK(alloo_pdfedit_unlock(locked, locked_length, wrong, strlen(wrong)) == ALLOO_PDFEDIT_WRONG_PASSWORD);
+  CHECK(alloo_pdfedit_output_size() == 0);
+  CHECK(strstr(alloo_pdfedit_message(), wrong) == NULL);
+  CHECK(alloo_pdfedit_unlock(locked, locked_length, "", 0) == ALLOO_PDFEDIT_WRONG_PASSWORD);
+
+  /* The right password gives an unprotected copy with the same pages. */
+  CHECK(alloo_pdfedit_unlock(locked, locked_length, password, strlen(password)) == 2);
+  CHECK(strcmp(alloo_pdfedit_message(), "") == 0);
+  CHECK(written_pages() == 2);
+  size_t open_length;
+  uint8_t *open = copy_output(&open_length);
+  CHECK(!contains(open, open_length, "/Encrypt"));
+  CHECK(alloo_pdfedit_lock_state(open, open_length) == ALLOO_PDFEDIT_LOCK_NONE);
+
+  /* A message that would repeat the password ("input.pdf" is in qpdf's own messages) is replaced. */
+  size_t text_length;
+  uint8_t *text = copy_text("not a PDF at all", &text_length);
+  CHECK(alloo_pdfedit_unlock(text, text_length, "input.pdf", 9) < 0);
+  CHECK(strstr(alloo_pdfedit_message(), "input.pdf") == NULL);
+  CHECK(alloo_pdfedit_lock_state(text, text_length) == ALLOO_PDFEDIT_DAMAGED);
+
+  alloo_free(text);
+  alloo_free(open);
+  alloo_free(locked);
+  alloo_free(pdf);
+  alloo_pdfedit_output_free();
+}
+
+static void test_repair(void) {
+  size_t length;
+  uint8_t *pdf = make_pdf(3, &length);
+  uint32_t fixed = 99;
+  /* A sound file is rewritten with nothing to fix. */
+  CHECK(alloo_pdfedit_repair(pdf, length, &fixed) == 3);
+  CHECK(fixed == 0);
+
+  /* Break the cross-reference table: the index is rebuilt by scanning the file. */
+  size_t at = 0;
+  for (size_t i = 1; i + 5 <= length; i++) {
+    if (pdf[i - 1] == '\n' && memcmp(pdf + i, "xref", 4) == 0) at = i;
+  }
+  CHECK(at > 0);
+  if (at) memcpy(pdf + at, "XXXX", 4);
+  CHECK(alloo_pdfedit_repair(pdf, length, &fixed) == 3);
+  CHECK((fixed & ALLOO_PDFEDIT_FIXED_INDEX) != 0);
+  CHECK(written_pages() == 3);
+  CHECK(alloo_pdfedit_repair(pdf, length, NULL) == 3);
+
+  /* Nothing to recover. */
+  size_t text_length;
+  uint8_t *text = copy_text("this is not a PDF", &text_length);
+  CHECK(alloo_pdfedit_repair(text, text_length, &fixed) == ALLOO_PDFEDIT_UNREPAIRABLE);
+  CHECK(alloo_pdfedit_output_size() == 0);
+  size_t empty_length;
+  uint8_t *empty = copy_text(
+    "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"
+    "2 0 obj\n<< /Type /Pages /Kids [] /Count 0 >>\nendobj\n"
+    "trailer\n<< /Size 3 /Root 1 0 R >>\n%%EOF\n", &empty_length);
+  CHECK(alloo_pdfedit_repair(empty, empty_length, &fixed) == ALLOO_PDFEDIT_UNREPAIRABLE);
+  CHECK(alloo_pdfedit_output_size() == 0);
+
+  alloo_free(empty);
+  alloo_free(text);
+  alloo_free(pdf);
+}
+
+static void test_details(void) {
+  size_t length;
+  uint8_t *pdf = copy_text(
+    "%PDF-1.4\n"
+    "1 0 obj\n<< /Type /Catalog /Pages 2 0 R /Metadata 5 0 R /PieceInfo << /App << /Private (x) >> >> >>\nendobj\n"
+    "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n"
+    "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Contents 4 0 R /Thumb 6 0 R >>\nendobj\n"
+    "4 0 obj\n<< /Length 13 >>\nstream\nBT (Hi) Tj ET\nendstream\nendobj\n"
+    "5 0 obj\n<< /Type /Metadata /Subtype /XML /Length 20 >>\nstream\n<x:xmpmeta>a</x:xmp>\nendstream\nendobj\n"
+    "6 0 obj\n<< /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceGray /Length 1 >>\nstream\nA\nendstream\nendobj\n"
+    "7 0 obj\n<< /Title (Report) /Author (Asha\tRao) /Producer (Scanner 2.0) /CreationDate (D:20240101) >>\nendobj\n"
+    "trailer\n<< /Size 8 /Root 1 0 R /Info 7 0 R >>\n%%EOF\n", &length);
+  CHECK(alloo_pdfedit_details(pdf, length) == 7);
+  const uint8_t *list = alloo_pdfedit_output();
+  const size_t size = alloo_pdfedit_output_size();
+  CHECK(contains(list, size, "info\tTitle\tReport\n"));
+  CHECK(contains(list, size, "info\tAuthor\tAsha Rao\n"));
+  CHECK(contains(list, size, "info\tProducer\tScanner 2.0\n"));
+  CHECK(contains(list, size, "xmp\t20\n"));
+  CHECK(contains(list, size, "pieceinfo\n"));
+  CHECK(contains(list, size, "thumbnails\t1\n"));
+
+  CHECK(alloo_pdfedit_remove_details(pdf, length, 0) == 1);
+  size_t clean_length;
+  uint8_t *clean = copy_output(&clean_length);
+  CHECK(!contains(clean, clean_length, "/Info"));
+  CHECK(!contains(clean, clean_length, "Report"));
+  CHECK(!contains(clean, clean_length, "/Metadata"));
+  CHECK(!contains(clean, clean_length, "/PieceInfo"));
+  CHECK(contains(clean, clean_length, "/Thumb"));
+  CHECK(written_pages() == 1);
+  CHECK(alloo_pdfedit_details(clean, clean_length) == 1);
+  CHECK(alloo_pdfedit_remove_details(pdf, length, 1) == 1);
+  alloo_free(clean);
+  clean = copy_output(&clean_length);
+  CHECK(!contains(clean, clean_length, "/Thumb"));
+  CHECK(alloo_pdfedit_details(clean, clean_length) == 0);
+  alloo_free(clean);
+  alloo_free(pdf);
+  alloo_pdfedit_output_free();
+}
+
 int main(void) {
   test_merge_select_rotate();
   test_bad_input();
+  test_passwords();
+  test_repair();
+  test_details();
   if (failures) {
     fprintf(stderr, "%d check(s) failed\n", failures);
     return 1;

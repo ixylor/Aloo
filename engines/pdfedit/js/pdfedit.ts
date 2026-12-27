@@ -1,7 +1,8 @@
 /**
  * The page editor (engines/pdfedit: qpdf, C++ compiled to WebAssembly). Opens PDFs and writes
  * new ones made of chosen pages, so merging, keeping, removing and turning pages are all one
- * call: write a list of pages.
+ * call: write a list of pages. Also unlocks and protects PDFs with passwords, repairs damaged
+ * ones and removes document details (one-shot calls that take a whole file).
  */
 
 interface PdfEditExports extends WebAssembly.Exports {
@@ -17,12 +18,40 @@ interface PdfEditExports extends WebAssembly.Exports {
   alloo_pdfedit_output_size(): number;
   alloo_pdfedit_output_free(): void;
   alloo_pdfedit_message(): number;
+  alloo_pdfedit_lock_state(data: number, length: number): number;
+  alloo_pdfedit_unlock(data: number, length: number, password: number, passwordLength: number): number;
+  alloo_pdfedit_protect(data: number, length: number, password: number, passwordLength: number, allow: number): number;
+  alloo_pdfedit_repair(data: number, length: number, fixed: number): number;
+  alloo_pdfedit_details(data: number, length: number): number;
+  alloo_pdfedit_remove_details(data: number, length: number, thumbnails: number): number;
 }
 
 /** Status codes from enum alloo_pdfedit_status (alloo_pdfedit.h). */
 export const pdfEditStatus = {
   ok: 0, damaged: -1, encrypted: -2, argument: -3, memory: -4, limit: -5, failed: -6,
+  wrongPassword: -7, unrepairable: -8,
 } as const;
+
+/** enum alloo_pdfedit_lock: no protection, limits only (opens without a password), or a password to open. */
+export type LockState = "none" | "limits" | "password";
+const lockStates: LockState[] = ["none", "limits", "password"];
+
+/** ALLOO_PDFEDIT_MAX_PASSWORD, in UTF-8 bytes. */
+export const maxPasswordBytes = 1024;
+
+/** What repair fixed: the file's index (cross-reference table) and/or other damage. */
+export interface RepairResult { bytes: Uint8Array; pages: number; index: boolean; other: boolean }
+
+/** Details found by details(): document information entries, XMP size, application data, thumbnails. */
+export interface PdfDetails {
+  info: { key: string; value: string }[];
+  xmpBytes: number | null;
+  pieceInfo: boolean;
+  thumbnails: number;
+}
+
+/** A written file and its page count. */
+export interface PdfOutput { bytes: Uint8Array; pages: number }
 
 /** ALLOO_PDFEDIT_MAX_DOCUMENTS and ALLOO_PDFEDIT_MAX_PAGES. */
 export const maxOpenDocuments = 64;
@@ -46,6 +75,8 @@ const messages: Record<number, string> = {
   [pdfEditStatus.memory]: "This PDF needs more memory than the browser allows. Try a smaller file.",
   [pdfEditStatus.limit]: "Too many PDFs or pages at once. Try fewer.",
   [pdfEditStatus.failed]: "The PDF could not be made.",
+  [pdfEditStatus.wrongPassword]: "That password doesn't open this PDF.",
+  [pdfEditStatus.unrepairable]: "This PDF is too damaged to repair. No pages could be found in it.",
 };
 
 export class PdfEditError extends Error {
@@ -70,6 +101,13 @@ function imports(memory: () => WebAssembly.Memory): WebAssembly.Imports {
         return 0;
       },
       fd_read: unsupported,
+      random_get(buffer: number, length: number) {
+        // Keys, salts and AES starting blocks for protected PDFs.
+        for (let at = 0; at < length; at += 65536) {
+          crypto.getRandomValues(new Uint8Array(memory().buffer, buffer + at, Math.min(65536, length - at)));
+        }
+        return 0;
+      },
       fd_close: () => 0,
       fd_seek: () => 70, // ESPIPE: there is no seekable stream.
       fd_fdstat_get: unsupported,
@@ -153,6 +191,66 @@ export async function createPdfEditEngine(bytes: Uint8Array | ArrayBuffer) {
 
   let nextId = 1;
 
+  /**
+   * Copies `data` (and the password, as UTF-8) into the engine for one job, runs it and takes
+   * the output. The password's copy in engine memory is overwritten before it is freed, and is
+   * never part of an error.
+   */
+  function oneShot<T>(data: Uint8Array, password: string | null,
+    run: (exports: PdfEditExports, data: number, password: number, passwordLength: number) => number,
+    take: (exports: PdfEditExports, result: number, output: Uint8Array) => T) {
+    if (data.length > maxPdfBytes) throw new PdfEditError(pdfEditStatus.limit, "The file is too large.");
+    const secret = password === null ? new Uint8Array(0) : new TextEncoder().encode(password);
+    if (secret.length > maxPasswordBytes) {
+      secret.fill(0);
+      throw new PdfEditError(pdfEditStatus.argument, "The password is too long.");
+    }
+    try {
+      return call((exports) => {
+        const pointer = allocate(exports, data.length);
+        let key = 0;
+        try {
+          new Uint8Array(exports.memory.buffer, pointer, data.length).set(data);
+          key = allocate(exports, secret.length + 1);
+          new Uint8Array(exports.memory.buffer, key, secret.length + 1).set(secret);
+          const result = run(exports, pointer, key, secret.length);
+          if (result < 0) {
+            let detail = message(exports);
+            if (password && detail.includes(password)) detail = "";
+            throw new PdfEditError(result, detail);
+          }
+          const output = exports.alloo_pdfedit_output();
+          const length = exports.alloo_pdfedit_output_size();
+          const bytes = new Uint8Array(exports.memory.buffer, output, length).slice();
+          exports.alloo_pdfedit_output_free();
+          return take(exports, result, bytes);
+        } finally {
+          if (wasm === exports) {
+            if (key) {
+              new Uint8Array(exports.memory.buffer, key, secret.length + 1).fill(0);
+              exports.alloo_free(key);
+            }
+            exports.alloo_free(pointer);
+          }
+        }
+      });
+    } finally {
+      secret.fill(0);
+    }
+  }
+
+  function parseDetails(text: string): PdfDetails {
+    const details: PdfDetails = { info: [], xmpBytes: null, pieceInfo: false, thumbnails: 0 };
+    for (const line of text.split("\n")) {
+      const [kind, first = "", second = ""] = line.split("\t");
+      if (kind === "info") details.info.push({ key: first, value: second });
+      else if (kind === "xmp") details.xmpBytes = Number(first) || 0;
+      else if (kind === "pieceinfo") details.pieceInfo = true;
+      else if (kind === "thumbnails") details.thumbnails = Number(first) || 0;
+    }
+    return details;
+  }
+
   return {
     /** Reads a PDF. Returns a document id for pages, write and close. */
     open(data: Uint8Array) {
@@ -216,6 +314,56 @@ export async function createPdfEditEngine(bytes: Uint8Array | ArrayBuffer) {
           if (wasm === exports) exports.alloo_free(block);
         }
       });
+    },
+
+    /** Whether the PDF needs a password to open, only has limits, or has no protection. */
+    lockState(data: Uint8Array): LockState {
+      return oneShot(data, null, (exports, pointer) => exports.alloo_pdfedit_lock_state(pointer, data.length),
+        (_exports, state) => lockStates[state] ?? "none");
+    },
+
+    /**
+     * A copy with no password and no limits. `password` is the one the person typed (empty for
+     * PDFs that open without one). A wrong password throws PdfEditError with status wrongPassword.
+     */
+    unlock(data: Uint8Array, password: string): PdfOutput {
+      return oneShot(data, password, (exports, pointer, key, length) => exports.alloo_pdfedit_unlock(pointer, data.length, key, length),
+        (_exports, pages, bytes) => ({ bytes, pages }));
+    },
+
+    /** A copy encrypted with AES-256 that needs `password` to open; printing and copying text as chosen. */
+    protect(data: Uint8Array, password: string, allow: { print?: boolean; copy?: boolean } = {}): PdfOutput {
+      if (!password) throw new PdfEditError(pdfEditStatus.argument, "A password is needed.");
+      const bits = (allow.print ? 1 : 0) | (allow.copy ? 2 : 0);
+      return oneShot(data, password, (exports, pointer, key, length) => exports.alloo_pdfedit_protect(pointer, data.length, key, length, bits),
+        (_exports, pages, bytes) => ({ bytes, pages }));
+    },
+
+    /** Reads a damaged PDF as well as possible and writes it again cleanly. */
+    repair(data: Uint8Array): RepairResult {
+      let fixed = 0;
+      return oneShot(data, null, (exports, pointer) => {
+        const slot = allocate(exports, 4);
+        try {
+          const pages = exports.alloo_pdfedit_repair(pointer, data.length, slot);
+          fixed = new DataView(exports.memory.buffer).getUint32(slot, true);
+          return pages;
+        } finally {
+          exports.alloo_free(slot);
+        }
+      }, (_exports, pages, bytes) => ({ bytes, pages, index: (fixed & 1) !== 0, other: (fixed & 2) !== 0 }));
+    },
+
+    /** The document details saved in the PDF (title, author, dates, XMP metadata and so on). */
+    details(data: Uint8Array): PdfDetails {
+      return oneShot(data, null, (exports, pointer) => exports.alloo_pdfedit_details(pointer, data.length),
+        (_exports, _lines, bytes) => parseDetails(new TextDecoder().decode(bytes)));
+    },
+
+    /** A copy without document details (and without page thumbnails when asked). Pages are unchanged. */
+    removeDetails(data: Uint8Array, options: { thumbnails?: boolean } = {}): PdfOutput {
+      return oneShot(data, null, (exports, pointer) => exports.alloo_pdfedit_remove_details(pointer, data.length, options.thumbnails ? 1 : 0),
+        (_exports, pages, bytes) => ({ bytes, pages }));
     },
 
     memoryBytes: () => current().memory.buffer.byteLength,

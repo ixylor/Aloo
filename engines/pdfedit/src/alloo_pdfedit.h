@@ -32,7 +32,32 @@ enum alloo_pdfedit_status {
   ALLOO_PDFEDIT_LIMIT = -5,
   /* Anything else went wrong while writing. */
   ALLOO_PDFEDIT_FAILED = -6,
+  /* The password given does not open the PDF. */
+  ALLOO_PDFEDIT_WRONG_PASSWORD = -7,
+  /* Nothing could be recovered from a damaged PDF (no pages). */
+  ALLOO_PDFEDIT_UNREPAIRABLE = -8,
 };
+
+/* What alloo_pdfedit_lock_state finds. */
+enum alloo_pdfedit_lock {
+  /* No protection at all. */
+  ALLOO_PDFEDIT_LOCK_NONE = 0,
+  /* Opens without a password, but has limits (printing, copying) set by an owner password. */
+  ALLOO_PDFEDIT_LOCK_LIMITS = 1,
+  /* A password is needed to open it. */
+  ALLOO_PDFEDIT_LOCK_PASSWORD = 2,
+};
+
+/* Permissions for alloo_pdfedit_protect (combine with |). */
+#define ALLOO_PDFEDIT_ALLOW_PRINT 1
+#define ALLOO_PDFEDIT_ALLOW_COPY 2
+
+/* What alloo_pdfedit_repair fixed (bits of `fixed`). */
+#define ALLOO_PDFEDIT_FIXED_INDEX 1
+#define ALLOO_PDFEDIT_FIXED_OTHER 2
+
+/* Longest password taken, in bytes (UTF-8). */
+#define ALLOO_PDFEDIT_MAX_PASSWORD 1024
 
 /* Memory for the buffers passed below (malloc and free). */
 ALLOO_EXPORT(alloo_alloc)
@@ -66,6 +91,57 @@ void alloo_pdfedit_close(int document);
  */
 ALLOO_EXPORT(alloo_pdfedit_write)
 int alloo_pdfedit_write(const int32_t *documents, const uint32_t *pages, const int32_t *turns, size_t count);
+
+/*
+ * The functions below read `data` (which stays the caller's) for one job and leave the result
+ * in the output buffer (`data` may be the previous output). Passwords are UTF-8 bytes; they
+ * are never kept, and never appear in a message.
+ */
+
+/* An alloo_pdfedit_lock value for the PDF, or a negative status. */
+ALLOO_EXPORT(alloo_pdfedit_lock_state)
+int alloo_pdfedit_lock_state(const uint8_t *data, size_t length);
+
+/*
+ * Writes a copy of a protected PDF with no password and no limits. `password` opens it (the
+ * user or owner password); a PDF that opens without a password takes an empty one. Returns the
+ * number of pages, or ALLOO_PDFEDIT_WRONG_PASSWORD, or another negative status.
+ */
+ALLOO_EXPORT(alloo_pdfedit_unlock)
+int alloo_pdfedit_unlock(const uint8_t *data, size_t length, const char *password, size_t password_length);
+
+/*
+ * Writes a copy encrypted with AES-256 that needs `password` (not empty) to open. The owner
+ * password is random and thrown away. `allow` is ALLOO_PDFEDIT_ALLOW_* bits. Returns the
+ * number of pages or a negative status (ALLOO_PDFEDIT_ENCRYPTED if it already has one).
+ */
+ALLOO_EXPORT(alloo_pdfedit_protect)
+int alloo_pdfedit_protect(const uint8_t *data, size_t length, const char *password, size_t password_length, int allow);
+
+/*
+ * Reads a damaged PDF as well as it can and writes it again cleanly. `fixed` (may be NULL)
+ * gets ALLOO_PDFEDIT_FIXED_* bits. Returns the number of pages (1 or more), or
+ * ALLOO_PDFEDIT_UNREPAIRABLE when no pages could be found, or another negative status.
+ */
+ALLOO_EXPORT(alloo_pdfedit_repair)
+int alloo_pdfedit_repair(const uint8_t *data, size_t length, uint32_t *fixed);
+
+/*
+ * Lists the document details in the output buffer as UTF-8 lines of tab-separated fields:
+ * "info <key> <value>" for each document information entry, "xmp <bytes>" for XMP metadata,
+ * "pieceinfo" for private application data and "thumbnails <count>" for page thumbnails.
+ * Values are shortened and have no tabs or line breaks. Returns the number of lines.
+ */
+ALLOO_EXPORT(alloo_pdfedit_details)
+int alloo_pdfedit_details(const uint8_t *data, size_t length);
+
+/*
+ * Writes a copy without the document information, XMP metadata and private application data
+ * (and page thumbnails when `thumbnails` is not 0). Pages are unchanged. Returns the number of
+ * pages or a negative status.
+ */
+ALLOO_EXPORT(alloo_pdfedit_remove_details)
+int alloo_pdfedit_remove_details(const uint8_t *data, size_t length, int thumbnails);
 
 /* The last written file; valid until the next write or alloo_pdfedit_output_free. */
 ALLOO_EXPORT(alloo_pdfedit_output)
