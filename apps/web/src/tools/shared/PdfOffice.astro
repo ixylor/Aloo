@@ -1,0 +1,70 @@
+---
+import ImageDrop from "./ImageDrop.astro";
+
+interface Props { kind: "word" | "excel" | "powerpoint" }
+const { kind } = Astro.props;
+const action = { word: "Make Word file", excel: "Make Excel file", powerpoint: "Make PowerPoint file" }[kind];
+---
+<div id="office" data-kind={kind}>
+  <ImageDrop accept="application/pdf,.pdf" action="Choose a PDF" />
+  <p id="pdf-file" hidden></p>
+  <form id="office-password" hidden>
+    <label>Password of this PDF
+      <input id="office-password-input" type="password" autocomplete="off" spellcheck="false" required />
+    </label>
+    <label class="office-check"><input id="office-password-show" type="checkbox" /> Show password</label>
+    <button type="submit">Use this password</button>
+  </form>
+  <fieldset id="office-options">
+    <legend>Options</legend>
+    {kind === "word" && (
+      <>
+        <label><input type="radio" name="office-look" value="edit" checked /> Text you can edit: paragraphs, tables and pictures</label>
+        <label><input type="radio" name="office-look" value="look" /> Keep the page look: each page becomes a picture, with its words kept behind it so you can search them. Good for forms; the text is hard to change.</label>
+      </>
+    )}
+    {kind === "powerpoint" && (
+      <>
+        <label><input type="radio" name="office-slides" value="wide" checked /> Widescreen slides (16:9)</label>
+        <label><input type="radio" name="office-slides" value="page" /> Slides the shape of the pages</label>
+      </>
+    )}
+    <label class="office-check"><input id="office-ocr" type="checkbox" /> Read scanned pages too</label>
+    <label id="office-language-row" hidden>Language of the scanned text
+      <select id="office-language">
+        <option value="eng">English</option>
+        <option value="hin">Hindi</option>
+        <option value="eng+hin">English + Hindi</option>
+      </select>
+    </label>
+  </fieldset>
+  <p id="office-notice" class="quiet" hidden></p>
+  <p class="office-actions">
+    <button type="button" id="office-go" class="primary" disabled>{action}</button>
+    <button type="button" id="office-stop" hidden>Stop</button>
+  </p>
+  <p id="office-status" role="status"></p>
+  <div><progress id="office-progress" max="1" value="0" aria-label="Pages done" hidden></progress></div>
+  <section aria-label="Result" id="office-result" hidden>
+    <p id="office-summary"></p>
+    <p class="office-actions"><a id="office-download" class="download" href="#" download>Download</a></p>
+  </section>
+  <p class="quiet">
+    {kind === "powerpoint"
+      ? "Each page becomes a slide showing the page as a picture. Its words are kept behind the picture, so you can search them."
+      : "Layout is approximate: text, pictures and tables come across; exact fonts and positions don't."}
+    {" "}Everything is done on this device.
+  </p>
+</div>
+<style>
+  #office-options label { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; min-block-size: 2rem }
+  #office-options input[type=radio] { align-self: start; margin-block-start: .45rem }
+  #office-password { display: grid; gap: .5rem; justify-items: start; margin-block: .75rem }
+  #office-password-input { display: block; inline-size: min(100%, 20rem) }
+  .office-check { display: flex; gap: .4rem; align-items: center; min-block-size: 2rem }
+  #office-progress { inline-size: 100% }
+  .office-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center }
+</style>
+<script>
+  import "./pdf-office-client";
+</script>
