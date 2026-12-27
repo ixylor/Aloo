@@ -18,6 +18,11 @@ extern "C" {
 #define ALLOO_PDFEDIT_MAX_DOCUMENTS 64
 /* Most pages in one written document. */
 #define ALLOO_PDFEDIT_MAX_PAGES 100000
+/* Sides of a blank page, in points (1/72 inch). */
+#define ALLOO_PDFEDIT_MIN_PAGE_SIDE 3
+#define ALLOO_PDFEDIT_MAX_PAGE_SIDE 14400
+/* Most pictures listed in one PDF. */
+#define ALLOO_PDFEDIT_MAX_PICTURES 100000
 
 enum alloo_pdfedit_status {
   ALLOO_PDFEDIT_OK = 0,
@@ -77,6 +82,31 @@ int alloo_pdfedit_open(uint8_t *data, size_t length);
 /* Number of pages in an open document, or a negative status. */
 ALLOO_EXPORT(alloo_pdfedit_pages)
 int alloo_pdfedit_pages(int document);
+
+/*
+ * Like alloo_pdfedit_open, for a PDF that needs a password (UTF-8 bytes) to open. The document
+ * kept open is a copy without the password, made in engine memory, so it can be read again
+ * for each write; the password itself is never kept and never appears in a message. A PDF
+ * without a password opens with any password. Returns a document number or a negative status
+ * (ALLOO_PDFEDIT_WRONG_PASSWORD when it does not open).
+ */
+ALLOO_EXPORT(alloo_pdfedit_open_password)
+int alloo_pdfedit_open_password(uint8_t *data, size_t length, const char *password, size_t password_length);
+
+/*
+ * Opens a new document of one empty page, `width` x `height` points
+ * (ALLOO_PDFEDIT_MIN_PAGE_SIDE to ALLOO_PDFEDIT_MAX_PAGE_SIDE), to write blank pages with.
+ * Returns a document number or a negative status.
+ */
+ALLOO_EXPORT(alloo_pdfedit_open_blank)
+int alloo_pdfedit_open_blank(uint32_t width, uint32_t height);
+
+/*
+ * Fills size[0..1] with the width and height in points of page `page` (from 0) as it is shown:
+ * its crop box, turned by its own rotation. Returns ALLOO_PDFEDIT_OK or a negative status.
+ */
+ALLOO_EXPORT(alloo_pdfedit_page_size)
+int alloo_pdfedit_page_size(int document, uint32_t page, uint32_t *size);
 
 /* Forgets an open document and frees its bytes. Unknown numbers are ignored. */
 ALLOO_EXPORT(alloo_pdfedit_close)
@@ -144,6 +174,15 @@ ALLOO_EXPORT(alloo_pdfedit_remove_details)
 int alloo_pdfedit_remove_details(const uint8_t *data, size_t length, int thumbnails);
 
 /*
+ * Writes a copy with filled form fields and comments drawn into the pages, so they can no longer
+ * be changed: fields without their own appearance get one drawn first, annotations that are not
+ * printed are dropped, and the form is removed. `flattened` (may be NULL) gets the number of
+ * annotations drawn in or dropped. Returns the number of pages or a negative status.
+ */
+ALLOO_EXPORT(alloo_pdfedit_flatten)
+int alloo_pdfedit_flatten(const uint8_t *data, size_t length, uint32_t *flattened);
+
+/*
  * Making a PDF smaller. alloo_pdfedit_compress_open reads one PDF and lists the pictures whose
  * data can be made smaller; the caller reads each one (alloo_pdfedit_image_read), saves a
  * smaller JPEG of it if it likes (alloo_pdfedit_image_replace) and then writes the whole file
@@ -201,9 +240,53 @@ int alloo_pdfedit_compress_reset(void);
 ALLOO_EXPORT(alloo_pdfedit_compress_write)
 int alloo_pdfedit_compress_write(void);
 
-/* Closes the document and frees its bytes. */
+/* Closes the document and frees its bytes (also after alloo_pdfedit_pictures_open). */
 ALLOO_EXPORT(alloo_pdfedit_compress_close)
 void alloo_pdfedit_compress_close(void);
+
+/*
+ * Saving the pictures in a PDF. alloo_pdfedit_pictures_open reads a PDF (taking ownership of
+ * `data` like alloo_pdfedit_compress_open, and using the same single slot) and lists every
+ * picture drawn on its pages, each once; soft masks are read with their picture. For each one,
+ * alloo_pdfedit_picture_info says how it can be read: JPEG pictures as the JPEG file they hold,
+ * others as unpacked 8-bit pixels (alloo_pdfedit_image_read; gray, RGB, or indexed colours
+ * looked up, 1 to 8 bits a sample) with an 8-bit gray transparency mask
+ * (alloo_pdfedit_image_mask) when there is one. Pictures that cannot be read have kind 0 and
+ * a reason. Returns the number of pictures or a negative status.
+ */
+ALLOO_EXPORT(alloo_pdfedit_pictures_open)
+int alloo_pdfedit_pictures_open(uint8_t *data, size_t length);
+
+/* Why a picture cannot be saved (info[5] of alloo_pdfedit_picture_info). */
+enum alloo_pdfedit_skip {
+  ALLOO_PDFEDIT_SKIP_NONE = 0,
+  /* JPEG 2000. */
+  ALLOO_PDFEDIT_SKIP_JPX = 1,
+  /* JBIG2 (black and white scans). */
+  ALLOO_PDFEDIT_SKIP_JBIG2 = 2,
+  /* CMYK colours (for printing presses). */
+  ALLOO_PDFEDIT_SKIP_CMYK = 3,
+  /* Another format or colour space. */
+  ALLOO_PDFEDIT_SKIP_OTHER = 4,
+  /* Larger than ALLOO_PDFEDIT_MAX_IMAGE_SIDE or ALLOO_PDFEDIT_MAX_IMAGE_PIXELS. */
+  ALLOO_PDFEDIT_SKIP_TOO_LARGE = 5,
+};
+
+/* Number of values alloo_pdfedit_picture_info fills in. */
+#define ALLOO_PDFEDIT_PICTURE_INFO 10
+
+/*
+ * Fills info[0..9] for picture `index`: kind (enum alloo_pdfedit_image_kind, or 0 when it
+ * cannot be read), width, height, components of the pixels read (1 or 3), stored bytes, reason
+ * (enum alloo_pdfedit_skip), 1 if it has a mask, the mask's width and height, and the first page
+ * (from 1) that shows it. Returns ALLOO_PDFEDIT_OK or a negative status.
+ */
+ALLOO_EXPORT(alloo_pdfedit_picture_info)
+int alloo_pdfedit_picture_info(uint32_t index, uint32_t *info);
+
+/* Leaves the picture's mask, width x height 8-bit values (255 = opaque), in the output buffer. Returns its length or a negative status. */
+ALLOO_EXPORT(alloo_pdfedit_image_mask)
+int alloo_pdfedit_image_mask(uint32_t index);
 
 /* The last written file; valid until the next write or alloo_pdfedit_output_free. */
 ALLOO_EXPORT(alloo_pdfedit_output)

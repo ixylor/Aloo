@@ -3,7 +3,9 @@
  * new ones made of chosen pages, so merging, keeping, removing and turning pages are all one
  * call: write a list of pages. Also unlocks and protects PDFs with passwords, repairs damaged
  * ones and removes document details (one-shot calls that take a whole file), and makes PDFs
- * smaller by swapping pictures for smaller JPEGs (compressOpen … compressWrite).
+ * smaller by swapping pictures for smaller JPEGs (compressOpen … compressWrite). Also opens PDFs
+ * with their password and blank pages for the page organizer, flattens forms, and reads every
+ * picture in a PDF to save it (picturesOpen, pictureData, pictureMask).
  */
 
 interface PdfEditExports extends WebAssembly.Exports {
@@ -32,6 +34,13 @@ interface PdfEditExports extends WebAssembly.Exports {
   alloo_pdfedit_compress_reset(): number;
   alloo_pdfedit_compress_write(): number;
   alloo_pdfedit_compress_close(): void;
+  alloo_pdfedit_open_password(data: number, length: number, password: number, passwordLength: number): number;
+  alloo_pdfedit_open_blank(width: number, height: number): number;
+  alloo_pdfedit_page_size(document: number, page: number, size: number): number;
+  alloo_pdfedit_flatten(data: number, length: number, flattened: number): number;
+  alloo_pdfedit_pictures_open(data: number, length: number): number;
+  alloo_pdfedit_picture_info(index: number, info: number): number;
+  alloo_pdfedit_image_mask(index: number): number;
 }
 
 /** Status codes from enum alloo_pdfedit_status (alloo_pdfedit.h). */
@@ -73,6 +82,34 @@ export interface PdfPicture {
   pageWidth: number;
   pageHeight: number;
 }
+
+/** Why a picture in a PDF cannot be saved (enum alloo_pdfedit_skip). */
+export type SkipReason = "jpeg2000" | "jbig2" | "cmyk" | "other" | "too-large";
+const skipReasons: (SkipReason | null)[] = [null, "jpeg2000", "jbig2", "cmyk", "other", "too-large"];
+
+/**
+ * A picture found by picturesOpen. "jpeg" pictures are read as the JPEG file they hold, "pixels"
+ * ones as width × height × components bytes (with an 8-bit mask of maskWidth × maskHeight when
+ * hasMask); kind null means it cannot be read, for `skipped`.
+ */
+export interface SavedPicture {
+  index: number;
+  kind: "jpeg" | "pixels" | null;
+  width: number;
+  height: number;
+  components: 1 | 3;
+  storedBytes: number;
+  skipped: SkipReason | null;
+  hasMask: boolean;
+  maskWidth: number;
+  maskHeight: number;
+  /** The first page that shows it, from 1. */
+  page: number;
+}
+
+/** ALLOO_PDFEDIT_MIN_PAGE_SIDE and ALLOO_PDFEDIT_MAX_PAGE_SIDE, in points. */
+export const minPageSide = 3;
+export const maxPageSide = 14400;
 
 /** A written file and its page count. */
 export interface PdfOutput { bytes: Uint8Array; pages: number }
@@ -293,6 +330,12 @@ export async function createPdfEditEngine(bytes: Uint8Array | ArrayBuffer) {
     return details;
   }
 
+  function stamp(number: number) {
+    const id = nextId++;
+    opened.set(id, number + restarts * 0x100000000);
+    return id;
+  }
+
   return {
     /** Reads a PDF. Returns a document id for pages, write and close. */
     open(data: Uint8Array) {
@@ -303,9 +346,79 @@ export async function createPdfEditEngine(bytes: Uint8Array | ArrayBuffer) {
         // The engine owns the bytes from here on, whatever happens.
         const number = exports.alloo_pdfedit_open(pointer, data.length);
         if (number <= 0) throw new PdfEditError(number || pdfEditStatus.failed, message(exports));
-        const id = nextId++;
-        opened.set(id, number + restarts * 0x100000000);
-        return id;
+        return stamp(number);
+      });
+    },
+
+    /**
+     * Reads a PDF that needs a password, like open. The engine keeps a copy without the password
+     * in its memory; the password is used for this call only and its copies are overwritten.
+     * A wrong password throws PdfEditError with status wrongPassword.
+     */
+    openWithPassword(data: Uint8Array, password: string) {
+      if (data.length > maxPdfBytes) throw new PdfEditError(pdfEditStatus.limit, "The file is too large.");
+      const secret = new TextEncoder().encode(password);
+      try {
+        if (secret.length > maxPasswordBytes) throw new PdfEditError(pdfEditStatus.wrongPassword);
+        return call((exports) => {
+          const pointer = allocate(exports, data.length);
+          let key = 0;
+          try {
+            key = allocate(exports, secret.length + 1);
+          } catch (error) {
+            exports.alloo_free(pointer);
+            throw error;
+          }
+          try {
+            new Uint8Array(exports.memory.buffer, pointer, data.length).set(data);
+            new Uint8Array(exports.memory.buffer, key, secret.length + 1).set(secret);
+            // The engine owns the PDF's bytes from here on, whatever happens.
+            const number = exports.alloo_pdfedit_open_password(pointer, data.length, key, secret.length);
+            if (number <= 0) {
+              let detail = message(exports);
+              if (password && detail.includes(password)) detail = "";
+              throw new PdfEditError(number || pdfEditStatus.failed, detail);
+            }
+            return stamp(number);
+          } finally {
+            if (wasm === exports) {
+              new Uint8Array(exports.memory.buffer, key, secret.length + 1).fill(0);
+              exports.alloo_free(key);
+            }
+          }
+        });
+      } finally {
+        secret.fill(0);
+      }
+    },
+
+    /** A document of one empty page, `width` × `height` points, to add blank pages with. */
+    openBlank(width: number, height: number) {
+      const w = Math.round(width), h = Math.round(height);
+      if (!(w >= minPageSide && h >= minPageSide && w <= maxPageSide && h <= maxPageSide)) {
+        throw new PdfEditError(pdfEditStatus.argument, "The page size is out of range.");
+      }
+      return call((exports) => {
+        const number = exports.alloo_pdfedit_open_blank(w, h);
+        if (number <= 0) throw new PdfEditError(number || pdfEditStatus.failed, message(exports));
+        return stamp(number);
+      });
+    },
+
+    /** The size in points (1/72 inch) of a page as it is shown, after its own rotation. */
+    pageSize(document: number, page: number) {
+      const stamped = handle(document);
+      return call((exports) => {
+        if (Math.floor(stamped / 0x100000000) !== restarts) throw new PdfEditError(pdfEditStatus.argument, "The engine restarted.");
+        const block = allocate(exports, 8);
+        try {
+          const status = exports.alloo_pdfedit_page_size(stamped % 0x100000000, page, block);
+          if (status !== pdfEditStatus.ok) throw new PdfEditError(status, message(exports));
+          const view = new DataView(exports.memory.buffer, block, 8);
+          return { width: view.getUint32(0, true), height: view.getUint32(4, true) };
+        } finally {
+          if (wasm === exports) exports.alloo_free(block);
+        }
       });
     },
 
@@ -396,6 +509,24 @@ export async function createPdfEditEngine(bytes: Uint8Array | ArrayBuffer) {
       }, (_exports, pages, bytes) => ({ bytes, pages, index: (fixed & 1) !== 0, other: (fixed & 2) !== 0 }));
     },
 
+    /**
+     * A copy with filled form fields and comments drawn into the pages for good (they can no
+     * longer be changed). `flattened` counts the fields and comments drawn in or dropped.
+     */
+    flatten(data: Uint8Array): PdfOutput & { flattened: number } {
+      let flattened = 0;
+      return oneShot(data, null, (exports, pointer) => {
+        const slot = allocate(exports, 4);
+        try {
+          const pages = exports.alloo_pdfedit_flatten(pointer, data.length, slot);
+          flattened = new DataView(exports.memory.buffer).getUint32(slot, true);
+          return pages;
+        } finally {
+          exports.alloo_free(slot);
+        }
+      }, (_exports, pages, bytes) => ({ bytes, pages, flattened }));
+    },
+
     /** The document details saved in the PDF (title, author, dates, XMP metadata and so on). */
     details(data: Uint8Array): PdfDetails {
       return oneShot(data, null, (exports, pointer) => exports.alloo_pdfedit_details(pointer, data.length),
@@ -469,6 +600,53 @@ export async function createPdfEditEngine(bytes: Uint8Array | ArrayBuffer) {
     },
 
     compressClose() {
+      if (wasm) call((exports) => exports.alloo_pdfedit_compress_close());
+    },
+
+    /**
+     * Reads a PDF to save its pictures (sharing the one slot with compressOpen) and lists every
+     * picture on its pages. Read each with pictureData (and pictureMask); close with picturesClose.
+     */
+    picturesOpen(data: Uint8Array): SavedPicture[] {
+      if (data.length > maxPdfBytes) throw new PdfEditError(pdfEditStatus.limit, "The file is too large.");
+      return call((exports) => {
+        const pointer = allocate(exports, data.length);
+        new Uint8Array(exports.memory.buffer, pointer, data.length).set(data);
+        // The engine owns the bytes from here on, whatever happens.
+        const count = exports.alloo_pdfedit_pictures_open(pointer, data.length);
+        if (count < 0) throw new PdfEditError(count, message(exports));
+        const block = allocate(exports, 10 * 4);
+        try {
+          return Array.from({ length: count }, (_, index) => {
+            const status = exports.alloo_pdfedit_picture_info(index, block);
+            if (status !== pdfEditStatus.ok) throw new PdfEditError(status, message(exports));
+            const view = new DataView(exports.memory.buffer, block, 10 * 4);
+            const value = (at: number) => view.getUint32(at * 4, true);
+            return {
+              index, kind: value(0) === 1 ? "jpeg" : value(0) === 2 ? "pixels" : null,
+              width: value(1), height: value(2), components: value(3) === 1 ? 1 : 3, storedBytes: value(4),
+              skipped: value(0) ? null : skipReasons[value(5)] ?? "other",
+              hasMask: value(6) === 1, maskWidth: value(7), maskHeight: value(8), page: value(9),
+            } satisfies SavedPicture;
+          });
+        } finally {
+          if (wasm === exports) exports.alloo_free(block);
+        }
+      });
+    },
+
+    /** The picture's mask: maskWidth × maskHeight bytes, 255 for fully shown. */
+    pictureMask(index: number) {
+      return call((exports) => {
+        const length = exports.alloo_pdfedit_image_mask(index);
+        if (length < 0) throw new PdfEditError(length, message(exports));
+        const bytes = new Uint8Array(exports.memory.buffer, exports.alloo_pdfedit_output(), length).slice();
+        exports.alloo_pdfedit_output_free();
+        return bytes;
+      });
+    },
+
+    picturesClose() {
       if (wasm) call((exports) => exports.alloo_pdfedit_compress_close());
     },
 

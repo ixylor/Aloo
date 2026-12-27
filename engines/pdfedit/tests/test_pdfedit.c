@@ -353,12 +353,248 @@ static void test_details(void) {
   alloo_pdfedit_output_free();
 }
 
+/* A PDF made of the given objects (numbered from 1; object 1 is the catalog), with a correct index. */
+static uint8_t *build_pdf(const char *const *objects, const size_t *lengths, int count, size_t *length) {
+  struct bytes pdf = { 0 };
+  size_t offsets[32];
+  char line[128];
+  append(&pdf, "%PDF-1.7\n", 9);
+  for (int i = 0; i < count && i < 32; i++) {
+    offsets[i] = pdf.length;
+    int n = snprintf(line, sizeof line, "%d 0 obj\n", i + 1);
+    append(&pdf, line, (size_t)n);
+    append(&pdf, objects[i], lengths ? lengths[i] : strlen(objects[i]));
+    append(&pdf, "\nendobj\n", 8);
+  }
+  const size_t xref = pdf.length;
+  int n = snprintf(line, sizeof line, "xref\n0 %d\n0000000000 65535 f \n", count + 1);
+  append(&pdf, line, (size_t)n);
+  for (int i = 0; i < count; i++) {
+    n = snprintf(line, sizeof line, "%010zu 00000 n \n", offsets[i]);
+    append(&pdf, line, (size_t)n);
+  }
+  n = snprintf(line, sizeof line, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%zu\n%%%%EOF\n", count + 1, xref);
+  append(&pdf, line, (size_t)n);
+  uint8_t *copy = copy_of(pdf.data, pdf.length);
+  *length = pdf.length;
+  free(pdf.data);
+  return copy;
+}
+
+static void test_open_password_blank_size(void) {
+  size_t length;
+  uint8_t *pdf = make_pdf(2, &length);
+  const char *password = "Asha1990";
+  CHECK(alloo_pdfedit_protect(pdf, length, password, strlen(password), 0) == 2);
+  size_t locked_length;
+  uint8_t *locked = copy_output(&locked_length);
+
+  /* A wrong password: a plain status and a message without it. */
+  CHECK(alloo_pdfedit_open_password(copy_of(locked, locked_length), locked_length, "asha1990", 8) == ALLOO_PDFEDIT_WRONG_PASSWORD);
+  CHECK(strstr(alloo_pdfedit_message(), "asha1990") == NULL);
+  CHECK(alloo_pdfedit_open_password(copy_of(locked, locked_length), locked_length, NULL, 3) == ALLOO_PDFEDIT_ARGUMENT);
+  CHECK(alloo_pdfedit_open_password(NULL, 10, "x", 1) == ALLOO_PDFEDIT_ARGUMENT);
+
+  const int document = alloo_pdfedit_open_password(copy_of(locked, locked_length), locked_length, password, strlen(password));
+  CHECK(document > 0);
+  CHECK(alloo_pdfedit_pages(document) == 2);
+  /* A PDF without a password opens with any. */
+  const int plain = alloo_pdfedit_open_password(copy_of(pdf, length), length, "anything", 8);
+  CHECK(plain > 0);
+  CHECK(alloo_pdfedit_pages(plain) == 2);
+
+  /* Blank pages: sizes are checked, and the page has the size asked for. */
+  CHECK(alloo_pdfedit_open_blank(2, 100) == ALLOO_PDFEDIT_ARGUMENT);
+  CHECK(alloo_pdfedit_open_blank(100, ALLOO_PDFEDIT_MAX_PAGE_SIDE + 1) == ALLOO_PDFEDIT_ARGUMENT);
+  const int blank = alloo_pdfedit_open_blank(612, 792);
+  CHECK(blank > 0);
+  CHECK(alloo_pdfedit_pages(blank) == 1);
+  uint32_t size[2] = { 0, 0 };
+  CHECK(alloo_pdfedit_page_size(blank, 0, size) == ALLOO_PDFEDIT_OK);
+  CHECK(size[0] == 612 && size[1] == 792);
+  CHECK(alloo_pdfedit_page_size(document, 0, size) == ALLOO_PDFEDIT_OK);
+  CHECK(size[0] == 595 && size[1] == 842);
+  CHECK(alloo_pdfedit_page_size(document, 2, size) == ALLOO_PDFEDIT_ARGUMENT);
+  CHECK(alloo_pdfedit_page_size(document, 0, NULL) == ALLOO_PDFEDIT_ARGUMENT);
+  CHECK(alloo_pdfedit_page_size(9999, 0, size) == ALLOO_PDFEDIT_ARGUMENT);
+
+  /* The opened copy writes like any other document, mixed with blank pages; the result has no password. */
+  const int32_t documents[4] = { document, blank, document, blank };
+  const uint32_t pages[4] = { 0, 0, 1, 0 };
+  const int32_t turns[4] = { 90, 0, 0, 0 };
+  CHECK(alloo_pdfedit_write(documents, pages, turns, 4) == ALLOO_PDFEDIT_OK);
+  CHECK(!contains(alloo_pdfedit_output(), alloo_pdfedit_output_size(), "/Encrypt"));
+  CHECK(!contains(alloo_pdfedit_output(), alloo_pdfedit_output_size(), password));
+  size_t written_length;
+  uint8_t *written = copy_output(&written_length);
+  const int reopened = alloo_pdfedit_open(copy_of(written, written_length), written_length);
+  CHECK(reopened > 0);
+  CHECK(alloo_pdfedit_pages(reopened) == 4);
+  /* A turned page reports its shown size. */
+  CHECK(alloo_pdfedit_page_size(reopened, 0, size) == ALLOO_PDFEDIT_OK);
+  CHECK(size[0] == 842 && size[1] == 595);
+  CHECK(alloo_pdfedit_page_size(reopened, 3, size) == ALLOO_PDFEDIT_OK);
+  CHECK(size[0] == 612 && size[1] == 792);
+
+  alloo_pdfedit_close(reopened);
+  alloo_pdfedit_close(blank);
+  alloo_pdfedit_close(plain);
+  alloo_pdfedit_close(document);
+  alloo_free(written);
+  alloo_free(locked);
+  alloo_free(pdf);
+  alloo_pdfedit_output_free();
+}
+
+static void test_flatten(void) {
+  const char *objects[] = {
+    "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R] /DA (/Helv 12 Tf 0 g) /DR << /Font << /Helv 5 0 R >> >> >> >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Annots [4 0 R] /Resources << >> >>",
+    "<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /V (Asha Kumari) /Rect [20 100 280 130] /P 3 0 R /F 4 /DA (/Helv 12 Tf 0 g) >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+  };
+  size_t length;
+  uint8_t *pdf = build_pdf(objects, NULL, 5, &length);
+  uint32_t flattened = 99;
+  CHECK(alloo_pdfedit_flatten(pdf, length, &flattened) == 1);
+  CHECK(flattened == 1);
+  const uint8_t *out = alloo_pdfedit_output();
+  const size_t out_length = alloo_pdfedit_output_size();
+  CHECK(!contains(out, out_length, "/AcroForm"));
+  CHECK(!contains(out, out_length, "/Widget"));
+  CHECK(!contains(out, out_length, "/Annots"));
+  CHECK(contains(out, out_length, "/Fxo1"));
+  CHECK(written_pages() == 1);
+
+  /* A PDF with nothing to flatten is copied with no change counted; bad input is refused. */
+  size_t plain_length;
+  uint8_t *plain = make_pdf(1, &plain_length);
+  CHECK(alloo_pdfedit_flatten(plain, plain_length, &flattened) == 1);
+  CHECK(flattened == 0);
+  CHECK(alloo_pdfedit_flatten(NULL, 10, &flattened) == ALLOO_PDFEDIT_ARGUMENT);
+  size_t text_length;
+  uint8_t *text = copy_text("not a PDF at all", &text_length);
+  CHECK(alloo_pdfedit_flatten(text, text_length, NULL) < 0);
+  CHECK(alloo_pdfedit_output_size() == 0);
+  CHECK(alloo_pdfedit_protect(plain, plain_length, "pw", 2, 0) == 1);
+  size_t locked_length;
+  uint8_t *locked = copy_output(&locked_length);
+  CHECK(alloo_pdfedit_flatten(locked, locked_length, NULL) == ALLOO_PDFEDIT_ENCRYPTED);
+
+  alloo_free(locked);
+  alloo_free(text);
+  alloo_free(plain);
+  alloo_free(pdf);
+  alloo_pdfedit_output_free();
+}
+
+static void test_pictures(void) {
+  uint8_t jpeg[256];
+  const size_t jpeg_length = make_jpeg(jpeg, 20, 18);
+  struct bytes jpeg_object = { 0 };
+  char head[160];
+  int n = snprintf(head, sizeof head,
+    "<< /Type /XObject /Subtype /Image /Width 20 /Height 18 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /DCTDecode /Length %zu >>\nstream\n",
+    jpeg_length);
+  append(&jpeg_object, head, (size_t)n);
+  append(&jpeg_object, jpeg, jpeg_length);
+  append(&jpeg_object, "\nendstream", 10);
+
+  const char *image = "<< /Type /XObject /Subtype /Image ";
+  char objects_text[10][400];
+  snprintf(objects_text[0], 400, "<< /Type /Catalog /Pages 2 0 R >>");
+  snprintf(objects_text[1], 400, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  snprintf(objects_text[2], 400, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /XObject << "
+    "/Im1 4 0 R /Im2 5 0 R /Im3 6 0 R /Im4 7 0 R /Im5 8 0 R /Im6 10 0 R /Im7 11 0 R >> >> >>");
+  /* RGB, two pixels: red, green. */
+  snprintf(objects_text[3], 400, "%s/Width 2 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 13 >>\nstream\nFF000000FF00>\nendstream", image);
+  /* 1-bit gray, inverted: 1010 becomes 0, 255, 0, 255. */
+  snprintf(objects_text[4], 400, "%s/Width 4 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 1 /Decode [1 0] /Filter /ASCIIHexDecode /Length 3 >>\nstream\nA0>\nendstream", image);
+  /* Indexed colours: blue, white. */
+  snprintf(objects_text[5], 400, "%s/Width 2 /Height 1 /ColorSpace [/Indexed /DeviceRGB 1 <0000FFFFFFFF>] /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 5 >>\nstream\n0001>\nendstream", image);
+  /* objects_text[6] is the JPEG (object 7). */
+  /* RGB with a soft mask (object 9). */
+  snprintf(objects_text[7], 400, "%s/Width 2 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask 9 0 R /Filter /ASCIIHexDecode /Length 13 >>\nstream\n0000FF0000FF>\nendstream", image);
+  snprintf(objects_text[8], 400, "%s/Width 2 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 5 >>\nstream\nFF80>\nendstream", image);
+  snprintf(objects_text[9], 400, "%s/Width 1 /Height 1 /ColorSpace /DeviceCMYK /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 9 >>\nstream\n00000000>\nendstream", image);
+  const char *jpx = "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /Filter /JPXDecode /Length 4 >>\nstream\nabcd\nendstream";
+
+  const char *objects[11];
+  size_t lengths[11];
+  for (int i = 0; i < 10; i++) { objects[i] = objects_text[i]; lengths[i] = strlen(objects_text[i]); }
+  objects[6] = (const char *)jpeg_object.data;
+  lengths[6] = jpeg_object.length;
+  objects[10] = jpx;
+  lengths[10] = strlen(jpx);
+  size_t length;
+  uint8_t *pdf = build_pdf(objects, lengths, 11, &length);
+  free(jpeg_object.data);
+
+  /* Seven pictures: the soft mask is read with its picture, not on its own. */
+  CHECK(alloo_pdfedit_pictures_open(pdf, length) == 7);
+  uint32_t info[ALLOO_PDFEDIT_PICTURE_INFO];
+  const uint8_t *data;
+
+  CHECK(alloo_pdfedit_picture_info(0, info) == ALLOO_PDFEDIT_OK);
+  CHECK(info[0] == ALLOO_PDFEDIT_IMAGE_PIXELS && info[1] == 2 && info[2] == 1 && info[3] == 3 && info[5] == 0 && info[6] == 0 && info[9] == 1);
+  CHECK(alloo_pdfedit_image_read(0) == 6);
+  data = alloo_pdfedit_output();
+  CHECK(data[0] == 255 && data[1] == 0 && data[2] == 0 && data[3] == 0 && data[4] == 255 && data[5] == 0);
+
+  CHECK(alloo_pdfedit_picture_info(1, info) == ALLOO_PDFEDIT_OK);
+  CHECK(info[0] == ALLOO_PDFEDIT_IMAGE_PIXELS && info[1] == 4 && info[3] == 1);
+  CHECK(alloo_pdfedit_image_read(1) == 4);
+  data = alloo_pdfedit_output();
+  CHECK(data[0] == 0 && data[1] == 255 && data[2] == 0 && data[3] == 255);
+
+  CHECK(alloo_pdfedit_picture_info(2, info) == ALLOO_PDFEDIT_OK);
+  CHECK(info[0] == ALLOO_PDFEDIT_IMAGE_PIXELS && info[3] == 3);
+  CHECK(alloo_pdfedit_image_read(2) == 6);
+  data = alloo_pdfedit_output();
+  CHECK(data[0] == 0 && data[1] == 0 && data[2] == 255 && data[3] == 255 && data[4] == 255 && data[5] == 255);
+
+  /* A JPEG is read byte for byte. */
+  CHECK(alloo_pdfedit_picture_info(3, info) == ALLOO_PDFEDIT_OK);
+  CHECK(info[0] == ALLOO_PDFEDIT_IMAGE_JPEG && info[1] == 20 && info[2] == 18 && info[3] == 1);
+  CHECK(alloo_pdfedit_image_read(3) == (int)jpeg_length);
+  CHECK(memcmp(alloo_pdfedit_output(), jpeg, jpeg_length) == 0);
+  CHECK(alloo_pdfedit_image_mask(3) == ALLOO_PDFEDIT_ARGUMENT);
+
+  CHECK(alloo_pdfedit_picture_info(4, info) == ALLOO_PDFEDIT_OK);
+  CHECK(info[0] == ALLOO_PDFEDIT_IMAGE_PIXELS && info[6] == 1 && info[7] == 2 && info[8] == 1);
+  CHECK(alloo_pdfedit_image_mask(4) == 2);
+  data = alloo_pdfedit_output();
+  CHECK(data[0] == 255 && data[1] == 128);
+
+  /* CMYK and JPEG 2000 are listed with the reason they cannot be saved. */
+  CHECK(alloo_pdfedit_picture_info(5, info) == ALLOO_PDFEDIT_OK);
+  CHECK(info[0] == 0 && info[5] == ALLOO_PDFEDIT_SKIP_CMYK);
+  CHECK(alloo_pdfedit_image_read(5) == ALLOO_PDFEDIT_ARGUMENT);
+  CHECK(alloo_pdfedit_picture_info(6, info) == ALLOO_PDFEDIT_OK);
+  CHECK(info[0] == 0 && info[5] == ALLOO_PDFEDIT_SKIP_JPX);
+  CHECK(alloo_pdfedit_picture_info(7, info) == ALLOO_PDFEDIT_ARGUMENT);
+  CHECK(alloo_pdfedit_picture_info(0, NULL) == ALLOO_PDFEDIT_ARGUMENT);
+  /* Pictures opened for saving cannot be replaced. */
+  CHECK(alloo_pdfedit_image_replace(0, jpeg, jpeg_length, 20, 18) == ALLOO_PDFEDIT_ARGUMENT);
+
+  alloo_pdfedit_compress_close();
+  CHECK(alloo_pdfedit_picture_info(0, info) == ALLOO_PDFEDIT_ARGUMENT);
+  size_t text_length;
+  uint8_t *text = copy_text("not a PDF at all", &text_length);
+  CHECK(alloo_pdfedit_pictures_open(text, text_length) < 0);
+  alloo_pdfedit_output_free();
+}
+
 int main(void) {
   test_merge_select_rotate();
   test_bad_input();
   test_passwords();
   test_repair();
   test_details();
+  test_open_password_blank_size();
+  test_flatten();
+  test_pictures();
   if (failures) {
     fprintf(stderr, "%d check(s) failed\n", failures);
     return 1;

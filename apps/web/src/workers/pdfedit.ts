@@ -3,9 +3,12 @@
 import { serveTasks } from "../../../../packages/worker-runtime/src/index";
 import { createEngineLoader } from "../../../../packages/engine-loader/src/index";
 import manifest from "../generated/wasm-manifest.json";
-import { maxMergeFiles, maxParts, maxPdfTotalBytes } from "../lib/pdf-pages";
+import { baseName, maxMergeFiles, maxParts, maxPdfTotalBytes } from "../lib/pdf-pages";
 import { loadArchive } from "./archive-engine";
 import { compressPdf, type PdfPreset } from "../lib/pdf-compress";
+import { interleave } from "../lib/pdf-scans";
+import { pictureFile, pictureNames, planPictures, skippedSummary } from "../lib/pdf-pictures";
+import { blankSizes, isBlank, maxOrganizePages, type OrganizePage } from "../lib/pdf-organize";
 import type { LockState, PageChoice, PdfDetails, PdfEditEngine, Turn } from "../../../../engines/pdfedit/js/pdfedit";
 
 export interface InspectRequest { file: File }
@@ -30,6 +33,24 @@ export interface CompressPdfRequest { file: File; targetBytes?: number; preset: 
 export interface CompressPdfReply extends PdfReply {
   keptOriginal: boolean; hitTarget: boolean; alreadyUnder: boolean;
   pictures: number; changed: number; quality: number | null; dpi: number | null;
+}
+/**
+ * Organize PDF pages: the chosen PDFs (each with the password it needs, used for this task only)
+ * and the pages to write, in order.
+ */
+export interface OrganizeRequest { sources: { file: File; password?: string }[]; pages: OrganizePage[] }
+/** Front and back scans: one PDF of fronts and one of backs, put in page order. */
+export interface ScansRequest { fronts: File; backs: File; reversed: boolean }
+/** Flatten PDF: how many form fields and comments were drawn into the pages (or dropped as not printed). */
+export interface FlattenReply extends PdfReply { flattened: number }
+/** Save pictures from a PDF: tiny ones (under 16 pixels a side) only when asked; one ZIP or separate files. */
+export interface PicturesRequest { file: File; includeTiny: boolean; zip: boolean }
+export interface PicturesReply {
+  files: { name: string; blob: Blob; width: number; height: number }[];
+  zip?: { name: string; blob: Blob };
+  /** Tiny pictures left out, and a plain line about pictures that could not be read. */
+  tiny: number; skipped: number; skippedText: string;
+  milliseconds: number;
 }
 export type SplitReply =
   | { zip: Blob; files: number; milliseconds: number }
@@ -108,7 +129,101 @@ serveTasks<{
   inspect: InspectRequest; merge: MergeRequest; pages: PagesRequest; rotate: RotateRequest; split: SplitRequest;
   lockState: FileRequest; unlock: UnlockRequest; protect: ProtectRequest; repair: FileRequest;
   details: FileRequest; removeDetails: RemoveDetailsRequest; compress: CompressPdfRequest;
+  organize: OrganizeRequest; scans: ScansRequest; flatten: FileRequest; pictures: PicturesRequest;
 }>(worker, {
+  async pictures({ file, includeTiny, zip }, { signal, progress }): Promise<PicturesReply> {
+    const started = performance.now();
+    const { engine, data } = await bytesOf(file, signal);
+    const files: PicturesReply["files"] = [];
+    let plan;
+    try {
+      plan = planPictures(engine.picturesOpen(data), includeTiny);
+      const names = pictureNames(baseName(file.name), plan.save);
+      for (const [index, picture] of plan.save.entries()) {
+        signal.throwIfAborted();
+        files.push({ name: names[index], blob: await pictureFile(engine, picture), width: picture.width, height: picture.height });
+        progress((index + 1) / plan.save.length * (zip ? 0.8 : 1));
+      }
+    } finally {
+      engine.picturesClose();
+    }
+    const reply: PicturesReply = {
+      files, tiny: plan.tiny, skipped: plan.skipped.length, skippedText: skippedSummary(plan.skipped),
+      milliseconds: 0,
+    };
+    if (zip && files.length > 1) {
+      const archive = await loadArchive(signal);
+      const result = await archive.zip(files.map(({ name, blob }) => ({ path: name, file: blob })), "store", { signal });
+      reply.zip = { name: `${baseName(file.name)}-pictures.zip`, blob: result.blob };
+      reply.files = [];
+    }
+    progress(1);
+    reply.milliseconds = performance.now() - started;
+    return reply;
+  },
+
+  async flatten({ file }, { signal }): Promise<FlattenReply> {
+    const started = performance.now();
+    const { engine, data } = await bytesOf(file, signal);
+    const { bytes, pages, flattened } = engine.flatten(data);
+    return { blob: pdfBlob(bytes), pages, flattened, milliseconds: performance.now() - started };
+  },
+
+  async scans({ fronts, backs, reversed }, { signal, progress }): Promise<PdfReply> {
+    const started = performance.now();
+    return withDocuments([fronts, backs], signal, (engine, documents) => {
+      const order = interleave(engine.pages(documents[0]), engine.pages(documents[1]), reversed);
+      if (!Array.isArray(order)) throw new Error(order.problem);
+      progress(0.5);
+      const bytes = engine.write(order.map(({ side, page }) => ({ document: documents[side], page })));
+      progress(1);
+      return { blob: pdfBlob(bytes), pages: order.length, milliseconds: performance.now() - started };
+    });
+  },
+
+  async organize({ sources, pages }, { signal, progress }): Promise<PdfReply> {
+    const started = performance.now();
+    if (!pages.length) throw new Error("No pages are left. Add or keep at least one page.");
+    if (pages.length > maxOrganizePages) throw new Error("The PDF would have too many pages.");
+    checkSize(sources.map(({ file }) => file));
+    const engine = await loadEngine(signal);
+    const documents: number[] = [];
+    try {
+      for (const { file, password } of sources) {
+        const data = new Uint8Array(await file.arrayBuffer());
+        signal.throwIfAborted();
+        try {
+          documents.push(password ? engine.openWithPassword(data, password) : engine.open(data));
+        } catch (error) {
+          throw sources.length > 1 ? new Error(`${file.name}: ${error instanceof Error ? error.message : "This PDF could not be read."}`) : error;
+        }
+      }
+      progress(0.3);
+      const sizes = blankSizes(pages, (source, page) => engine.pageSize(documents[source], page));
+      const blanks = new Map<string, number>();
+      const choices: PageChoice[] = pages.map((page, index) => {
+        if (!isBlank(page)) {
+          if (documents[page.source] === undefined) throw new Error("A page comes from a PDF that is not open. Start over.");
+          return { document: documents[page.source], page: page.page, turn: page.turn };
+        }
+        const { width, height } = sizes[index]!;
+        const key = `${width}x${height}`;
+        let blank = blanks.get(key);
+        if (blank === undefined) {
+          blank = engine.openBlank(width, height);
+          documents.push(blank);
+          blanks.set(key, blank);
+        }
+        return { document: blank, page: 0, turn: page.turn };
+      });
+      const bytes = engine.write(choices);
+      progress(1);
+      return { blob: pdfBlob(bytes), pages: choices.length, milliseconds: performance.now() - started };
+    } finally {
+      for (const document of documents) engine.close(document);
+    }
+  },
+
   async compress({ file, targetBytes, preset }, { signal, progress }): Promise<CompressPdfReply> {
     const started = performance.now();
     const { engine, data } = await bytesOf(file, signal);
