@@ -2,8 +2,10 @@ import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { formPresets } from "../../lib/form-presets";
 import { takeFile } from "../../lib/saved-data";
 import { cropRect, drawCropFrame, facePosition, listenForCropFrame, type Position } from "../shared/crop-frame";
-import { imageWorker, listenForImages } from "../shared/image-client";
-import { photoLimits, type PhotoPreview, type PhotoResult, type PhotoSettings } from "./settings";
+import { listenForImages } from "../shared/image-client";
+import { photoWorker } from "../shared/photo-worker";
+import { photoPersonFinder } from "../shared/photo-person-finder";
+import { photoLimits, type PhotoPreview, type PhotoRequest, type PhotoResult, type PhotoSettings } from "./settings";
 
 const preset = document.querySelector<HTMLSelectElement>("#photo-preset")!;
 const custom = document.querySelector<HTMLElement>("#photo-custom")!;
@@ -24,12 +26,15 @@ const summary = document.querySelector<HTMLElement>("#photo-summary")!;
 const output = result.querySelector("img")!;
 const padding = document.querySelector<HTMLElement>("#photo-padding")!;
 const download = document.querySelector<HTMLAnchorElement>("#photo-download")!;
-const worker = imageWorker();
+const worker = photoWorker(() => new Worker(new URL("../../workers/photo-for-forms.ts", import.meta.url), { type: "module" }));
+const finder = photoPersonFinder(worker.start);
 
 let file: File | undefined;
 let photo: PhotoPreview | undefined;
 let opening: AbortController | undefined;
 let preparing: AbortController | undefined;
+let finding: AbortController | undefined;
+let findError = "";
 let timer: ReturnType<typeof setTimeout>;
 let previewUrl: string | undefined;
 let outputUrl: string | undefined;
@@ -50,15 +55,22 @@ function showError(message: string) {
   result.hidden = false;
 }
 
-function clearResult() {
-  clearTimeout(timer);
-  preparing?.abort();
-  result.hidden = progress.hidden = true;
+function discardDownload() {
   if (outputUrl) {
     output.removeAttribute("src");
     download.removeAttribute("href");
     URL.revokeObjectURL(outputUrl);
     outputUrl = undefined;
+  }
+}
+
+function clearResult(keepDownload = false) {
+  clearTimeout(timer);
+  preparing?.abort();
+  progress.hidden = true;
+  if (!keepDownload) {
+    result.hidden = true;
+    discardDownload();
   }
 }
 
@@ -70,8 +82,9 @@ function updateFrame(options: PhotoSettings) {
   crop.hidden = false;
 }
 
-function refresh(delay = 0) {
-  clearResult();
+function refresh(delay = 0, keepDownload = false) {
+  clearResult(keepDownload);
+  if (!wantsPerson()) finder.hide();
   if (!photo || !file) return;
   const options = settings();
   try {
@@ -93,17 +106,19 @@ async function prepare(options: PhotoSettings, source: File) {
   progress.value = 0;
   progress.hidden = false;
   try {
-    const response = await runTask<PhotoResult>(worker.start(), "preparePhoto", {
-      settings: options, position, white: white.checked,
-    }, { signal, onProgress: (value) => { progress.value = value; } });
+    const request: PhotoRequest = { settings: options, position, white: white.checked, signature: isSignature() };
+    const response = await runTask<PhotoResult>(worker.start(), "preparePhoto", request,
+      { signal, onProgress: (value) => { progress.value = value; } });
     if (signal.aborted) return;
     const { blob, hitTarget, padded } = response;
     const range = `${options.minKB}–${options.maxKB} KB`;
     const size = `${Number((blob.size / 1024).toFixed(2))} KB`;
     if (!hitTarget) {
+      showBackground(response.background);
       showError(`Could not fit this photo within ${range} at ${options.width} × ${options.height} px. The closest size was ${size}. Try a wider size range.`);
       return;
     }
+    discardDownload();
     outputUrl = URL.createObjectURL(blob);
     output.src = outputUrl;
     download.href = outputUrl;
@@ -114,6 +129,7 @@ async function prepare(options: PhotoSettings, source: File) {
     output.hidden = download.hidden = false;
     result.dataset.state = "done";
     result.hidden = false;
+    showBackground(response.background);
   } catch (error) {
     if (!signal.aborted) showError(error instanceof Error ? error.message : "Could not prepare this photo.");
   } finally {
@@ -121,9 +137,43 @@ async function prepare(options: PhotoSettings, source: File) {
   }
 }
 
+function isSignature() {
+  return formPresets.find(({ id }) => id === preset.value)?.kind === "signature";
+}
+
+function wantsPerson() {
+  return white.checked && !isSignature();
+}
+
+function showBackground(background: PhotoResult["background"]) {
+  if (!wantsPerson()) finder.hide();
+  else if (finding) finder.working("The background is not plain. Finding the person…");
+  else if (background === "busy") finder.show(findError || "The background is not plain.", true);
+  else if (background === "error") finder.show("Could not change the background. The photo keeps its original background.", false);
+  else finder.hide();
+}
+
+finder.button.addEventListener("click", async () => {
+  if (!photo || finding || !wantsPerson()) return;
+  const controller = new AbortController();
+  finding = controller;
+  findError = "";
+  finder.working("The background is not plain. Finding the person…");
+  try {
+    await runTask(worker.start(), "findPerson", undefined, { signal: controller.signal, onProgress: finder.update });
+    if (controller.signal.aborted) return;
+    finding = undefined;
+    if (wantsPerson()) refresh(0, true);
+  } catch (error) {
+    if (controller.signal.aborted) return;
+    finding = undefined;
+    findError = `${error instanceof Error ? error.message : "Could not find the person."} The photo keeps its original background.`;
+    if (wantsPerson()) finder.show(findError, true);
+  }
+});
+
 function resetPosition() {
-  const selected = formPresets.find(({ id }) => id === preset.value);
-  position = selected?.kind === "signature" ? { x: 0.5, y: 0.5 } : facePosition;
+  position = isSignature() ? { x: 0.5, y: 0.5 } : facePosition;
 }
 
 async function add(selection: FileList | File[]) {
@@ -135,6 +185,10 @@ async function add(selection: FileList | File[]) {
   crop.hidden = true;
   warning.hidden = true;
   opening?.abort();
+  finding?.abort();
+  finding = undefined;
+  findError = "";
+  finder.hide();
   clearResult();
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   preview.removeAttribute("src");
@@ -212,6 +266,7 @@ takeFile("/photo-for-forms").then((incoming) => {
 window.addEventListener("pagehide", (event) => {
   if (event.persisted) return;
   opening?.abort();
+  finding?.abort();
   clearResult();
   worker.stop();
   if (previewUrl) URL.revokeObjectURL(previewUrl);

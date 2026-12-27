@@ -1,5 +1,11 @@
 # Changelog
 
+## Any background for passport and form photos
+
+- Photo for forms can put a white background behind a person. Passport photo sheet offers white or light blue and can find each person on the sheet after one press. Plain backdrops change without the extra download.
+- The first use of Find the person downloads files for offline use. Adjusting the crop, photo size, copies, or colour reuses the earlier result. If a photo fails, it can still be saved with its original background.
+- Not done: brush touch-ups in these two tools or choosing between several people in one photo.
+
 ## Favicon maker
 
 - Turn one picture into square, rounded, or circular site icons. Preview them at their actual sizes, save the favicon or the full ZIP, and copy the lines to add to your site.

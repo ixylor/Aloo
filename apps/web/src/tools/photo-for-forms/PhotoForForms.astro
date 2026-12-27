@@ -1,6 +1,7 @@
 ---
 import ImageDrop from "../shared/ImageDrop.astro";
 import CropPreview from "../shared/CropPreview.astro";
+import PhotoPersonFinder from "../shared/PhotoPersonFinder.astro";
 import { formPresets } from "../../lib/form-presets";
 import { maxKB, maxSide } from "./settings";
 ---
@@ -25,6 +26,7 @@ import { maxKB, maxSide } from "./settings";
     <label>Max size (KB) <input id="photo-max" type="number" min="0" max={maxKB} step="any" value="50" required /></label>
   </div>
   <label class="white"><input id="photo-white" type="checkbox" /> White background</label>
+  <PhotoPersonFinder />
 </fieldset>
 <section id="photo-crop" aria-label="Crop" hidden>
   <h2>Adjust crop</h2>

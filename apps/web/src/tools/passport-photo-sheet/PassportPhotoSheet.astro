@@ -5,6 +5,7 @@ import PrintSheets from "../shared/PrintSheets.astro";
 import PrintSizeNote from "../shared/PrintSizeNote.astro";
 import SheetPaper from "../shared/SheetPaper.astro";
 import SheetPhotoList from "../shared/SheetPhotoList.astro";
+import PhotoPersonFinder from "../shared/PhotoPersonFinder.astro";
 ---
 
 <ImageDrop multiple action="Choose photos" />
@@ -37,7 +38,8 @@ import SheetPhotoList from "../shared/SheetPhotoList.astro";
     </label>
     <label class="sheet-check"><input id="sheet-lines" type="checkbox" checked /> Cutting lines</label>
   </div>
-  <p id="sheet-background-help" class="quiet">Background changes work on plain backdrops only.</p>
+  <p id="sheet-background-help" class="quiet">Choose White or Light blue, then use Find the person if a photo has a busy background.</p>
+  <PhotoPersonFinder />
 </fieldset>
 
 <p id="sheet-copies-help" class="quiet" hidden>Leave all counts blank to share one sheet. Once you enter a count, each blank count means one copy.</p>

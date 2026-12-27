@@ -3,10 +3,11 @@ import { maxCopies, maxPeople, maxSheets, photoSheetLayout, photoSizes, type Siz
 import { facePosition, type Position } from "../shared/crop-frame";
 import { faceCropDialog } from "../shared/face-crop-dialog";
 import { photoWorker } from "../shared/photo-worker";
+import { photoPersonFinder } from "../shared/photo-person-finder";
 import { ownSize, sheetPaper } from "../shared/sheet-paper";
 import { sheetPhotos, type SheetPhoto } from "../shared/sheet-photos";
 import { sheetOutput } from "../shared/sheet-output";
-import type { PersonPhoto, SheetRequest, SheetResult } from "./types";
+import type { PersonFailure, PersonPhoto, PersonProgress, PersonSource, SheetRequest, SheetResult } from "./types";
 
 const settings = document.querySelector<HTMLFieldSetElement>("#sheet-settings")!;
 const photoSize = document.querySelector<HTMLSelectElement>("#sheet-photo-size")!;
@@ -27,8 +28,10 @@ const pdf = document.querySelector<HTMLButtonElement>("#sheet-pdf")!;
 const actionStatus = document.querySelector<HTMLElement>("#sheet-action-status")!;
 const worker = photoWorker(() => new Worker(new URL("../../workers/passport-photo-sheet.ts", import.meta.url), { type: "module" }));
 const outputView = sheetOutput({ preview, print, jpg, pdf, actionStatus, startWorker: worker.start, filename: "photo-sheet" });
+const finder = photoPersonFinder(worker.start);
 
 interface Person extends SheetPhoto {
+  id: number;
   position: Position;
   zoom: number;
   name: HTMLInputElement;
@@ -45,6 +48,11 @@ const people = intake.photos;
 const adjustCrop = faceCropDialog(dialog, selectedPhoto, refresh);
 let timer: ReturnType<typeof setTimeout>;
 let preparing: AbortController | undefined;
+let finding: AbortController | undefined;
+let allowedToFind = false;
+let nextId = 0;
+let pending: PersonSource[] = [];
+const findErrors = new Map<number, string>();
 
 function selectedPhoto(): Size {
   return photoSize.value === "own" ? ownSize(ownPhoto) : photoSizes[photoSize.value as keyof typeof photoSizes];
@@ -82,8 +90,8 @@ function plan(): SheetRequest {
   if (!total) throw new Error("Enter at least one copy.");
   if (sheets > maxSheets) throw new Error("These copies need more than 20 sheets. Enter fewer copies.");
   status.textContent = `${total} ${total === 1 ? "photo" : "photos"} on ${sheets} ${sheets === 1 ? "sheet" : "sheets"}`;
-  const photos: PersonPhoto[] = people.map(({ file, position, zoom, name, date }) => ({
-    file, position, zoom, name: name.value, date: date.value,
+  const photos: PersonPhoto[] = people.map(({ id, file, position, zoom, name, date }) => ({
+    id, file, position, zoom, name: name.value, date: date.value,
   }));
   return { people: photos, counts, photo, paper, ...spacing, cuttingLines: lines.checked,
     background: background.value as SheetRequest["background"] };
@@ -91,6 +99,7 @@ function plan(): SheetRequest {
 
 function refresh() {
   clearResult();
+  if (!people.length || background.value === "keep") finder.hide();
   copiesHelp.hidden = result.hidden = !people.length;
   if (!people.length) return;
   delete result.dataset.state;
@@ -118,8 +127,8 @@ async function prepare(request: SheetRequest) {
     });
     if (signal.aborted) return;
     outputView.show(output);
-    if (output.unchangedBackdrops.length) {
-      warning.textContent = `Could not change the background for ${output.unchangedBackdrops.join(", ")}. Use a photo with a plain backdrop.`;
+    if (output.backgroundErrors.length) {
+      warning.textContent = `Could not change the background for ${output.backgroundErrors.join(", ")}. Those photos keep their original backgrounds.`;
       warning.hidden = false;
     }
     if (request.counts.includes(0) && people.every(({ copies }) => copies.value === "")) {
@@ -128,6 +137,7 @@ async function prepare(request: SheetRequest) {
       warning.hidden = false;
     }
     result.dataset.state = "done";
+    showBackground(output.needsPerson);
   } catch (error) {
     if (!signal.aborted) showError((error as Error).message);
   } finally {
@@ -135,7 +145,70 @@ async function prepare(request: SheetRequest) {
   }
 }
 
+function showBackground(ids: number[]) {
+  pending = people.filter(({ id }) => ids.includes(id)).map(({ id, file }) => ({ id, file }));
+  if (!pending.length || background.value === "keep") {
+    finder.hide();
+    return;
+  }
+  if (finding) {
+    finder.resume();
+    return;
+  }
+  const newPhotos = pending.filter(({ id }) => !findErrors.has(id));
+  if (allowedToFind && newPhotos.length) {
+    void findPeople(newPhotos);
+    return;
+  }
+  const failures = pending.flatMap(({ id, file }) => {
+    const reason = findErrors.get(id);
+    return reason ? [`${file.name} — ${reason}`] : [];
+  });
+  finder.show(failures.length
+    ? `${failures.join(" ")} These photos keep their original backgrounds.`
+    : "The background is not plain.", true);
+}
+
+async function findPeople(photos: PersonSource[]) {
+  if (finding || !photos.length || background.value === "keep") return;
+  const controller = new AbortController();
+  finding = controller;
+  allowedToFind = true;
+  const { signal } = controller;
+  finder.working("The background is not plain. Finding each person…");
+  try {
+    const failures = await runTask<PersonFailure[]>(worker.start(), "findPeople", photos, {
+      signal,
+      onProgress: finder.update,
+      onEvent: (value) => {
+        const { name, current, total } = value as PersonProgress;
+        if (background.value !== "keep" && people.length) {
+          finder.working(`The background is not plain. Finding the person in ${name} (${current} of ${total})…`);
+        }
+      },
+    });
+    if (signal.aborted) return;
+    for (const { id } of photos) findErrors.delete(id);
+    for (const { id, reason } of failures) if (people.some((person) => person.id === id)) findErrors.set(id, reason);
+  } catch {
+    if (signal.aborted) return;
+    for (const { id } of photos) if (people.some((person) => person.id === id)) {
+      findErrors.set(id, "Could not find the person. Try again.");
+    }
+  } finally {
+    if (!signal.aborted) {
+      finding = undefined;
+      if (background.value !== "keep") refresh();
+    }
+  }
+}
+
+finder.button.addEventListener("click", () => void findPeople(pending));
+
 function labelPeople() {
+  const ids = people.map(({ id }) => id);
+  void runTask(worker.start(), "keepPeople", ids).catch(() => {});
+  for (const id of findErrors.keys()) if (!ids.includes(id)) findErrors.delete(id);
   for (const { file, name, date } of people) {
     const suffix = people.length > 1 ? ` for ${file.name}` : "";
     name.setAttribute("aria-label", `Name on photo${suffix}`);
@@ -145,7 +218,7 @@ function labelPeople() {
 
 function makePerson(photo: SheetPhoto, row: HTMLLIElement): Person {
   const person: Person = {
-    ...photo, position: facePosition, zoom: 1,
+    ...photo, id: ++nextId, position: facePosition, zoom: 1,
     name: row.querySelector("[data-name]")!, date: row.querySelector("[data-date]")!,
   };
   row.querySelector("[data-adjust]")!.addEventListener("click", () => {
@@ -167,6 +240,7 @@ settings.addEventListener("input", () => {
 window.addEventListener("pagehide", (event) => {
   if (event.persisted) return;
   intake.stop();
+  finding?.abort();
   clearResult();
   worker.stop();
 });

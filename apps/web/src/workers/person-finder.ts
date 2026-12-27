@@ -5,10 +5,10 @@
 import type * as Ort from "onnxruntime-web";
 import type { MaskSession } from "../../../../engines/mask/js/mask";
 import manifest from "../generated/model-manifest.json";
-import { inputTensor, isGzip, joinParts, matteSize, matteToMask, sha256Hex } from "../lib/person-matte";
+import { inputTensor, isGzip, joinParts, matteSize, matteToMask, sha256Hex, type MatteSize } from "../lib/person-matte";
+import { personCache } from "../lib/person-download";
 
 export type Engine = "gpu" | "cpu";
-export const modelCache = `alloo-model-${manifest.version}`;
 
 interface Finder { ort: typeof Ort; session: Ort.InferenceSession; engine: Engine }
 let finder: Promise<Finder> | undefined;
@@ -82,10 +82,10 @@ const runtimeCheck = (sha256: string) => async (bytes: Uint8Array) => {
 
 async function openCache() {
   try {
-    const cache = await caches.open(modelCache);
+    const cache = await caches.open(personCache);
     // Older versions of the files are no longer needed.
     for (const name of await caches.keys()) {
-      if (name.startsWith("alloo-model-") && name !== modelCache) await caches.delete(name);
+      if (name.startsWith("alloo-model-") && name !== personCache) await caches.delete(name);
     }
     return cache;
   } catch {
@@ -159,8 +159,9 @@ function load(signal: AbortSignal, progress?: (value: number) => void): Promise<
   return finder;
 }
 
-/** Fills the session's first guess with the person matte. Returns 0 (no background colours). */
-export async function findPerson(session: MaskSession, signal: AbortSignal, progress?: (value: number) => void) {
+/** Returns one byte per pixel at the person finder's working size. */
+export async function findPersonMask(pixels: Uint8ClampedArray, size: MatteSize, signal: AbortSignal,
+  progress?: (value: number) => void) {
   let ready: Finder;
   try {
     ready = await load(signal, progress);
@@ -169,9 +170,8 @@ export async function findPerson(session: MaskSession, signal: AbortSignal, prog
     throw new FinderUnavailable("This browser could not start the person finder.");
   }
   signal.throwIfAborted();
+  progress?.(100);
   const { ort, session: model, engine } = ready;
-  const size = matteSize(session.width, session.height);
-  const { pixels } = session.preview(size.width, size.height, undefined, true);
   const input = new ort.Tensor("float32", inputTensor(pixels, size), [1, 3, size.paddedHeight, size.paddedWidth]);
   const started = performance.now();
   let output: Ort.Tensor;
@@ -185,6 +185,14 @@ export async function findPerson(session: MaskSession, signal: AbortSignal, prog
   output.dispose();
   lastRun = { engine, seconds: (performance.now() - started) / 1000 };
   signal.throwIfAborted();
-  session.setBase(matteToMask(matte, size), size.width, size.height);
+  return matteToMask(matte, size);
+}
+
+/** Fills the session's first guess with the person matte. Returns 0 (no background colours). */
+export async function findPerson(session: MaskSession, signal: AbortSignal, progress?: (value: number) => void) {
+  const size = matteSize(session.width, session.height);
+  const { pixels } = session.preview(size.width, size.height, undefined, true);
+  const mask = await findPersonMask(pixels, size, signal, progress);
+  session.setBase(mask, size.width, size.height);
   return 0;
 }

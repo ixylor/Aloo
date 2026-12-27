@@ -9,6 +9,7 @@ export interface PhotoRequest {
   settings: PhotoSettings;
   position: Position;
   white: boolean;
+  signature: boolean;
 }
 
 export interface PhotoPreview {
@@ -21,6 +22,7 @@ export interface PhotoResult {
   blob: Blob;
   hitTarget: boolean;
   padded: boolean;
+  background?: "busy" | "error";
 }
 
 export function photoLimits({ width, height, minKB, maxKB: upperKB }: PhotoSettings) {

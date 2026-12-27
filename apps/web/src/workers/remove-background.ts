@@ -3,6 +3,7 @@
 import { serveTasks, type TaskContext } from "../../../../packages/worker-runtime/src/index";
 import type { MaskSession, Rect } from "../../../../engines/mask/js/mask";
 import { createHistory } from "../lib/edit-history";
+import { personFilesReady } from "../lib/person-download";
 import {
   coverRect, parseColour, previewSize,
   type FindRequest, type OpenResult, type PaintRequest, type Patch, type SaveRequest, type ViewResult,
@@ -83,8 +84,9 @@ async function refine() {
 serveTasks<{
   open: File; find: FindRequest; refine: { smooth: boolean }; paint: PaintRequest;
   endStroke: undefined; undo: undefined; redo: undefined; grow: { pixels: number };
-  backdrop: File; save: SaveRequest;
+  backdrop: File; save: SaveRequest; personFilesReady: undefined;
 }>(worker, {
+  personFilesReady,
   async open(file, context) {
     const { signal } = context;
     session?.close();

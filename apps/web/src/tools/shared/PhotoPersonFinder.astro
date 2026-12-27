@@ -1,0 +1,9 @@
+---
+import { personDownloadNote } from "../../lib/person-download";
+---
+<div data-person-finder hidden>
+  <p data-person-status role="status"></p>
+  <p data-person-note class="quiet" hidden>{personDownloadNote}</p>
+  <button type="button">Find the person</button>
+  <Fragment set:html={'<progress max="100" aria-label="Find the person" hidden></progress>'} />
+</div>

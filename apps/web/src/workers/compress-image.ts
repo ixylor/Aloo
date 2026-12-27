@@ -7,7 +7,6 @@ import { compressToTarget } from "../lib/target-size";
 import { encodeCanvas, openImage, saveImage } from "./image";
 import { loadBinary } from "./binary";
 import { zipImages } from "./archive-engine";
-import { openPhoto, preparePhoto } from "./photo-for-forms";
 import { inspectResize, resize } from "./resize-image";
 import { openCrop, saveCrop } from "./crop-image";
 import { openTurnPreview, saveTurn, type TurnRequest } from "./rotate-flip-image";
@@ -16,7 +15,6 @@ import type { WatermarkRequest, WatermarkSettings } from "./watermark-image";
 import type { Adjustments } from "../lib/adjust";
 import type { CropRect } from "../tools/shared/crop-frame";
 import type { ResizeRequest } from "../tools/resize-image/settings";
-import type { PhotoRequest } from "../tools/photo-for-forms/settings";
 import { chooseJpegEncoder } from "../lib/jpeg-encoder";
 import { imageFormats, maxBytes, type CompressRequest, type ImageFormat, type ZipEntry } from "../tools/compress-image/types";
 
@@ -32,7 +30,7 @@ function loadJpeg(signal: AbortSignal) {
 }
 
 serveTasks<{
-  compress: CompressRequest; zip: ZipEntry[]; openPhoto: File; preparePhoto: PhotoRequest;
+  compress: CompressRequest; zip: ZipEntry[];
   inspectResize: File; resize: ResizeRequest;
   openCrop: File; saveCrop: CropRect;
   openTurnPreview: File; saveTurn: TurnRequest;
@@ -41,8 +39,6 @@ serveTasks<{
   convert: { file: File; type: ImageFormat | "image/avif" };
   removeDetails: File;
 }>(worker, {
-  openPhoto,
-  preparePhoto,
   inspectResize,
   resize,
   openCrop,

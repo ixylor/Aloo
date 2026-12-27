@@ -255,8 +255,7 @@ function showSource() {
 /** Shows the download note only until the files are kept on this device. */
 async function checkDownloaded() {
   try {
-    const cache = await caches.open(peoplePanel.dataset.cache!);
-    if (await cache.match(peoplePanel.dataset.key!)) downloadNote.hidden = true;
+    if (await runTask<boolean>(startWorker(), "personFilesReady", undefined)) downloadNote.hidden = true;
   } catch {
     // Without the Cache API the note stays, which is still true.
   }

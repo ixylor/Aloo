@@ -2,8 +2,12 @@ import type { Size } from "../../lib/photo-sheet";
 import type { Position } from "../shared/crop-frame";
 import type { SheetOutput } from "../shared/sheet-types";
 
-export interface PersonPhoto {
+export interface PersonSource {
+  id: number;
   file: File;
+}
+
+export interface PersonPhoto extends PersonSource {
   position: Position;
   zoom: number;
   name: string;
@@ -22,5 +26,17 @@ export interface SheetRequest {
 }
 
 export interface SheetResult extends SheetOutput {
-  unchangedBackdrops: string[];
+  needsPerson: number[];
+  backgroundErrors: string[];
+}
+
+export interface PersonFailure {
+  id: number;
+  reason: string;
+}
+
+export interface PersonProgress {
+  name: string;
+  current: number;
+  total: number;
 }

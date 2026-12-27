@@ -1,13 +1,7 @@
 ---
 import ImageDrop from "../shared/ImageDrop.astro";
 import { tolerance } from "./settings";
-import { megabytes } from "../../lib/person-matte";
-import models from "../../generated/model-manifest.json";
-
-// The larger of the two ways to run the model, so the note never says less than it downloads.
-const download = models.model.bytes + Math.max(
-  models.cpu.wasm.bytes + 130_000, models.gpu.wasm.bytes + 130_000,
-);
+import { personDownloadNote } from "../../lib/person-download";
 ---
 <ImageDrop action="Choose a photo" accept="image/jpeg,image/png,image/webp" />
 <p id="bg-status" role="status"></p>
@@ -18,8 +12,8 @@ const download = models.model.bytes + Math.max(
     <label><input type="radio" name="bg-source" value="plain" checked /> Plain background (wall, sheet, studio)</label>
     <label><input type="radio" name="bg-source" value="people" /> Automatic for people</label>
   </fieldset>
-  <div id="bg-people" data-cache={`alloo-model-${models.version}`} data-key={models.model.parts[0].url} hidden>
-    <p class="quiet" id="bg-people-note">Finds the person in the photo and removes everything else, using the MODNet model on this device. <span id="bg-download">This downloads {megabytes(download)} once, then works offline.</span></p>
+  <div id="bg-people" hidden>
+    <p class="quiet" id="bg-people-note">Finds the person in the photo on this device. <span id="bg-download">{personDownloadNote}</span></p>
     <button type="button" id="bg-find" disabled>Find the person</button>
     <p class="quiet" id="bg-engine" hidden></p>
   </div>
