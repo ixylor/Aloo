@@ -4,6 +4,10 @@
 
 - Paste names or addresses, choose a ready size or enter your own, and preview up to three sheets. Print up to 50 A4 sheets or save them as a PDF from the print window. Start at a later sticker on a used sheet or adjust where the labels print. The list stays in the tab.
 - Not done: pictures or QR codes on labels, reading Excel files, and paper other than A4. Not yet tried on a real sticker sheet.
+## Send files: steadier pairing
+
+- On a busy device the connection could open before the page had been told the other device's answer was taken in. The sender then had no fingerprint for the matching words and wrongly said "Couldn't read a file". The page now waits up to 5 seconds for both fingerprints, reads any SHA hash the browser uses (including the hash name in the words), and says "Couldn't read a file" only when a file really can't be read.
+- The words are worked out a new way, so both devices need the same version of the page to show matching words.
 
 ## Hide part of a picture
 
