@@ -26,6 +26,12 @@ async function receiveWithCode(context: BrowserContext, code: string) {
   return receiver;
 }
 
+/** The sender checks the words and says yes; the receiver accepts the files. */
+async function approve(sender: Page, receiver: Page) {
+  await sender.getByRole("button", { name: "Send to this device" }).click({ timeout: 30_000 });
+  await receiver.getByRole("button", { name: /^Receive \d+ files? \(/ }).click();
+}
+
 async function saved(page: Page, name: string) {
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: `Save ${name}` }).click()]);
   const chunks: Buffer[] = [];
@@ -40,6 +46,7 @@ test("two devices pair with a code and send two files, checked byte for byte", a
   const { sender, code } = await startSending(context, [file("note.txt", small), file("big.bin", big)]);
   await expect(sender.locator("#pair-qr")).toBeVisible();
   const receiver = await receiveWithCode(context, code);
+  await approve(sender, receiver);
 
   await expect(receiver.locator("#send-status").filter({ hasText: /All 2 files received and verified/ })).toBeVisible({ timeout: 60_000 });
   await expect(sender.locator("#send-status").filter({ hasText: /All 2 files sent and verified/ })).toBeVisible();
@@ -66,6 +73,7 @@ test("the link from the QR code connects, and either side can cancel mid-transfe
 
   const receiver = await context.newPage();
   await receiver.goto(link!);
+  await approve(sender, receiver);
   await expect(receiver.locator("#send-status")).toHaveText(/Receiving 1 file/, { timeout: 30_000 });
   await receiver.getByRole("button", { name: "Cancel" }).click();
   await expect(receiver.locator("#send-status")).toHaveText("Transfer cancelled.");
@@ -79,6 +87,7 @@ test("the sender can cancel too", async ({ context }, testInfo) => {
   writeFileSync(path, randomBytes(96 * 1024 * 1024));
   const { sender, code } = await startSending(context, path);
   const receiver = await receiveWithCode(context, code);
+  await approve(sender, receiver);
   await expect(sender.locator("#send-status")).toHaveText(/Sending 1 file/, { timeout: 30_000 });
   await sender.getByRole("button", { name: "Cancel" }).click();
   await expect(sender.locator("#send-status")).toHaveText("Transfer cancelled.");
@@ -109,4 +118,49 @@ test("a file chosen on the homepage is ready to send", async ({ page }) => {
   await expect(page).toHaveURL(/\/send-files/);
   await expect(page.locator("#pair-code")).toHaveText(/^\d{3} \d{3}$/);
   await expect(page.locator("#send-status")).toContainText("Waiting for the other device… 1 file, 2 B.");
+});
+
+test("nothing is sent until the sender says yes to the right device, and a code works once", async ({ context }) => {
+  test.setTimeout(90_000);
+  const { sender, code } = await startSending(context, [file("secret-plans.txt", Buffer.from("top secret"))]);
+  const receiver = await receiveWithCode(context, code);
+
+  // Both screens show the same four words; the sender also sees what kind of device it is.
+  await expect(sender.getByRole("button", { name: "Send to this device" })).toBeVisible({ timeout: 30_000 });
+  await expect(receiver.locator("#verify-words")).toHaveText(/^[a-z]+ [a-z]+ [a-z]+ [a-z]+$/);
+  await expect(sender.locator("#verify-words")).toHaveText((await receiver.locator("#verify-words").textContent())!);
+  await expect(sender.locator("#verify-intro")).toHaveText(/^(Windows computer|Mac|Linux computer|Android phone|Android tablet) · Chrome wants to receive your files\.$/);
+  await expect(receiver.locator("#send-status")).toHaveText("Connected. Waiting for the other device to say yes…");
+
+  // Before the sender says yes, the receiver knows nothing about the files.
+  await expect(receiver.locator("#file-list li")).toHaveCount(0);
+  await expect(receiver.getByText("secret-plans.txt")).toHaveCount(0);
+
+  // The code no longer works for anyone else.
+  const third = await receiveWithCode(context, code);
+  await expect(third.locator("#send-status")).toHaveText(new RegExp(`No one is sending with code ${code}`));
+
+  // "Not this device" turns it away and makes a new code.
+  await sender.getByRole("button", { name: "Not this device" }).click();
+  await expect(receiver.locator("#send-status")).toHaveText("The sending device didn't accept this connection. Ask for a new code.");
+  await expect(sender.locator("#send-status")).toContainText("That device was turned away. Here is a new code.");
+  await expect(sender.locator("#pair-code")).toHaveText(/^\d{3} \d{3}$/);
+  const newCode = (await sender.locator("#pair-code").textContent())!.replace(" ", "");
+  expect(newCode).not.toBe(code);
+  await expect(receiver.getByText("secret-plans.txt")).toHaveCount(0);
+  await expect(receiver.getByRole("link", { name: /^Save/ })).toHaveCount(0);
+});
+
+test("the receiver sees the list and can decline", async ({ context }) => {
+  test.setTimeout(90_000);
+  const { sender, code } = await startSending(context, [file("a.txt", Buffer.from("aaa")), file("b.txt", Buffer.from("bb"))]);
+  const receiver = await receiveWithCode(context, code);
+  await sender.getByRole("button", { name: "Send to this device" }).click({ timeout: 30_000 });
+  await expect(receiver.getByRole("button", { name: "Receive 2 files (5 B)" })).toBeVisible();
+  await expect(receiver.locator("#file-list li")).toHaveCount(2);
+  await expect(sender.locator("#send-status")).toHaveText("Waiting for the other device to accept the files…");
+  await receiver.getByRole("button", { name: "Don’t receive" }).click();
+  await expect(receiver.locator("#send-status")).toHaveText("You chose not to receive the files.");
+  await expect(sender.locator("#send-status")).toHaveText("The other device chose not to receive the files.");
+  await expect(receiver.getByRole("link", { name: /^Save/ })).toHaveCount(0);
 });

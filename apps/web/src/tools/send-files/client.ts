@@ -3,9 +3,11 @@ import { formatBytes } from "../../lib/format";
 import { takeFile } from "../../lib/saved-data";
 import { qrPath } from "../../lib/qr";
 import {
-  chunks, cleanCode, describeRoute, encodeControl, iceServers, messages, parseControl, readSize,
-  roomFromHash, signalUrl, timeLeft, transferStats, uniqueNames, waitForRoom, type Control, type FileInfo,
+  checkTransfer, chunks, cleanCode, describeDevice, describeRoute, encodeControl, fingerprintOf, iceServers, listMessages,
+  maxFiles, messages, parseControl, pieceSize, readSize, receiveWindow, roomFromHash, signalUrl, timeLeft, transferStats,
+  uniqueNames, verificationWords, waitForRoom, type Control, type FileInfo,
 } from "../../lib/send-files";
+import { cleanMessage } from "../../../../../services/signaling/src/rooms";
 import { listenForImages } from "../shared/image-client";
 import type { HashFinish, HashUpdate } from "../../workers/send-hash";
 
@@ -29,6 +31,16 @@ const cancelButton = $<HTMLButtonElement>("#cancel");
 const againButton = $<HTMLButtonElement>("#again");
 const fileList = $<HTMLUListElement>("#file-list");
 const folderPicker = $<HTMLInputElement>("#folder");
+const verify = $<HTMLElement>("#verify");
+const verifyIntro = $<HTMLElement>("#verify-intro");
+const verifyWords = $<HTMLElement>("#verify-words");
+const verifyNote = $<HTMLElement>("#verify-note");
+const verifyActions = $<HTMLElement>("#verify-actions");
+const approveButton = $<HTMLButtonElement>("#approve");
+const refuseButton = $<HTMLButtonElement>("#refuse");
+const offerActions = $<HTMLElement>("#offer-actions");
+const acceptButton = $<HTMLButtonElement>("#accept");
+const declineButton = $<HTMLButtonElement>("#decline");
 
 $<HTMLElement>("#pair-site").textContent = `${location.host}/send-files`;
 
@@ -89,6 +101,9 @@ function newSession() {
   transfer.hidden = true;
   route.hidden = true;
   pairing.hidden = true;
+  verify.hidden = true;
+  verifyActions.hidden = true;
+  offerActions.hidden = true;
   againButton.hidden = true;
   cancelButton.hidden = false;
   totalProgress.value = 0;
@@ -104,11 +119,20 @@ function endSession() {
   current.abort.abort(new DOMException("Stopped", "AbortError"));
   clearTimeout(current.timer);
   current.socket?.close(1000);
-  // Give a cancel message time to leave before the connection closes.
-  setTimeout(() => {
+  // Give a last message (cancel, turned away) time to arrive: it waits behind any data still on
+  // its way, and the other device closes the connection once it has read it. After 3 seconds the
+  // connection is closed anyway.
+  const close = () => {
     current.channel?.close();
     current.peer?.close();
-  }, current.channel?.readyState === "open" ? 300 : 0);
+  };
+  const channel = current.channel;
+  if (channel?.readyState !== "open") return close();
+  const timer = setTimeout(close, 3000);
+  channel.addEventListener("close", () => {
+    clearTimeout(timer);
+    close();
+  }, { once: true });
 }
 
 function fail(text: string) {
@@ -117,6 +141,8 @@ function fail(text: string) {
   endSession();
   show(text, "error");
   pairing.hidden = true;
+  verify.hidden = true;
+  offerActions.hidden = true;
   cancelButton.hidden = true;
   againButton.hidden = false;
 }
@@ -141,7 +167,7 @@ function signal(message: object) {
 
 const reasons: Record<string, string> = {
   "not-found": messages.expired, full: messages.full, taken: messages.full,
-  expired: messages.expired, "slow-down": messages.slowDown,
+  expired: messages.expired, "slow-down": messages.slowDown, used: messages.full, locked: messages.locked,
 };
 
 /** Connects to the pairing server and handles its messages until the devices are connected. */
@@ -158,10 +184,16 @@ function openSocket(current: Session, room: string, role: "send" | "receive", on
     } catch {
       return;
     }
+    if (!message || typeof message !== "object") return;
     if (message.type === "error") {
       if (message.reason === "slow-down" && current.channel) return;
-      fail(reasons[message.reason ?? ""] ?? messages.noServer);
-    } else onPeer(message);
+      fail(reasons[String(message.reason)] ?? messages.noServer);
+    } else if (["joined", "peer-joined", "peer-left"].includes(message.type)) onPeer({ type: message.type });
+    else {
+      // Connection messages from the other device are checked again here, as they were on the server.
+      const cleaned = cleanMessage(event.data, role === "send" ? "receive" : "send");
+      if (cleaned.ok) onPeer(JSON.parse(cleaned.text));
+    }
   });
   socket.addEventListener("close", (event) => {
     if (session !== current || current.channel?.readyState === "open" || current.finished) return;
@@ -171,7 +203,7 @@ function openSocket(current: Session, room: string, role: "send" | "receive", on
   });
 }
 
-function makePeer(current: Session, onChannel: (channel: RTCDataChannel) => void) {
+function makePeer(current: Session, onChannel: (channel: RTCDataChannel, peer: RTCPeerConnection) => void) {
   if (!("RTCPeerConnection" in window)) {
     fail(messages.noWebRtc);
     return undefined;
@@ -202,7 +234,7 @@ function makePeer(current: Session, onChannel: (channel: RTCDataChannel) => void
       current.socket?.close(1000);
       pairing.hidden = true;
       void showRoute(current, peer);
-      onChannel(channel);
+      onChannel(channel, peer);
     }, { once: true });
     channel.addEventListener("close", () => {
       if (session === current && !current.finished) fail(messages.lost);
@@ -289,11 +321,72 @@ function setRow(row: Row, text: string, state?: "done" | "error") {
   if (state) row.progress.remove();
 }
 
+// ---- Checking the other device. ----
+
+/** The words both devices show, from both fingerprints (the sender's first). */
+function wordsFor(peer: RTCPeerConnection, role: "send" | "receive") {
+  const local = fingerprintOf(peer.localDescription?.sdp ?? "");
+  const remote = fingerprintOf(peer.remoteDescription?.sdp ?? "");
+  return role === "send" ? verificationWords(local, remote) : verificationWords(remote, local);
+}
+
+/** Collects control messages from the other device in order, so a step can wait for the next
+ * one. A cancel ends the session at any time. */
+function inbox(current: Session, channel: RTCDataChannel, direct: (message: Control) => boolean) {
+  const queue: Control[] = [];
+  let waiter: ((message: Control) => void) | undefined;
+  channel.addEventListener("message", (event) => {
+    if (session !== current || current.finished || typeof event.data !== "string") return;
+    const message = parseControl(event.data);
+    if (!message) return;
+    if (message.t === "cancel") return fail(messages.cancelledThere);
+    if (direct(message)) return;
+    if (waiter) {
+      const resolve = waiter;
+      waiter = undefined;
+      resolve(message);
+    } else if (queue.push(message) > 64) fail(messages.lost);
+  });
+  return {
+    next() {
+      if (queue.length) return Promise.resolve(queue.shift()!);
+      return new Promise<Control>((resolve, reject) => {
+        const { signal } = current.abort;
+        if (signal.aborted) return reject(signal.reason);
+        waiter = resolve;
+        signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      });
+    },
+  };
+}
+
+/** Resolves when one of the buttons is pressed, with its index. */
+function choice(current: Session, buttons: HTMLButtonElement[]) {
+  return new Promise<number>((resolve, reject) => {
+    const { signal } = current.abort;
+    const listeners = buttons.map((button, index) => () => {
+      done();
+      resolve(index);
+    });
+    const done = () => buttons.forEach((button, index) => button.removeEventListener("click", listeners[index]));
+    buttons.forEach((button, index) => button.addEventListener("click", listeners[index]));
+    signal.addEventListener("abort", () => {
+      done();
+      reject(signal.reason);
+    }, { once: true });
+  });
+}
+
+const count = (n: number) => (n === 1 ? "1 file" : `${n.toLocaleString("en")} files`);
+
 // ---- Sending. ----
 
-async function startSending(files: File[]) {
+async function startSending(files: File[], note = "") {
   if (!files.length) return;
   const current = newSession();
+  const list = files.map((file) => ({ name: file.webkitRelativePath || file.name, size: file.size }));
+  const problem = checkTransfer(list);
+  if (problem) return fail(problem);
   show("Getting a code…");
   let created: { code: string; room: string };
   try {
@@ -301,6 +394,7 @@ async function startSending(files: File[]) {
     if (response.status === 429) return fail(messages.slowDown);
     if (!response.ok) throw new Error(String(response.status));
     created = await response.json();
+    if (!/^\d{6}$/.test(created.code) || !/^[0-9a-f]{32}$/.test(created.room)) throw new Error("Unexpected reply.");
   } catch {
     if (session === current) fail(messages.noServer);
     return;
@@ -310,28 +404,27 @@ async function startSending(files: File[]) {
   const link = `${location.origin}/send-files#room=${created.room}`;
   pairLink.href = link;
   pairing.hidden = false;
-  show(`Waiting for the other device… ${files.length === 1 ? "1 file" : `${files.length} files`}, ${formatBytes(files.reduce((sum, file) => sum + file.size, 0))}.`);
+  show(`${note ? note + " " : ""}Waiting for the other device… ${count(files.length)}, ${formatBytes(list.reduce((sum, file) => sum + file.size, 0))}.`);
   void drawQr(link, current);
 
   openSocket(current, created.room, "send", async (message) => {
     if (message.type === "peer-joined") {
-      const made = makePeer(current, (channel) => void sendAll(current, channel, files));
+      const made = makePeer(current, (channel, peer) => void sendAll(current, channel, peer, files, list));
       if (!made) return;
       made.ready(made.peer.createDataChannel("files", { ordered: true }));
       const offer = await made.peer.createOffer();
       await made.peer.setLocalDescription(offer);
-      signal({ type: "offer", description: made.peer.localDescription });
-    } else if (message.type === "answer" && current.peer) {
+      signal({ type: "offer", description: { type: "offer", sdp: made.peer.localDescription!.sdp } });
+    } else if (message.type === "answer" && current.peer && !current.peer.remoteDescription) {
       await current.peer.setRemoteDescription(message.description as RTCSessionDescriptionInit).catch(() => fail(messages.noDirect));
       await flushIce(current);
     } else if (message.type === "ice") {
       await addIce(current, message.candidate as RTCIceCandidateInit);
-    } else if (message.type === "peer-left" && current.channel?.readyState !== "open") {
-      clearTimeout(current.timer);
-      current.peer?.close();
-      current.peer = undefined;
-      current.channel = undefined;
-      show("The other device left. Waiting for a device…");
+    } else if (message.type === "peer-left" && current.channel?.readyState !== "open"
+      && (!current.peer || ["new", "failed", "closed"].includes(current.peer.connectionState))) {
+      // A code works for one device only, so a device that left before connecting needs a new
+      // code. (One that is still connecting is given until the connection timer runs out.)
+      void startSending(files, "The other device left. Here is a new code.");
     }
   });
 }
@@ -349,30 +442,78 @@ async function drawQr(link: string, current: Session) {
   }
 }
 
-async function sendAll(current: Session, channel: RTCDataChannel, files: File[]) {
+async function sendAll(current: Session, channel: RTCDataChannel, peer: RTCPeerConnection, files: File[], list: FileInfo[]) {
   const { signal: stop } = current.abort;
-  const list = files.map((file) => ({ name: file.webkitRelativePath || file.name, size: file.size }));
   const total = list.reduce((sum, file) => sum + file.size, 0);
   const checked = new Map<number, boolean>();
-  makeRows(current, list, list.map(({ name }) => name));
-  show(`Sending ${files.length === 1 ? "1 file" : `${files.length} files`}…`);
-  const progress = progressReporter(total);
+  let acked = 0;
+  let onAck: (() => void) | undefined;
   let allChecked: () => void;
   const everyFileChecked = new Promise<void>((resolve) => { allChecked = resolve; });
+  let sending = false;
 
-  channel.addEventListener("message", (event) => {
-    if (typeof event.data !== "string" || session !== current) return;
-    const message = parseControl(event.data);
-    if (message?.t === "cancel") return fail(messages.cancelledThere);
-    if (message?.t !== "checked" || !current.rows[message.i] || checked.has(message.i)) return;
+  const messagesIn = inbox(current, channel, (message) => {
+    if (!sending) return false;
+    if (message.t === "ack") {
+      acked = Math.max(acked, message.n);
+      onAck?.();
+      return true;
+    }
+    if (message.t !== "checked" || !current.rows[message.i] || checked.has(message.i)) return true;
     checked.set(message.i, message.ok);
-    setRow(current.rows[message.i], message.ok ? "Verified" : "Didn't arrive intact", message.ok ? "done" : "error");
+    setRow(current.rows[message.i], message.ok ? "Verified" : messages.changed, message.ok ? "done" : "error");
     if (checked.size === files.length) allChecked();
+    return true;
+  });
+  /** Waits until the receiver has stored enough that sending more stays within its window. */
+  const roomAtReceiver = (sent: number) => new Promise<void>((resolve, reject) => {
+    const check = () => {
+      if (stop.aborted) return reject(stop.reason);
+      if (channel.readyState !== "open") return reject(new Error("The connection closed."));
+      if (sent - acked <= receiveWindow) {
+        onAck = undefined;
+        resolve();
+      }
+    };
+    onAck = check;
+    check();
   });
 
-  let done = 0;
   try {
-    channel.send(encodeControl({ t: "list", files: list }));
+    // 1. The receiving device says what it is; the sender checks the words and decides.
+    show("Connected. Checking the other device…");
+    const words = await wordsFor(peer, "send");
+    let hello: Control;
+    do hello = await messagesIn.next(); while (hello.t !== "hello");
+    if (session !== current) return;
+    verifyIntro.textContent = `${hello.device} wants to receive your files.`;
+    verifyWords.textContent = words;
+    verifyNote.textContent = "Check that the other device shows the same words. If it doesn’t, or you don’t know this device, press Not this device.";
+    verifyActions.hidden = false;
+    verify.hidden = false;
+    show("Is this the right device?");
+    approveButton.focus();
+    if (await choice(current, [approveButton, refuseButton]) === 1) {
+      channel.send(encodeControl({ t: "reject" }));
+      void startSending(files, messages.turnedAway);
+      return;
+    }
+    verify.hidden = true;
+
+    // 2. Only now does the other device learn the names and sizes, and it accepts or declines.
+    for (const part of listMessages(list)) channel.send(encodeControl(part));
+    show("Waiting for the other device to accept the files…");
+    let answer: Control;
+    do answer = await messagesIn.next(); while (answer.t !== "accept" && answer.t !== "decline");
+    if (answer.t === "decline") return fail(messages.declinedThere);
+
+    // 3. The files.
+    sending = true;
+    makeRows(current, list, list.map(({ name }) => name));
+    show(`Sending ${count(files.length)}…`);
+    const progress = progressReporter(total);
+    const piece = pieceSize(peer.sctp?.maxMessageSize);
+    let done = 0;
     for (const [index, file] of files.entries()) {
       const row = current.rows[index];
       const hash = hasher();
@@ -384,9 +525,10 @@ async function sendAll(current: Session, channel: RTCDataChannel, files: File[])
           const buffer = await next;
           stop.throwIfAborted();
           if (offset + readSize < file.size) next = file.slice(offset + readSize, offset + 2 * readSize).arrayBuffer();
-          for (const piece of chunks(new Uint8Array(buffer))) {
+          await roomAtReceiver(done + buffer.byteLength);
+          for (const bytes of chunks(new Uint8Array(buffer), piece)) {
             await waitForRoom(channel, stop);
-            channel.send(piece);
+            channel.send(bytes);
           }
           done += buffer.byteLength;
           row.progress.value = file.size ? (offset + buffer.byteLength) / file.size : 1;
@@ -408,10 +550,11 @@ async function sendAll(current: Session, channel: RTCDataChannel, files: File[])
     await everyFileChecked;
     if (session !== current) return;
     const bad = [...checked.values()].filter((ok) => !ok).length;
-    if (bad) fail(`${bad === 1 ? "1 file" : `${bad} files`} didn't arrive intact. Try sending again.`);
-    else finish(`All ${files.length === 1 ? "1 file" : `${files.length} files`} sent and verified · ${progress.summary(total)}`);
+    if (bad) fail(`${count(bad)} didn't arrive intact. Try sending again.`);
+    else finish(`All ${count(files.length)} sent and verified · ${progress.summary(total)}`);
   } catch (error) {
     if (session !== current || current.finished) return;
+    if (error instanceof DOMException && error.name === "AbortError") return;
     fail(error instanceof Error && error.message === "The connection closed." ? messages.lost : "Couldn't read a file to send it. Choose the files again.");
   }
 }
@@ -428,6 +571,7 @@ async function receiveByCode(code: string) {
     if (response.status === 429) return fail(messages.slowDown);
     if (!response.ok) throw new Error(String(response.status));
     ({ room } = await response.json());
+    if (!/^[0-9a-f]{32}$/.test(room)) throw new Error("Unexpected reply.");
   } catch {
     if (session === current) fail(messages.noServer);
     return;
@@ -439,15 +583,15 @@ function join(current: Session, room: string) {
   show("Looking for the other device…");
   openSocket(current, room, "receive", async (message) => {
     if (message.type === "joined") show("Connecting to the other device…");
-    else if (message.type === "offer") {
-      const made = makePeer(current, (channel) => receiveAll(current, channel));
+    else if (message.type === "offer" && !current.peer) {
+      const made = makePeer(current, (channel, peer) => void receiveAll(current, channel, peer));
       if (!made) return;
       made.peer.addEventListener("datachannel", (event) => made.ready(event.channel), { once: true });
       try {
         await made.peer.setRemoteDescription(message.description as RTCSessionDescriptionInit);
         await flushIce(current);
         await made.peer.setLocalDescription(await made.peer.createAnswer());
-        signal({ type: "answer", description: made.peer.localDescription });
+        signal({ type: "answer", description: { type: "answer", sdp: made.peer.localDescription!.sdp } });
       } catch {
         fail(messages.noDirect);
       }
@@ -469,16 +613,18 @@ interface Incoming {
   hash: ReturnType<typeof hasher>;
 }
 
-function receiveAll(current: Session, channel: RTCDataChannel) {
-  let list: FileInfo[] | undefined;
+async function receiveAll(current: Session, channel: RTCDataChannel, peer: RTCPeerConnection) {
+  let list: FileInfo[] = [];
+  let expected: { count: number; bytes: number } | undefined;
   let names: string[] = [];
+  let accepted = false;
   let incoming: Incoming | undefined;
   let nextIndex = 0;
   let total = 0;
   let done = 0;
+  let stored = 0;
   let progress: ReturnType<typeof progressReporter> | undefined;
   const checks: Promise<boolean>[] = [];
-  show("Connected. Waiting for the files…");
 
   const broken = () => {
     try {
@@ -494,24 +640,28 @@ function receiveAll(current: Session, channel: RTCDataChannel) {
     if (!file.pending.length) return;
     file.parts.push(new Blob(file.pending));
     const parts = file.pending;
+    const bytes = file.pendingBytes;
     file.pending = [];
     file.pendingBytes = 0;
-    file.hash.add(parts).catch(() => {});
+    // Tell the sender once this part is stored and checked, so it never runs far ahead.
+    file.hash.add(parts).then(() => {
+      stored += bytes;
+      if (session === current && channel.readyState === "open") channel.send(encodeControl({ t: "ack", n: stored }));
+    }).catch(() => {});
   }
 
-  async function check(file: Incoming, expected: string) {
+  async function check(file: Incoming, sha256: string) {
     const row = current.rows[file.index];
     setRow(row, "checking");
     let ok = false;
     try {
-      ok = (await file.hash.finish()) === expected;
+      ok = (await file.hash.finish()) === sha256;
     } catch {
       ok = false;
     }
     if (session !== current) return ok;
     if (ok) {
-      const blob = new Blob(file.parts);
-      const url = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(new Blob(file.parts));
       row.url = url;
       setRow(row, "Verified", "done");
       const save = document.createElement("a");
@@ -522,17 +672,45 @@ function receiveAll(current: Session, channel: RTCDataChannel) {
       save.setAttribute("aria-label", `Save ${names[file.index]}`);
       row.item.append(save);
     } else {
-      setRow(row, "Didn't arrive intact — ask for it to be sent again", "error");
+      // A file that doesn't match is never offered for saving.
+      file.parts = [];
+      setRow(row, messages.changed, "error");
     }
     if (channel.readyState === "open") channel.send(encodeControl({ t: "checked", i: file.index, ok }));
     return ok;
+  }
+
+  async function offered() {
+    total = expected!.bytes;
+    names = uniqueNames(list.map(({ name }) => name));
+    makeRows(current, list, names);
+    verify.hidden = true;
+    acceptButton.textContent = `Receive ${count(list.length)} (${formatBytes(total)})`;
+    offerActions.hidden = false;
+    show("Check the files below.");
+    acceptButton.focus();
+    let picked: number;
+    try {
+      picked = await choice(current, [acceptButton, declineButton]);
+    } catch {
+      return;
+    }
+    offerActions.hidden = true;
+    if (picked === 1) {
+      channel.send(encodeControl({ t: "decline" }));
+      return fail(messages.declinedHere);
+    }
+    accepted = true;
+    progress = progressReporter(total);
+    channel.send(encodeControl({ t: "accept" }));
+    show(`Receiving ${count(list.length)}, ${formatBytes(total)}…`);
   }
 
   channel.addEventListener("message", async (event) => {
     if (session !== current || current.finished) return;
     if (typeof event.data !== "string") {
       const data = event.data as ArrayBuffer;
-      if (!incoming || incoming.received + data.byteLength > incoming.size) return broken();
+      if (!accepted || !incoming || incoming.received + data.byteLength > incoming.size) return broken();
       incoming.pending.push(data);
       incoming.received += data.byteLength;
       incoming.pendingBytes += data.byteLength;
@@ -542,20 +720,33 @@ function receiveAll(current: Session, channel: RTCDataChannel) {
       progress?.update(done);
       return;
     }
-    const message = parseControl(event.data) as Control | null;
+    const message = parseControl(event.data);
     if (!message) return broken();
     switch (message.t) {
       case "list":
-        if (list) return broken();
-        list = message.files;
-        names = uniqueNames(list.map(({ name }) => name));
-        total = list.reduce((sum, file) => sum + file.size, 0);
-        makeRows(current, list, names);
-        progress = progressReporter(total);
-        show(`Receiving ${list.length === 1 ? "1 file" : `${list.length} files`}, ${formatBytes(total)}…`);
-        return;
+      case "more": {
+        const complete = expected && list.length === expected.count;
+        if ((message.t === "list") === !!expected || complete) return broken();
+        if (message.t === "list") {
+          const sum = message.files.reduce((all, file) => all + file.size, 0);
+          expected = { count: message.count ?? message.files.length, bytes: message.bytes ?? sum };
+        }
+        if (list.length + message.files.length > Math.min(expected!.count, maxFiles)) return broken();
+        list = list.concat(message.files);
+        if (list.length < expected!.count) return;
+        // The announced total must be exactly the sum of the sizes.
+        if (list.reduce((all, file) => all + file.size, 0) !== expected!.bytes) return broken();
+        const problem = checkTransfer(list);
+        if (problem) {
+          channel.send(encodeControl({ t: "decline" }));
+          return fail(problem);
+        }
+        return void offered();
+      }
+      case "reject":
+        return fail(messages.notAccepted);
       case "file":
-        if (!list || incoming || message.i !== nextIndex || list[message.i]?.size !== message.size) return broken();
+        if (!accepted || incoming || message.i !== nextIndex || list[message.i]?.size !== message.size) return broken();
         nextIndex++;
         incoming = { index: message.i, size: message.size, received: 0, parts: [], pending: [], pendingBytes: 0, hash: hasher() };
         setRow(current.rows[message.i], "receiving");
@@ -569,13 +760,13 @@ function receiveAll(current: Session, channel: RTCDataChannel) {
         return;
       }
       case "done": {
-        if (!list || incoming || nextIndex !== list.length) return broken();
+        if (!accepted || incoming || nextIndex !== list.length) return broken();
         progress?.update(total, true);
         const results = await Promise.all(checks);
         if (session !== current) return;
         const bad = results.filter((ok) => !ok).length;
-        if (bad) fail(`${bad === 1 ? "1 file" : `${bad} files`} didn't arrive intact. Ask for ${bad === 1 ? "it" : "them"} to be sent again.`);
-        else finish(`All ${list.length === 1 ? "1 file" : `${list.length} files`} received and verified · ${progress!.summary(total)}. Press Save to keep ${list.length === 1 ? "it" : "each one"}.`);
+        if (bad) fail(`${count(bad)} didn't arrive intact. Ask for ${bad === 1 ? "it" : "them"} to be sent again.`);
+        else finish(`All ${count(list.length)} received and verified · ${progress!.summary(total)}. Press Save to keep ${list.length === 1 ? "it" : "each one"}.`);
         return;
       }
       case "cancel":
@@ -585,6 +776,20 @@ function receiveAll(current: Session, channel: RTCDataChannel) {
         return;
     }
   });
+
+  // Say what this device is, and show the words to compare with the sending device.
+  channel.send(encodeControl({ t: "hello", device: describeDevice(navigator.userAgent) }));
+  try {
+    const words = await wordsFor(peer, "receive");
+    if (session !== current || accepted || list.length) return;
+    verifyIntro.textContent = "Check that the sending device shows these words:";
+    verifyWords.textContent = words;
+    verifyNote.textContent = "Waiting for the other device to say yes…";
+    verify.hidden = false;
+    show("Connected. Waiting for the other device to say yes…");
+  } catch {
+    if (session === current) broken();
+  }
 }
 
 // ---- Page wiring. ----

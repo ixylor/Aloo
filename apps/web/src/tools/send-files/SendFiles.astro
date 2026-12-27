@@ -33,15 +33,28 @@ import ImageDrop from "../shared/ImageDrop.astro";
 </form>
 
 <p id="send-status" role="status"></p>
+<section id="verify" aria-label="Check the other device" hidden>
+  <p id="verify-intro"></p>
+  <p id="verify-words" class="words"></p>
+  <p id="verify-note"></p>
+  <p id="verify-actions" hidden>
+    <button type="button" class="primary" id="approve">Send to this device</button>
+    <button type="button" id="refuse">Not this device</button>
+  </p>
+</section>
 <p id="send-route" hidden></p>
 <section id="transfer" aria-label="Transfer" hidden>
   <p><progress id="total-progress" max="1" value="0" aria-label="All files"></progress></p>
   <p id="total-note"></p>
+  <p id="offer-actions" hidden>
+    <button type="button" class="primary" id="accept">Receive</button>
+    <button type="button" id="decline">Don’t receive</button>
+  </p>
   <p><button type="button" id="cancel">Cancel</button> <button type="button" id="again" hidden>Send or receive more</button></p>
   <ul id="file-list" class="plain"></ul>
 </section>
 
-<p class="quiet">Files go directly from one device to the other. Alloo’s small pairing server only introduces the two devices: it passes a short connection message between them and never sees your files. If your networks don’t allow a direct connection, the transfer can’t start — there is no relay. Every file is checked with SHA-256 when it arrives.</p>
+<p class="quiet">Files go directly from one device to the other. Alloo’s small pairing server only introduces the two devices: it passes a short connection message between them and never sees your files. If your networks don’t allow a direct connection, the transfer can’t start — there is no relay. Nothing is sent until you choose the device and it accepts the files. Every file is checked with SHA-256 when it arrives.</p>
 <style>
   .modes { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem }
   .send-folder { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem }
@@ -52,6 +65,9 @@ import ImageDrop from "../shared/ImageDrop.astro";
   #send-status[data-state=error] { color: light-dark(#92211b, #ffc3be); background: light-dark(#fdecea, #442526); padding: .5rem .85rem; border-radius: .75rem }
   #send-status[data-state=done] { color: light-dark(#0e6146, #b5eed8); background: light-dark(#eaf6f0, #15352b); padding: .5rem .85rem; border-radius: .75rem }
   #send-route { font-weight: 650 }
+  #verify { padding: .75rem 1rem; border: 2px solid var(--line); border-radius: .75rem }
+  #verify p { margin-block: .35rem }
+  .words { font: 700 clamp(1.4rem, 5vw, 1.9rem)/1.2 ui-monospace, monospace; letter-spacing: .04em }
   #total-progress, #file-list :global(progress) { inline-size: 100% }
   #file-list :global(li) { padding: .6rem .85rem; border-radius: .75rem; background: var(--quiet) }
   #file-list :global(li[data-state=done]) { background: light-dark(#eaf6f0, #15352b); color: light-dark(#0e6146, #b5eed8) }
