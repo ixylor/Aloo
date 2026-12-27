@@ -50,8 +50,11 @@ describe("origins", () => {
   });
   it("allows the site and pages on this computer only", () => {
     expect(originAllowed("https://alloo.app", allowed)).toBe(true);
-    expect(originAllowed("http://localhost:4322", allowed)).toBe(true);
-    expect(originAllowed("http://127.0.0.1", allowed)).toBe(true);
+    // Pages on this computer only when the server runs for local development.
+    expect(originAllowed("http://localhost:4322", allowed, true)).toBe(true);
+    expect(originAllowed("http://127.0.0.1", allowed, true)).toBe(true);
+    expect(originAllowed("http://localhost:4322", allowed)).toBe(false);
+    expect(originAllowed("http://127.0.0.1", allowed)).toBe(false);
     for (const bad of [null, "", "http://alloo.app", "https://alloo.app.evil.example", "https://evil.example",
       "http://localhost.evil.example", "http://localhost:4322/path", "null"]) {
       expect(originAllowed(bad, allowed), String(bad)).toBe(false);

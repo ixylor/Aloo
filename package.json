@@ -15,7 +15,7 @@
     "bench": "node benchmarks/run.mjs",
     "check": "pnpm build:wasm && pnpm typecheck && pnpm build && pnpm test && pnpm test:native && pnpm test:e2e",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "signal:dev": "wrangler dev --config services/signaling/wrangler.toml --port 8789 --ip 127.0.0.1"
+    "signal:dev": "wrangler dev --config services/signaling/wrangler.toml --port 8789 --ip 127.0.0.1 --var ALLOW_LOCAL:1"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

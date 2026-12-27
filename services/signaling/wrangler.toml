@@ -20,3 +20,11 @@ class_name = "Code"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room", "Code"]
+
+[[durable_objects.bindings]]
+name = "GUARDS"
+class_name = "Guard"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Guard"]
