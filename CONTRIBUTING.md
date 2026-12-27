@@ -31,10 +31,11 @@ Use the toolchain and install commands in the [README](README.md#development).
 3. Put the Astro view and `client.ts` in `apps/web/src/tools/<id>/`. Use
    `apps/web/src/workers/` for shared workers or a `worker.ts` beside the client for a
    tool-specific worker. Put shared helpers in `apps/web/src/lib/`.
-4. Import the view in `apps/web/src/pages/[tool].astro` and map the ID in `views`. Use
-   `limits` for tool-specific limits copy. The shared tool layout supplies the image default.
+4. Put tool-specific limits copy in `limits` in `apps/web/src/layouts/ToolPage.astro`. The shared
+   tool layout supplies the image default.
 5. When the tool works, add the ID to the available list in
-   `packages/tool-registry/src/index.ts` so Astro builds the page. Add the ID to the `built`
+   `packages/tool-registry/src/index.ts` and create `apps/web/src/pages/<id>.astro` (copy another
+   tool's page file and change the ID and the import). Add the ID to the `built`
    list in `tests/unit/registry.test.ts` to match. Run the checks below and add the tool to
    the README.
 

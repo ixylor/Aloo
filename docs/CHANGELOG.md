@@ -338,3 +338,7 @@
 - Measured 16.5 KB (Video to GIF) and 16.9 KB (Trim audio) gzipped before adding a file, including HTML, CSS and JavaScript.
 - Changed one existing browser test: "searching for a planned tool says it is coming" searched for "video to gif", which is now available; it now searches for "pdf pages to pictures" and expects PDF to images, still planned (that planned tool gained the keywords "pages" and "pictures"). Its checks are otherwise unchanged.
 - Not done yet: no MP3 output (no LGPL MP3 encoder); GIFs are made in one go, so long or large ones need a lot of memory and time (making colours from all frames keeps them all); no threads or SIMD, so the GIF step is slow on long clips; videos in AV1, ProRes and other kinds not listed are not opened; WAV files deeper than 16 bits are saved as 16-bit WAV when cut ("Same as the original" or WAV) — use FLAC to keep 24 bits; copied cuts start and end on whole packets (about 20–50 ms for compressed sound); no speed measurements on phones.
+
+## Smaller pages
+
+- Every tool page carried the styles of all tools and the security hashes of all pages, and grew each time a tool was added. Each tool now has its own page file, and each page's Content-Security-Policy lists only its own styles and scripts. The HTML of Send files went from 11.4 KB to 5.2 KB gzipped, Word counter from 10.8 KB to 4.9 KB. Screenshots of all 48 addresses, in light at 1000 px and dark at 360 px, are identical before and after.

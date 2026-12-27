@@ -1,5 +1,6 @@
 import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
+import ownHashes from "./own-hashes.mjs";
 
 const site = "https://alloo.app";
 
@@ -9,7 +10,7 @@ export default defineConfig({
   compressHTML: true,
   build: { inlineStylesheets: "always" },
   vite: { worker: { format: "es" } },
-  integrations: [sitemap()],
+  integrations: [sitemap(), ownHashes()],
   security: {
     csp: {
       directives: [

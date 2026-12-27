@@ -19,7 +19,7 @@
 
 ## One job through the browser
 
-1. The `/file-type-detector` route uses `apps/web/src/pages/[tool].astro` to render
+1. `apps/web/src/pages/file-type-detector.astro` renders
    `apps/web/src/tools/file-type-detector/FileTypeDetector.astro`, which imports `./client`.
 2. The tool's `client.ts` starts `apps/web/src/workers/file-type.ts` and sends the file to it
    as a `detect` task with `runTask`.
@@ -38,12 +38,13 @@ offline flags, related tools, status, and popularity flag. The engine label is m
 The client and worker imports determine which engines actually run.
 
 The homepage uses the registry for tool lists, search data, and file suggestions.
-The base layout uses it for navigation labels. The route uses it for static paths,
-category labels, and related tools. The registry has no engine imports.
+The base layout uses it for page data. `apps/web/src/layouts/ToolPage.astro` uses it for
+category labels and related tools. The registry has no engine imports.
 
-`availableTools()` supplies `getStaticPaths()` in `apps/web/src/pages/[tool].astro`. Each
-`available` ID gets a static page at `/<id>` using the matching component in `views`.
-A `soon` tool can appear as a planned entry and has no tool page.
+Each `available` tool has its own page file, `apps/web/src/pages/<id>.astro`, which puts the
+tool's view inside `ToolPage.astro`. Separate files keep every page to the styles and code of its
+own tool, so pages do not grow when tools are added. `tests/unit/tool-pages.test.ts` checks that
+the page files match the registry. A `soon` tool can appear as a planned entry and has no page.
 
 ## Worker runtime
 
@@ -158,8 +159,9 @@ The site ships no font files.
 
 `apps/web/astro.config.mjs` sets the per-page Content Security Policy (CSP). Pages receive
 it in a meta tag. The default connection policy is same-origin. The Send files route
-adds its pairing endpoints in `apps/web/src/pages/[tool].astro`. The base layout
-adds hashes for its inline scripts.
+adds its pairing endpoints in `apps/web/src/layouts/ToolPage.astro`. The base layout
+adds hashes for its inline scripts. After the build, `apps/web/own-hashes.mjs` keeps only each
+page's own style and script hashes, and fails the build if one is missing.
 
 `apps/web/public/_headers` sets response headers for Cloudflare Pages. They include
 `nosniff`, a no-referrer policy, restricted browser permissions, an opener policy,
