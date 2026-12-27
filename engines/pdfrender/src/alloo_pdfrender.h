@@ -76,6 +76,33 @@ const float *alloo_pdfrender_text_boxes(void);
 /* Frees the last text read. */
 void alloo_pdfrender_text_release(void);
 
+/* Floats per word given by alloo_pdfrender_words. */
+#define ALLOO_PDFRENDER_WORD_FLOATS 7
+
+/* Reads the words of page `page` (from 0), for laying the page out again. Each word is followed
+   by U+000A in the text units; spaces are left out, and letters far apart with no space between
+   them (such as table cells) are separate words. A word broken with a hyphen at the end of a
+   line ends with "-". For each word, ALLOO_PDFRENDER_WORD_FLOATS floats give: left, top, right,
+   bottom (in points from the top left corner of the page as shown, after its rotation), the
+   height of its tallest letter as the font draws it (a measure of the font size), its line
+   number (from 0, counted as alloo_pdfrender_text counts lines) and 1 when most of its letters
+   are bold (else 0). A word with no drawn letters has a box of zeros. Returns the number of
+   code units or an error. alloo_pdfrender_text_units and alloo_pdfrender_text_boxes then give
+   the words and alloo_pdfrender_text_lines how many there are; they replace any text read
+   before and are freed in the same way. */
+int32_t alloo_pdfrender_words(int32_t page);
+
+/* Most pictures alloo_pdfrender_pictures lists on one page. */
+#define ALLOO_PDFRENDER_MAX_PICTURES 4096
+
+/* Lists the pictures drawn on page `page` (from 0), including those inside form groups, in the
+   order they are drawn. For each, four floats give left, top, right, bottom in points from the
+   top left corner of the page as shown. Returns how many (0 or more) or an error. The list stays
+   until the next call, alloo_pdfrender_pictures_release or alloo_pdfrender_close. */
+int32_t alloo_pdfrender_pictures(int32_t page);
+const float *alloo_pdfrender_picture_boxes(void);
+void alloo_pdfrender_pictures_release(void);
+
 /* Closes the open document (if any) and frees its picture and text. */
 void alloo_pdfrender_close(void);
 

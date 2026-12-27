@@ -28,10 +28,27 @@ interface PdfRenderExports extends WebAssembly.Exports {
   alloo_pdfrender_text_lines(): number;
   alloo_pdfrender_text_boxes(): number;
   alloo_pdfrender_text_release(): void;
+  alloo_pdfrender_words(page: number): number;
+  alloo_pdfrender_pictures(page: number): number;
+  alloo_pdfrender_picture_boxes(): number;
+  alloo_pdfrender_pictures_release(): void;
 }
 
 /** One line of a page's text and the box around it, in points from the page's bottom left corner. */
 export interface TextLine { text: string; left: number; top: number; right: number; bottom: number }
+
+/** A box in points from the top left corner of the page as shown (after its own rotation). */
+export interface ShownBox { left: number; top: number; right: number; bottom: number }
+
+/**
+ * One word of a page: its box, the height of its tallest letter as the font draws it (about the
+ * font size), its line (from 0) and whether it is bold. A word with no drawn letters has a box of zeros.
+ */
+export interface PageWord extends ShownBox { text: string; size: number; line: number; bold: boolean }
+
+/** ALLOO_PDFRENDER_WORD_FLOATS and ALLOO_PDFRENDER_MAX_PICTURES. */
+const wordFloats = 7;
+export const maxPagePictures = 4096;
 
 /** ALLOO_PDFRENDER_MAX_PIXELS and ALLOO_PDFRENDER_MAX_SIDE. */
 export const maxRenderPixels = 64 * 1024 * 1024;
@@ -230,6 +247,50 @@ export async function createPdfRenderEngine(bytes: Uint8Array | ArrayBuffer) {
           }));
         } finally {
           exports.alloo_pdfrender_text_release();
+        }
+      });
+    },
+
+    /** The words of a page with their boxes and sizes, for laying the page out again. A scan gives none. */
+    pageWords(page: number): PageWord[] {
+      return call((exports) => {
+        const units = check(exports.alloo_pdfrender_words(page));
+        try {
+          if (!units) return [];
+          const pointer = exports.alloo_pdfrender_text_units() >>> 0;
+          const count = exports.alloo_pdfrender_text_lines();
+          const boxes = exports.alloo_pdfrender_text_boxes() >>> 0;
+          const text = new TextDecoder("utf-16le").decode(new Uint8Array(exports.memory.buffer, pointer, units * 2).slice());
+          const parts = text.split("\n");
+          // Every word ends with a line break, so the last part is empty.
+          if (parts.length !== count + 1 || parts[count] !== "") throw new PdfRenderError("damaged");
+          const view = new Float32Array(exports.memory.buffer.slice(boxes, boxes + count * wordFloats * 4));
+          return parts.slice(0, count).map((word, index) => {
+            const at = index * wordFloats;
+            return {
+              text: word, left: view[at], top: view[at + 1], right: view[at + 2], bottom: view[at + 3],
+              size: view[at + 4], line: view[at + 5], bold: view[at + 6] === 1,
+            };
+          });
+        } finally {
+          exports.alloo_pdfrender_text_release();
+        }
+      });
+    },
+
+    /** The boxes of the pictures drawn on a page, in drawing order. */
+    pagePictures(page: number): ShownBox[] {
+      return call((exports) => {
+        const count = check(exports.alloo_pdfrender_pictures(page));
+        try {
+          if (!count) return [];
+          const boxes = exports.alloo_pdfrender_picture_boxes() >>> 0;
+          const view = new Float32Array(exports.memory.buffer.slice(boxes, boxes + count * 16));
+          return Array.from({ length: count }, (_, index) => ({
+            left: view[index * 4], top: view[index * 4 + 1], right: view[index * 4 + 2], bottom: view[index * 4 + 3],
+          }));
+        } finally {
+          exports.alloo_pdfrender_pictures_release();
         }
       });
     },

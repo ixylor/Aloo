@@ -219,6 +219,8 @@ export const pdfrenderExports = [
   "alloo_pdfrender_pixels", "alloo_pdfrender_width", "alloo_pdfrender_height",
   "alloo_pdfrender_release", "alloo_pdfrender_text", "alloo_pdfrender_text_units",
   "alloo_pdfrender_text_lines", "alloo_pdfrender_text_boxes", "alloo_pdfrender_text_release",
+  "alloo_pdfrender_words", "alloo_pdfrender_pictures", "alloo_pdfrender_picture_boxes",
+  "alloo_pdfrender_pictures_release",
 ];
 
 async function wasmObjects(zig, options) {

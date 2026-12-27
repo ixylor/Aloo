@@ -470,11 +470,131 @@ static void test_text(void) {
   alloo_free(pdf);
 }
 
+/* Words of the text page: each with a box from the top left corner, a size, a line and no bold. */
+static void test_words(void) {
+  size_t length;
+  uint8_t *pdf = text_pdf(&length);
+  CHECK(alloo_pdfrender_words(0) == ALLOO_PDFRENDER_BAD_ARGUMENT);
+  CHECK(alloo_pdfrender_open(pdf, (uint32_t)length, NULL) == 2);
+  const char *english = "Hello\nworld\nsecond\nline\nNew\npara\ninfor-\nmation\n";
+  static const uint16_t hindi[] = { 0x092D, 0x093E, 0x0930, 0x0924, 0x0915, 0x094D, 0x0937, 0x000A };
+  const int32_t units = alloo_pdfrender_words(0);
+  CHECK(units == (int32_t)(strlen(english) + 8));
+  if (units == (int32_t)(strlen(english) + 8)) CHECK(text_is(english, hindi, 8));
+  CHECK(alloo_pdfrender_text_lines() == 9);
+  const float *boxes = alloo_pdfrender_text_boxes();
+  static const float lines[] = { 0, 0, 1, 1, 2, 2, 3, 4, 5 };
+  if (boxes && alloo_pdfrender_text_lines() == 9) {
+    for (int word = 0; word < 9; word++) {
+      const float *box = boxes + word * ALLOO_PDFRENDER_WORD_FLOATS;
+      CHECK(box[0] >= 71 && box[2] > box[0] && box[2] < 300);
+      CHECK(box[3] > box[1]);
+      CHECK(box[4] > 9 && box[4] < 16);
+      CHECK(box[5] == lines[word]);
+      CHECK(box[6] == 0);
+    }
+    /* "Hello" sits about 92 points from the top (792 - 700) and "world" to its right. */
+    CHECK(boxes[3] > 88 && boxes[3] < 96 && boxes[1] > 78 && boxes[1] < 92);
+    CHECK(boxes[ALLOO_PDFRENDER_WORD_FLOATS] > boxes[2]);
+  }
+  CHECK(alloo_pdfrender_words(1) == 0);
+  CHECK(alloo_pdfrender_text_lines() == 0);
+  CHECK(alloo_pdfrender_words(2) == ALLOO_PDFRENDER_BAD_ARGUMENT);
+  CHECK(alloo_pdfrender_text_units() == NULL);
+  CHECK(alloo_pdfrender_pictures(0) == 0);
+  alloo_pdfrender_close();
+  alloo_free(pdf);
+
+  /* Table cells drawn apart with no space are separate words; a bold font is marked; a picture
+     drawn on the page and one inside a form group are listed with their boxes. */
+  const char *content =
+    "BT /F1 12 Tf 72 700 Td (Name) Tj 150 0 Td (12,345.50) Tj ET\n"
+    "BT /F2 20 Tf 72 740 Td (Title) Tj ET\n"
+    "q 100 0 0 50 72 600 cm /Im1 Do Q\n"
+    "q 1 0 0 1 300 300 cm /Fm1 Do Q";
+  char page_content[512], image[512], form[512];
+  snprintf(page_content, sizeof page_content, "%s", stream_object("", content));
+  snprintf(image, sizeof image, "%s", stream_object(
+    "/Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode",
+    "FF000000FF000000FFFFFFFF>"));
+  snprintf(form, sizeof form, "%s", stream_object(
+    "/Type /XObject /Subtype /Form /BBox [0 0 100 100] /Matrix [1 0 0 1 10 10] /Resources << /XObject << /Im1 6 0 R >> >>",
+    "q 20 0 0 20 0 0 cm /Im1 Do Q"));
+  const char *objects[] = {
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> /XObject << /Im1 6 0 R /Fm1 7 0 R >> >> /Contents 8 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
+    image,
+    form,
+    page_content,
+  };
+  pdf = objects_pdf(objects, 8, &length);
+  CHECK(alloo_pdfrender_open(pdf, (uint32_t)length, NULL) == 1);
+  CHECK(alloo_pdfrender_words(0) > 0);
+  const int32_t count = alloo_pdfrender_text_lines();
+  const uint16_t *got = alloo_pdfrender_text_units();
+  int title = -1, name = -1, amount = -1;
+  int start = 0;
+  for (int word = 0, at = 0; word < count && got; at++) {
+    if (got[at] != '\n') continue;
+    const int size = at - start;
+    if (size == 5 && got[start] == 'T') title = word;
+    if (size == 4 && got[start] == 'N') name = word;
+    if (size == 9 && got[start] == '1') amount = word;
+    word++;
+    start = at + 1;
+  }
+  CHECK(title >= 0 && name >= 0 && amount >= 0);
+  boxes = alloo_pdfrender_text_boxes();
+  if (title >= 0 && name >= 0 && amount >= 0) {
+    const float *t = boxes + title * ALLOO_PDFRENDER_WORD_FLOATS;
+    const float *n = boxes + name * ALLOO_PDFRENDER_WORD_FLOATS;
+    const float *a = boxes + amount * ALLOO_PDFRENDER_WORD_FLOATS;
+    CHECK(t[6] == 1 && n[6] == 0 && a[6] == 0);
+    CHECK(t[4] > n[4] * 1.4f);
+    CHECK(a[0] > 215 && a[0] < 230);
+    CHECK(n[5] == a[5]);
+  }
+  CHECK(alloo_pdfrender_pictures(0) == 2);
+  const float *pictures = alloo_pdfrender_picture_boxes();
+  if (pictures && alloo_pdfrender_pictures(0) == 2) {
+    pictures = alloo_pdfrender_picture_boxes();
+    CHECK(pictures[0] > 71 && pictures[0] < 73 && pictures[2] > 171 && pictures[2] < 173);
+    CHECK(pictures[1] > 141 && pictures[1] < 143 && pictures[3] > 191 && pictures[3] < 193);
+    CHECK(pictures[4] > 309 && pictures[4] < 311 && pictures[6] > 329 && pictures[6] < 331);
+    CHECK(pictures[5] > 461 && pictures[5] < 463 && pictures[7] > 481 && pictures[7] < 483);
+  }
+  alloo_pdfrender_pictures_release();
+  CHECK(alloo_pdfrender_picture_boxes() == NULL);
+  CHECK(alloo_pdfrender_pictures(1) == ALLOO_PDFRENDER_BAD_ARGUMENT);
+  CHECK(alloo_pdfrender_pictures(0) == 2);
+  alloo_pdfrender_close();
+  CHECK(alloo_pdfrender_picture_boxes() == NULL);
+  CHECK(alloo_pdfrender_pictures(0) == ALLOO_PDFRENDER_BAD_ARGUMENT);
+
+  /* Every cut-short copy reads without trouble or is reported damaged. */
+  for (size_t cut = 1; cut < length; cut += length / 61 + 1) {
+    const int32_t pages = alloo_pdfrender_open(pdf, (uint32_t)cut, NULL);
+    CHECK(pages >= 0 || pages == ALLOO_PDFRENDER_DAMAGED);
+    for (int32_t page = 0; page < pages; page++) {
+      const int32_t read = alloo_pdfrender_words(page);
+      CHECK(read >= 0 || read == ALLOO_PDFRENDER_DAMAGED);
+      const int32_t found = alloo_pdfrender_pictures(page);
+      CHECK(found >= 0 || found == ALLOO_PDFRENDER_DAMAGED);
+    }
+  }
+  alloo_pdfrender_close();
+  alloo_free(pdf);
+}
+
 int main(void) {
   test_render();
   test_damaged();
   test_password();
   test_text();
+  test_words();
   if (failures) {
     fprintf(stderr, "%d pdfrender check(s) failed\n", failures);
     return 1;
