@@ -1,0 +1,56 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop accept="application/pdf,.pdf" action="Choose a PDF" />
+<p id="pdf-file" hidden></p>
+<form id="ocr-password" hidden>
+  <label>Password of this PDF
+    <input id="ocr-password-input" type="password" autocomplete="off" spellcheck="false" required />
+  </label>
+  <label class="ocr-check"><input id="ocr-password-show" type="checkbox" /> Show password</label>
+  <button type="submit">Use this password</button>
+</form>
+<fieldset id="ocr-options">
+  <legend>Options</legend>
+  <label>Language of the text
+    <select id="ocr-language">
+      <option value="eng">English</option>
+      <option value="hin">Hindi</option>
+      <option value="eng+hin">English + Hindi</option>
+    </select>
+  </label>
+  <label><input type="radio" name="ocr-output" value="pdf" checked /> Searchable PDF: the same pages, with text you can find and copy</label>
+  <label><input type="radio" name="ocr-output" value="txt" /> Text only (.txt)</label>
+  <label class="ocr-check"><input id="ocr-skip" type="checkbox" checked /> Leave pages that already have text as they are</label>
+</fieldset>
+<p id="ocr-notice" class="quiet"></p>
+<p class="ocr-actions">
+  <button type="button" id="ocr-go" class="primary" disabled>Read the text</button>
+  <button type="button" id="ocr-stop" hidden>Stop</button>
+</p>
+<p id="ocr-status" role="status"></p>
+<div><progress id="ocr-progress" max="1" value="0" aria-label="Reading pages" hidden></progress></div>
+<section aria-label="Result" id="ocr-result" hidden>
+  <p id="ocr-summary"></p>
+  <p class="ocr-actions"><a id="ocr-download" class="download" href="#" download>Download</a></p>
+  <label for="ocr-output">Text found</label>
+  <textarea id="ocr-output" rows="12" readonly spellcheck="false"></textarea>
+  <p class="ocr-actions"><button type="button" id="ocr-copy">Copy text</button></p>
+</section>
+<p class="quiet">Pages are read on this device. Clear, straight scans at a normal size read best; handwriting is not read.</p>
+<style>
+  #ocr-options label { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; min-block-size: 2rem }
+  #ocr-password { display: grid; gap: .5rem; justify-items: start; margin-block: .75rem }
+  #ocr-password-input { display: block; inline-size: min(100%, 20rem) }
+  .ocr-check { display: flex; gap: .4rem; align-items: center; min-block-size: 2rem }
+  #ocr-progress { inline-size: 100% }
+  #ocr-output {
+    display: block; inline-size: 100%; box-sizing: border-box; min-block-size: 12rem; margin-block: .25rem .5rem;
+    padding: .6rem .75rem; font: inherit; color: inherit; background: var(--quiet); border: 1.5px solid var(--line);
+    border-radius: .75rem; resize: vertical;
+  }
+  .ocr-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center }
+</style>
+<script>
+  import "./client";
+</script>
