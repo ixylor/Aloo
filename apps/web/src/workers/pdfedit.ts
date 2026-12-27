@@ -5,7 +5,7 @@ import { createEngineLoader } from "../../../../packages/engine-loader/src/index
 import manifest from "../generated/wasm-manifest.json";
 import { maxMergeFiles, maxParts, maxPdfTotalBytes } from "../lib/pdf-pages";
 import { loadArchive } from "./archive-engine";
-import type { PageChoice, PdfEditEngine, Turn } from "../../../../engines/pdfedit/js/pdfedit";
+import type { LockState, PageChoice, PdfDetails, PdfEditEngine, Turn } from "../../../../engines/pdfedit/js/pdfedit";
 
 export interface InspectRequest { file: File }
 export interface InspectReply { pages: number }
@@ -15,6 +15,15 @@ export interface PdfReply { blob: Blob; pages: number; milliseconds: number }
 export interface PagesRequest { file: File; pages: number[] }
 export interface RotateRequest { file: File; turns: Turn[] }
 export interface SplitRequest { file: File; parts: { name: string; pages: number[] }[]; zip: boolean }
+/** For unlock, protect, repair and details: one PDF up to 1 GB. */
+export interface FileRequest { file: File }
+export interface LockReply { state: LockState }
+/** The password is used for this one task and never kept. */
+export interface UnlockRequest { file: File; password: string }
+export interface ProtectRequest { file: File; password: string; print: boolean; copy: boolean }
+export interface RepairReply extends PdfReply { index: boolean; other: boolean }
+export type DetailsReply = PdfDetails;
+export interface RemoveDetailsRequest { file: File; thumbnails: boolean }
 export type SplitReply =
   | { zip: Blob; files: number; milliseconds: number }
   | { parts: { name: string; blob: Blob; pages: number }[]; milliseconds: number };
@@ -59,6 +68,15 @@ async function withDocuments<T>(files: File[], signal: AbortSignal,
   }
 }
 
+/** Reads one file for a one-shot engine call. */
+async function bytesOf(file: File, signal: AbortSignal) {
+  checkSize([file]);
+  const engine = await loadEngine(signal);
+  const data = new Uint8Array(await file.arrayBuffer());
+  signal.throwIfAborted();
+  return { engine, data };
+}
+
 function pdfBlob(bytes: Uint8Array) {
   return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "application/pdf" });
 }
@@ -70,7 +88,49 @@ function choicesFor(document: number, pages: number[], total: number): PageChoic
   });
 }
 
-serveTasks<{ inspect: InspectRequest; merge: MergeRequest; pages: PagesRequest; rotate: RotateRequest; split: SplitRequest }>(worker, {
+serveTasks<{
+  inspect: InspectRequest; merge: MergeRequest; pages: PagesRequest; rotate: RotateRequest; split: SplitRequest;
+  lockState: FileRequest; unlock: UnlockRequest; protect: ProtectRequest; repair: FileRequest;
+  details: FileRequest; removeDetails: RemoveDetailsRequest;
+}>(worker, {
+  async lockState({ file }, { signal }): Promise<LockReply> {
+    const { engine, data } = await bytesOf(file, signal);
+    return { state: engine.lockState(data) };
+  },
+
+  async unlock({ file, password }, { signal }): Promise<PdfReply> {
+    const started = performance.now();
+    const { engine, data } = await bytesOf(file, signal);
+    const { bytes, pages } = engine.unlock(data, password);
+    return { blob: pdfBlob(bytes), pages, milliseconds: performance.now() - started };
+  },
+
+  async protect({ file, password, print, copy }, { signal }): Promise<PdfReply> {
+    const started = performance.now();
+    const { engine, data } = await bytesOf(file, signal);
+    const { bytes, pages } = engine.protect(data, password, { print, copy });
+    return { blob: pdfBlob(bytes), pages, milliseconds: performance.now() - started };
+  },
+
+  async repair({ file }, { signal }): Promise<RepairReply> {
+    const started = performance.now();
+    const { engine, data } = await bytesOf(file, signal);
+    const { bytes, pages, index, other } = engine.repair(data);
+    return { blob: pdfBlob(bytes), pages, index, other, milliseconds: performance.now() - started };
+  },
+
+  async details({ file }, { signal }): Promise<DetailsReply> {
+    const { engine, data } = await bytesOf(file, signal);
+    return engine.details(data);
+  },
+
+  async removeDetails({ file, thumbnails }, { signal }): Promise<PdfReply> {
+    const started = performance.now();
+    const { engine, data } = await bytesOf(file, signal);
+    const { bytes, pages } = engine.removeDetails(data, { thumbnails });
+    return { blob: pdfBlob(bytes), pages, milliseconds: performance.now() - started };
+  },
+
   async inspect({ file }, { signal }): Promise<InspectReply> {
     return withDocuments([file], signal, (engine, [document]) => ({ pages: engine.pages(document) }));
   },

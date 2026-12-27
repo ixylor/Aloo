@@ -7,25 +7,35 @@ import { countPages, isPdf, messageOf } from "./pdf-client";
 
 export interface ChosenPdf { file: File; pages: number }
 
-export function singlePdf(route: string, info: HTMLElement, onChange: (chosen: ChosenPdf | undefined) => void) {
-  let current: ChosenPdf | undefined;
+const bold = (text: string) => Object.assign(document.createElement("strong"), { textContent: text });
+
+/**
+ * One PDF from the drop area or the homepage. `check` reads it in the worker (while `reading`
+ * shows), `show` describes what it found; a failed check shows its message instead.
+ */
+export function onePdf<T>(route: string, info: HTMLElement, options: {
+  reading: string;
+  check: (file: File) => Promise<T>;
+  show: (file: File, found: T) => (string | Node)[];
+  onChange: (chosen: { file: File; found: T } | undefined) => void;
+}) {
+  let current: { file: File; found: T } | undefined;
   let attempt = 0;
 
   async function choose(file: File) {
     const run = ++attempt;
     current = undefined;
-    onChange(undefined);
+    options.onChange(undefined);
     info.hidden = false;
     info.removeAttribute("data-state");
     info.classList.remove("result");
-    info.textContent = `${file.name} · ${formatBytes(file.size)} · counting pages…`;
+    info.textContent = `${file.name} · ${formatBytes(file.size)} · ${options.reading}`;
     try {
-      const pages = await countPages(file);
+      const found = await options.check(file);
       if (run !== attempt) return;
-      current = { file, pages };
-      info.replaceChildren(Object.assign(document.createElement("strong"), { textContent: file.name }),
-        ` · ${pageCount(pages)} · ${formatBytes(file.size)}`);
-      onChange(current);
+      current = { file, found };
+      info.replaceChildren(...options.show(file, found));
+      options.onChange(current);
     } catch (error) {
       if (run !== attempt) return;
       info.classList.add("result");
@@ -41,4 +51,21 @@ export function singlePdf(route: string, info: HTMLElement, onChange: (chosen: C
     if (!attempt) info.textContent = "Could not check for a file from the homepage. You can add it here.";
   });
   return { get current() { return current; } };
+}
+
+/** The name in bold, then any notes and the size. */
+export const nameAndSize = (file: File, ...more: string[]) =>
+  [bold(file.name), ` · ${[...more, formatBytes(file.size)].join(" · ")}`];
+
+export function singlePdf(route: string, info: HTMLElement, onChange: (chosen: ChosenPdf | undefined) => void) {
+  const chosen = onePdf(route, info, {
+    reading: "counting pages…",
+    check: (file) => countPages(file),
+    show: (file, pages) => nameAndSize(file, pageCount(pages)),
+    onChange: (picked) => onChange(picked && { file: picked.file, pages: picked.found }),
+  });
+  return { get current(): ChosenPdf | undefined {
+    const picked = chosen.current;
+    return picked && { file: picked.file, pages: picked.found };
+  } };
 }
