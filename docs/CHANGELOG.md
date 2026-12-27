@@ -1,5 +1,10 @@
 # Changelog
 
+## Visiting card maker
+
+- Print ten cards per A4 sheet in two sizes, with three designs, an optional logo, a contact code, and cutting marks in the margins.
+- Not done: two-sided cards, background pictures, and files for a printing press.
+
 ## Name stickers and address labels
 
 - Paste names or addresses, choose a ready size or enter your own, and preview up to three sheets. Print up to 50 A4 sheets or save them as a PDF from the print window. Start at a later sticker on a used sheet or adjust where the labels print. The list stays in the tab.

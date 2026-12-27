@@ -1,4 +1,5 @@
 import { a4, labelSheets, labelSizes, splitLabels, type LabelSize } from "../../lib/labels";
+import { fitPoints } from "../shared/fit-points";
 
 const options = document.querySelector<HTMLElement>("[data-label-options]")!;
 const output = document.querySelector<HTMLElement>(".label-output")!;
@@ -40,22 +41,10 @@ function labelText(lines: string[]) {
 
 function fitLabel(text: HTMLElement, preferred: number) {
   probe.replaceChildren(text);
-  function fits(points: number) {
+  return fitPoints(preferred, 6, (points) => {
     probe.style.fontSize = `${points}pt`;
     return probe.scrollWidth <= probe.clientWidth && probe.scrollHeight <= probe.clientHeight;
-  }
-
-  if (fits(preferred)) return { points: preferred, fits: true };
-  if (!fits(6)) return { points: 6, fits: false };
-  // Find the largest fitting size in half-point steps.
-  let low = 12;
-  let high = preferred * 2;
-  while (high - low > 1) {
-    const middle = Math.floor((low + high) / 2);
-    if (fits(middle / 2)) low = middle;
-    else high = middle;
-  }
-  return { points: low / 2, fits: true };
+  });
 }
 
 async function update() {

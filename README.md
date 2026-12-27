@@ -79,6 +79,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 ### Everyday
 
 - **Name stickers and address labels**: Paste a list and print labels on A4 sticker sheets or plain paper.
+- **Visiting card maker**: Choose a design, add your details and an optional logo or contact code, and print ten cards per A4 sheet.
 - **Typing test**: Practise typing in English or Hindi and check your speed, accuracy and mistakes.
 - **UUID generator**: Make a random ID for a record or project.
 - **Percentage calculator**: Work out a percentage or see how much a number changed.
