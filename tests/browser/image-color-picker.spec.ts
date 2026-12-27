@@ -64,7 +64,7 @@ test("photo colour picker: main colours, how many, and copying", async ({ page, 
   await palette.getByRole("button", { name: "Copy #1ec81e" }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("#1ec81e");
   await palette.getByRole("button", { name: "Copy all" }).click();
-  expect((await page.evaluate(() => navigator.clipboard.readText())).split("\n").sort().slice(0, 3)).toEqual(expect.arrayContaining(["#1e1ec8"]));
+  expect((await page.evaluate(() => navigator.clipboard.readText())).split(/\r?\n/).sort()).toEqual(["#1e1ec8", "#1ec81e", "#c81e1e"]);
 
   // A photo with many colours follows the number asked for.
   const many = await page.evaluate(async () => {
