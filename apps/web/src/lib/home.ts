@@ -23,6 +23,12 @@ function loadIndex() {
   return loading;
 }
 
+function accepts(inputs: string[], { name, type }: File) {
+  const kind = type.startsWith("image/") || /\.(?:jpe?g|png|webp|gif|avif|bmp|svg|ico)$/i.test(name) ? "image"
+    : /\.zip$/i.test(name) ? "zip" : /\.pdf$/i.test(name) ? "pdf" : "file";
+  return inputs.includes(kind) || inputs.includes("file");
+}
+
 function say(message: string) {
   status.hidden = !message;
   status.textContent = message;
@@ -49,8 +55,8 @@ async function showMatches() {
   }
   if (current !== revision) return;
   const { index, soon } = tools;
-  const kind = file?.type.startsWith("image/") || (file && /\.(?:jpe?g|png|webp|gif|avif|bmp|svg|ico)$/i.test(file.name)) ? "image" : file && /\.zip$/i.test(file.name) ? "zip" : file && /\.pdf$/i.test(file.name) ? "pdf" : "file";
-  const candidates = file ? index.filter((tool) => tool.inputs.includes(kind) || tool.inputs.includes("file")) : index;
+  const chosen = file;
+  const candidates = chosen ? index.filter((tool) => accepts(tool.inputs, chosen)) : index;
   const ranked = query.value.trim() ? rankTools(candidates, query.value) : file ? candidates : [];
   matches.replaceChildren(...ranked.map(({ name, route, description }) => {
     const item = document.createElement("li");
@@ -99,12 +105,23 @@ search.querySelector("form")!.addEventListener("submit", async (event) => {
   await rendered;
   matches.querySelector("a")?.click();
 });
-matches.addEventListener("click", async (event) => {
+// The file goes along to any tool that takes it, from the matches or from the lists below them.
+document.querySelector("main")!.addEventListener("click", async (event) => {
   const link = (event.target as HTMLElement).closest("a");
-  if (!link || !file) return;
+  if (!link || !file || event.ctrlKey || event.metaKey || event.shiftKey) return;
   // Card photos are opened in the tool so they never go through the stored handoff.
   if (link.pathname === "/id-card-print") return;
   event.preventDefault();
+  try {
+    const { index } = await loadIndex();
+    const tool = index.find(({ route }) => route === link.pathname);
+    if (!tool || !accepts(tool.inputs, file)) {
+      location.assign(link.href);
+      return;
+    }
+  } catch {
+    // Without the list, pass the file on; the tool checks it anyway.
+  }
   if (link.pathname === "/compress-image" && file.size > maxImageBytes) {
     say("This file is too large for Compress image (limit 25 MB).");
     return;

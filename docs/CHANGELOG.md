@@ -5,6 +5,7 @@
 - Open CSV and TSV files up to 100 MB. Scroll large tables, sort, find and clean rows, then save a copy for Excel or as plain CSV or TSV.
 - Open text files up to 50 MB, choose how to read garbled letters, and save in UTF-8 or UTF-16 with the line ends you need.
 - Enter a custom photo size in cm, mm or inches, see its pixel size, and save the JPG with the chosen DPI.
+- A file added on the homepage goes along to any tool that takes it, from the matches or from the full list.
 - Not done: editing cells, saving as an Excel workbook, and sizes for named exams that could not be checked against an official notice.
 
 ## Rename many files and find duplicates
