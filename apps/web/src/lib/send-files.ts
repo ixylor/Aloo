@@ -25,6 +25,99 @@ export const lowWater = 1024 * 1024;
 export const maxNameLength = 255;
 /** Most files in one go. */
 export const maxFiles = 10_000;
+/** Most bytes in one go: 50 GB (1 GB = 1024³ bytes). */
+export const maxTransferBytes = 50 * 1024 ** 3;
+/** Largest text message sent between the devices; small enough for every browser. */
+export const maxControlBytes = 16 * 1024;
+/** The sender stays at most this far ahead of what the receiver has stored and checked, so a
+ * slow receiver never piles up data in memory. */
+export const receiveWindow = 32 * 1024 * 1024;
+
+/** The size of each data piece: 64 KB, or less if the connection only takes smaller messages. */
+export function pieceSize(maxMessageSize: number | null | undefined) {
+  if (!maxMessageSize) return chunkSize;
+  return Math.max(16 * 1024, Math.min(chunkSize, maxMessageSize));
+}
+
+/** "" when these files can be sent in one go, otherwise a plain message saying why not. */
+export function checkTransfer(files: readonly FileInfo[]) {
+  if (!files.length) return messages.noFiles;
+  if (files.length > maxFiles) return messages.tooMany;
+  if (files.reduce((sum, file) => sum + file.size, 0) > maxTransferBytes) return messages.tooBig;
+  return "";
+}
+
+// ---- Making sure the files go to the right device. ----
+
+/** Short, common words that are easy to read out and tell apart. Four of them (32 bits) are
+ * shown on both devices; if they match, nobody sits between the two. */
+export const wordList = [
+  "apple", "arrow", "aunt", "baby", "bag", "ball", "band", "bank", "barn", "basket", "bath", "beach",
+  "bean", "bear", "bed", "bee", "bell", "belt", "bench", "bike", "bird", "boat", "bone", "book",
+  "boot", "bottle", "bowl", "box", "bread", "brick", "bridge", "brush", "bucket", "bus", "butter", "cake",
+  "camel", "camera", "candle", "cap", "car", "card", "carpet", "carrot", "cat", "chair", "chalk", "cheese",
+  "cherry", "chess", "hen", "circle", "clock", "cloud", "coat", "coffee", "coin", "comb", "cook", "corn",
+  "cotton", "cow", "crab", "crow", "cup", "cart", "daisy", "desk", "dog", "doll", "door", "dragon",
+  "drum", "duck", "eagle", "earth", "egg", "eight", "engine", "eye", "face", "fan", "farm", "fern",
+  "fence", "field", "fish", "five", "flag", "flower", "flute", "fog", "foot", "forest", "fork", "fox",
+  "frog", "fruit", "garden", "gate", "ghost", "gift", "glass", "glove", "goat", "gold", "grape", "grass",
+  "guitar", "hammer", "hand", "hat", "heart", "hill", "honey", "horse", "house", "ice", "ink", "island",
+  "jacket", "jam", "jar", "jelly", "juice", "kettle", "key", "king", "kite", "kitten", "knife", "ladder",
+  "lake", "lamp", "leaf", "lemon", "letter", "lion", "lock", "mango", "map", "market", "milk", "mirror",
+  "money", "monkey", "moon", "mouse", "mud", "nail", "needle", "nest", "net", "nine", "nose", "nut",
+  "ocean", "onion", "orange", "owl", "paint", "pan", "paper", "parrot", "pearl", "pen", "pencil", "pepper",
+  "piano", "pig", "pillow", "pin", "pipe", "plate", "pocket", "pond", "potato", "pot", "puppy", "queen",
+  "rabbit", "radio", "rain", "ribbon", "rice", "ring", "river", "road", "robot", "rock", "roof", "rope",
+  "rose", "salt", "sand", "saucer", "school", "seed", "seven", "sheep", "shell", "ship", "shirt", "shoe",
+  "silver", "sink", "six", "skirt", "snail", "snake", "snow", "soap", "sock", "sofa", "spoon", "star",
+  "stone", "sugar", "sun", "swan", "table", "tail", "tea", "teeth", "tent", "three", "tiger", "toast",
+  "tomato", "tooth", "towel", "tower", "toy", "train", "tree", "truck", "turtle", "two", "igloo", "van",
+  "vase", "wall", "watch", "water", "whale", "wheel", "window", "wing", "wolf", "wool", "yarn", "zebra",
+  "kiwi", "lily", "plum", "zoo",
+];
+
+/** The SHA-256 DTLS fingerprint in a connection description, in capitals ("" if none). */
+export function fingerprintOf(sdp: string) {
+  return /^a=fingerprint:sha-256 ((?:[0-9a-f]{2}:){31}[0-9a-f]{2})\s*$/im.exec(sdp)?.[1].toUpperCase() ?? "";
+}
+
+/** Four words from both devices' fingerprints, sender's first, so both devices show the same
+ * words exactly when they are talking to each other directly. */
+export async function verificationWords(senderFingerprint: string, receiverFingerprint: string) {
+  if (!senderFingerprint || !receiverFingerprint) throw new Error("Missing fingerprint.");
+  const text = `alloo-send-files-v1|${senderFingerprint}|${receiverFingerprint}`;
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+  return Array.from(digest.subarray(0, 4), (byte) => wordList[byte]).join(" ");
+}
+
+const systems = ["iPad", "iPhone", "Android phone", "Android tablet", "Chromebook", "Windows computer", "Mac", "Linux computer", "Unknown device"];
+const browsers = ["Samsung Internet", "Edge", "Opera", "Firefox", "Chrome", "Safari", "unknown browser"];
+
+/** A rough description of a device from the text its browser sends about itself: "Android phone · Chrome". */
+export function describeDevice(browserText: string) {
+  const system = /iPad/.test(browserText) ? "iPad"
+    : /iPhone|iPod/.test(browserText) ? "iPhone"
+    : /Android/.test(browserText) ? (/Mobile/.test(browserText) ? "Android phone" : "Android tablet")
+    : /CrOS/.test(browserText) ? "Chromebook"
+    : /Windows/.test(browserText) ? "Windows computer"
+    : /Macintosh|Mac OS X/.test(browserText) ? "Mac"
+    : /Linux|X11/.test(browserText) ? "Linux computer"
+    : "Unknown device";
+  const browser = /SamsungBrowser/.test(browserText) ? "Samsung Internet"
+    : /Edg(?:e|A|iOS)?\//.test(browserText) ? "Edge"
+    : /OPR\/|Opera/.test(browserText) ? "Opera"
+    : /Firefox\/|FxiOS/.test(browserText) ? "Firefox"
+    : /CriOS|Chrome\/|Chromium/.test(browserText) ? "Chrome"
+    : /Version\/.*Safari\//.test(browserText) ? "Safari"
+    : "unknown browser";
+  return `${system} · ${browser}`;
+}
+
+/** Only descriptions this page could have made are shown, never other text from the other device. */
+export function isDeviceDescription(text: string) {
+  const [system, browser, ...rest] = text.split(" · ");
+  return !rest.length && systems.includes(system) && browsers.includes(browser);
+}
 
 /** "123 456", "123-456" → "123456"; anything else that is not six digits → "". */
 export function cleanCode(input: string) {
@@ -43,7 +136,13 @@ export interface FileInfo { name: string; size: number }
 /** Messages between the two devices over the data channel. File data travels as binary
  * messages between a "file" and its "end"; everything else is one of these, as JSON. */
 export type Control =
-  | { t: "list"; files: FileInfo[] }
+  | { t: "hello"; device: string }
+  | { t: "list"; files: FileInfo[]; count?: number; bytes?: number }
+  | { t: "more"; files: FileInfo[] }
+  | { t: "accept" }
+  | { t: "decline" }
+  | { t: "reject" }
+  | { t: "ack"; n: number }
   | { t: "file"; i: number; name: string; size: number }
   | { t: "end"; i: number; sha256: string }
   | { t: "checked"; i: number; ok: boolean }
@@ -68,10 +167,30 @@ export function parseControl(text: string): Control | null {
     return null;
   }
   if (!value || typeof value !== "object") return null;
+  const files = () => Array.isArray(value.files) && value.files.length <= maxFiles && value.files.every(isInfo)
+    ? (value.files as FileInfo[]).map(({ name, size }) => ({ name, size })) : null;
   switch (value.t) {
-    case "list":
-      return Array.isArray(value.files) && value.files.length <= maxFiles && value.files.every(isInfo)
-        ? { t: "list", files: value.files.map(({ name, size }) => ({ name, size })) } : null;
+    case "hello":
+      return typeof value.device === "string" && isDeviceDescription(value.device) ? { t: "hello", device: value.device } : null;
+    case "list": {
+      const list = files();
+      if (!list) return null;
+      if (value.count === undefined && value.bytes === undefined) return { t: "list", files: list };
+      const { count, bytes } = value;
+      if (!Number.isSafeInteger(count) || (count as number) < Math.max(1, list.length) || (count as number) > maxFiles) return null;
+      if (!isSize(bytes) || bytes > maxTransferBytes || list.reduce((sum, file) => sum + file.size, 0) > bytes) return null;
+      return { t: "list", files: list, count: count as number, bytes };
+    }
+    case "more": {
+      const list = files();
+      return list ? { t: "more", files: list } : null;
+    }
+    case "ack":
+      return isSize(value.n) && value.n <= maxTransferBytes ? { t: "ack", n: value.n } : null;
+    case "accept":
+    case "decline":
+    case "reject":
+      return { t: value.t };
     case "file":
       return isIndex(value.i) && isName(value.name) && isSize(value.size)
         ? { t: "file", i: value.i, name: value.name, size: value.size } : null;
@@ -92,7 +211,8 @@ export function parseControl(text: string): Control | null {
  * reserved names or very long names. The extension is kept when a name is shortened. */
 export function receivedName(name: string) {
   let base = name.slice(Math.max(name.lastIndexOf("/"), name.lastIndexOf("\\")) + 1);
-  base = safeFileName(base, "file");
+  // Invisible characters could hide part of a name, such as a second extension.
+  base = safeFileName(base.replace(/[\u00ad\u180e\u200b-\u200d\u2060-\u2064\ufeff\ufff9-\ufffb]/g, "_"), "file");
   if (base.length > 200) {
     const dot = base.lastIndexOf(".");
     const extension = dot > 0 && base.length - dot <= 16 ? base.slice(dot) : "";
@@ -112,6 +232,27 @@ export function uniqueNames(names: string[]) {
     taken.add(name.toLowerCase());
     return name;
   });
+}
+
+/** The whole file list as messages that each fit in 16 KB: a "list" with the
+ * number of files and total size up front, then "more" for the rest. */
+export function listMessages(files: readonly FileInfo[]): Control[] {
+  const encoder = new TextEncoder();
+  const budget = maxControlBytes - 128;
+  const batches: FileInfo[][] = [[]];
+  let used = 0;
+  for (const { name, size } of files) {
+    const cost = encoder.encode(JSON.stringify({ name, size })).length + 1;
+    if (used + cost > budget && batches[batches.length - 1].length) {
+      batches.push([]);
+      used = 0;
+    }
+    batches[batches.length - 1].push({ name, size });
+    used += cost;
+  }
+  const bytes = files.reduce((sum, file) => sum + file.size, 0);
+  return batches.map((batch, index) => index === 0
+    ? { t: "list", files: batch, count: files.length, bytes } : { t: "more", files: batch });
 }
 
 /** Splits a piece of a file into the pieces sent over the connection. */
@@ -191,4 +332,13 @@ export const messages = {
   cancelledThere: "The other device cancelled the transfer.",
   lost: "The connection to the other device was lost.",
   noWebRtc: "This browser can't make direct connections. Try a recent Chrome, Edge, Firefox or Safari.",
+  noFiles: "Choose at least one file.",
+  tooBig: "Send files can send up to 50 GB at a time. Choose fewer or smaller files.",
+  tooMany: "Send files can send up to 10,000 files at a time. Choose fewer files.",
+  changed: "Failed: the file changed on the way",
+  locked: "This code was tried too many times. Ask for a new code.",
+  turnedAway: "That device was turned away. Here is a new code.",
+  notAccepted: "The sending device didn't accept this connection. Ask for a new code.",
+  declinedThere: "The other device chose not to receive the files.",
+  declinedHere: "You chose not to receive the files.",
 };
