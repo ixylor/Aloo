@@ -10,6 +10,7 @@ import { loadArchive } from "./archive-engine";
 import { openPhoto, preparePhoto } from "./photo-for-forms";
 import { inspectResize, resize } from "./resize-image";
 import { openCrop, saveCrop } from "./crop-image";
+import { openTurnPreview, saveTurn, type TurnRequest } from "./rotate-flip-image";
 import type { CropRect } from "../tools/shared/crop-frame";
 import type { ResizeRequest } from "../tools/resize-image/settings";
 import type { PhotoRequest } from "../tools/photo-for-forms/settings";
@@ -31,6 +32,7 @@ serveTasks<{
   compress: CompressRequest; zip: ZipEntry[]; openPhoto: File; preparePhoto: PhotoRequest;
   inspectResize: File; resize: ResizeRequest;
   openCrop: File; saveCrop: CropRect;
+  openTurnPreview: File; saveTurn: TurnRequest;
   convert: { file: File; type: ImageFormat | "image/avif" };
   removeDetails: File;
 }>(worker, {
@@ -40,6 +42,8 @@ serveTasks<{
   resize,
   openCrop,
   saveCrop,
+  openTurnPreview,
+  saveTurn,
 
   async convert({ file, type }, { signal }) {
     const bitmap = await openImage(file, signal);

@@ -304,3 +304,9 @@
 - Pick a spot in a photo with the pointer, arrow keys or pixel coordinates. See a close-up and copy the HEX, RGB or HSL value.
 - See the photo's main colours and their estimated shares. Copy individual codes or the whole list. Photo processing stays on this device.
 - Not done: picking from the screen outside the photo, OKLCH and CMYK values here (Colour converter has them), and saving the palette as a file. Shares are estimates from a smaller copy of the photo.
+
+## Rotate or flip image
+
+- Turn or mirror photos on this device with a live preview. Apply changes to all photos or just the wide or tall ones, and download the changed photos individually or in a ZIP.
+- JPG, PNG and WebP keep their file types. GIF and BMP are saved as a single PNG picture. Saved photos leave out hidden details such as location.
+- Not done: turning by any angle, turning a JPG without saving it again, and keeping animation.

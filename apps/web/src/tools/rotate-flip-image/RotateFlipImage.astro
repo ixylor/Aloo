@@ -1,0 +1,44 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+import ImageBatchResults from "../shared/ImageBatchResults.astro";
+---
+<ImageDrop multiple accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" />
+<fieldset id="turn-settings">
+  <legend>Rotate or flip</legend>
+  <label for="turn-filter">Which photos</label>
+  <select id="turn-filter">
+    <option value="all">All photos</option>
+    <option value="wide">Only wide photos</option>
+    <option value="tall">Only tall photos</option>
+  </select>
+  <div class="turn-buttons">
+    <button type="button" data-turn="left">Turn left</button>
+    <button type="button" data-turn="right">Turn right</button>
+    <button type="button" data-turn="half">Turn upside down</button>
+    <button type="button" data-turn="sideways">Flip sideways</button>
+    <button type="button" data-turn="upsideDown">Flip upside down</button>
+    <button type="button" data-turn="reset">Start again</button>
+  </div>
+</fieldset>
+<ImageBatchResults />
+<p class="quiet">Saving a JPG again loses a little detail. Hidden details such as location are left out. GIF and BMP are saved as a single PNG picture.</p>
+<script>
+  import "./client";
+</script>
+<style>
+  .turn-buttons { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .65rem }
+  :global(#image-results .turn-result) {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: .35rem .75rem;
+    overflow-wrap: anywhere;
+  }
+  :global(.turn-result > :not(.turn-preview)) { grid-column: 2; justify-self: start; max-inline-size: 100%; margin: 0 }
+  :global(.turn-preview) { inline-size: 4.5rem; block-size: 4.5rem; grid-area: 1 / 1 / span 2; align-self: start }
+  :global(.turn-preview img) { inline-size: 100%; block-size: 100%; object-fit: contain }
+  :global(.turn-preview[data-quarters="1"] img) { rotate: 90deg }
+  :global(.turn-preview[data-quarters="2"] img) { rotate: 180deg }
+  :global(.turn-preview[data-quarters="3"] img) { rotate: 270deg }
+  :global(.turn-preview[data-flipped] img) { scale: -1 1 }
+</style>

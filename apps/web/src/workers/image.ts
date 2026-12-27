@@ -49,9 +49,10 @@ export async function openEditableImage(file: File, signal: AbortSignal) {
   return { bitmap, type };
 }
 
-export async function imagePreview(bitmap: ImageBitmap, type: ImageFormat) {
+export async function imagePreview(bitmap: ImageBitmap, type: ImageFormat,
+  bounds = { maxWidth: 480, maxHeight: 360 }) {
   const { width, height } = bitmap;
-  const size = fitDimensions(width, height, { maxWidth: 480, maxHeight: 360 });
+  const size = fitDimensions(width, height, bounds);
   const canvas = new OffscreenCanvas(size.width, size.height);
   const context = canvas.getContext("2d", { alpha: type !== "image/jpeg" });
   if (!context) throw new Error("This browser cannot prepare the preview.");
@@ -81,6 +82,10 @@ export async function saveImage(
   crop?: CropRect, unsupported?: string,
 ) {
   const canvas = resizeCanvas(bitmap, width, height, type !== "image/jpeg", crop).canvas as OffscreenCanvas;
+  return saveImageCanvas(canvas, type, unsupported);
+}
+
+export async function saveImageCanvas(canvas: OffscreenCanvas, type: ImageFormat | "image/avif", unsupported?: string) {
   try {
     return await encodeCanvas(canvas, type, saveQuality[type] ?? 0.92, unsupported);
   } finally {
