@@ -1,6 +1,6 @@
 ---
 import { createHash } from "node:crypto";
-import { availableTools, type ToolMeta } from "../../../../packages/tool-registry/src/index";
+import type { ToolMeta } from "../../../../packages/tool-registry/src/index";
 import ClearData from "../components/ClearData.astro";
 import usage from "./usage.js?raw";
 import "../styles/site.css";
@@ -43,8 +43,7 @@ for (const script of [usage, structured]) {
       <a class="logo" href="/" aria-label="Alloo home" title="Alloo home">all<span></span><span></span></a>
       <a href="/#all-tools">All tools</a>
     </header>
-    <nav id="usage" aria-label="Your tools" hidden data-current={tool?.id}
-      data-tools={JSON.stringify(availableTools().map(({id, name, route}) => [id, name, route]))}></nav>
+    <nav id="usage" aria-label="Your tools" hidden data-current={tool?.id} data-name={tool?.name}></nav>
     <script is:inline set:html={usage}></script>
     <main><slot /></main>
     <footer><a href="https://github.com/ixylor/Aloo">Source code</a><ClearData /></footer>

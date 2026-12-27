@@ -105,3 +105,19 @@ test("Clear saved data removes tool counts and downloaded models, and nothing el
   expect(await page.evaluate(() => caches.keys())).toEqual(["other-site-data"]);
   expect(await page.evaluate(() => localStorage.getItem("alloo:usage"))).toBeNull();
 });
+
+test("Your tools ignores saved entries it can't use, and pages don't carry the whole tool list", async ({ page }) => {
+  await page.goto("/word-counter");
+  await page.evaluate(() => {
+    const usage = JSON.parse(localStorage.getItem("alloo:usage")!);
+    localStorage.setItem("alloo:usage", JSON.stringify({ ...usage, "//evil.example": { n: 99, t: 1, name: "Bad link" }, "sort-text": { n: 50, t: 1 }, "base64": null }));
+  });
+  await page.goto("/age-calculator");
+  const links = page.getByRole("navigation", { name: /your tools/i }).getByRole("link");
+  await expect(links).toHaveText(["Age calculator", "Word counter"]);
+  await expect(links.nth(1)).toHaveAttribute("href", "/word-counter");
+  expect(await page.content()).not.toContain("Unlock a file");
+  // An entry saved before names were kept gets its name, and keeps its count, on the next visit.
+  await page.goto("/sort-text");
+  await expect(links).toHaveText(["Sort text", "Age calculator", "Word counter"]);
+});
