@@ -63,7 +63,8 @@ test("PDF to text: plain text and Markdown, Hindi as Unicode, a note for a scann
   await page.getByRole("button", { name: "Get the text" }).click();
   const text = page.getByRole("textbox", { name: "Text from the PDF" });
   await expect(text).toHaveValue("Forms must be submitted be-\nfore the last date.\nLate forms are not taken.\nभारत\n");
-  await expect(page.getByRole("list", { name: "Pages without text" })).toHaveText("Page 2 has no text (it may be a scan). OCR is coming.");
+  await expect(page.getByRole("list", { name: "Pages without text" })).toHaveText("Page 2 has no text (it may be a scan). Use OCR PDF to read it.");
+  await expect(page.getByRole("link", { name: "Open OCR PDF" })).toHaveAttribute("href", "/ocr-pdf");
   await expect(page.getByRole("status").filter({ hasText: "Read 2 pages" })).toBeVisible();
   const [plain] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download notice.txt" }).click()]);
   expect((await bytes(plain)).toString("utf8")).toBe("Forms must be submitted be-\nfore the last date.\nLate forms are not taken.\nभारत\n");

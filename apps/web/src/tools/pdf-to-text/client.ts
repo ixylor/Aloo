@@ -157,12 +157,17 @@ async function extract(password?: string) {
     showText();
     const found = reply.read - reply.empty.length;
     const parts = [`Read ${pagesLabel(reply.read)} in ${seconds(reply.milliseconds)} s.`];
-    if (!found) parts.push("No page has text to copy. It may be a scanned PDF. OCR is coming.");
+    if (!found) parts.push("No page has text to copy. It may be a scanned PDF. Use OCR PDF to read it.");
     else parts.push(`${reply.characters.toLocaleString("en-IN")} characters.`);
     if (reply.read < reply.pages) {
       parts.push(`Stopped after page ${reply.read}: the text is over ${maxCharacters.toLocaleString("en-IN")} characters. Split the PDF and read the rest separately.`);
     }
     status.textContent = parts.join(" ");
+    if (reply.empty.length) {
+      const link = element("a", "Open OCR PDF");
+      link.href = "/ocr-pdf";
+      status.append(" ", link);
+    }
   } catch (error) {
     if (controller.signal.aborted) return;
     showText();

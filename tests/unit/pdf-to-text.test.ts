@@ -128,7 +128,7 @@ describe("PDF to text: paragraphs and files", () => {
     expect(formatPage({ page: 2, lines: [], starts: [] }, "plain")).toBe("");
     expect(formatPage({ page: 2, lines: [], starts: [] }, "markdown")).toBe(pageMark(2));
     expect(formatPages([], "plain")).toBe("");
-    expect(noTextMessage(3)).toBe("Page 3 has no text (it may be a scan). OCR is coming.");
+    expect(noTextMessage(3)).toBe("Page 3 has no text (it may be a scan). Use OCR PDF to read it.");
     expect(textFileName("Report 2024.PDF", "plain")).toBe("Report 2024.txt");
     expect(textFileName("notes.pdf", "markdown")).toBe("notes.md");
     expect(textFileName(".pdf", "plain")).toBe("pdf-text.txt");

@@ -104,7 +104,7 @@ export function formatPages(pages: PageText[], format: TextFormat) {
 }
 
 /** What to say about a page with no words. */
-export const noTextMessage = (page: number) => `Page ${page} has no text (it may be a scan). OCR is coming.`;
+export const noTextMessage = (page: number) => `Page ${page} has no text (it may be a scan). Use OCR PDF to read it.`;
 
 /** "report.pdf" → "report.txt" or "report.md". */
 export function textFileName(pdfName: string, format: TextFormat) {
