@@ -94,7 +94,9 @@ import "../../styles/paper-form.css";
   #rate-paper .rate-footer { text-align: center; padding-block-start: .6em }
   #rate-paper[data-rate-design="lines"] .rate-leader { border-block-end-style: solid }
   #rate-paper[data-rate-design="lines"] .rate-header { border-block-end: 1px solid currentColor; margin-block-end: .5em }
-  #rate-paper[data-rate-design="border"] .rate-sheet { border: 1mm double currentColor }
+  #rate-paper[data-rate-design="border"] .rate-sheet { position: relative }
+  /* Most printers cannot reach the outer 5 mm of the paper. */
+  #rate-paper[data-rate-design="border"] .rate-sheet::before { content: ""; position: absolute; inset: 6mm; border: 1mm double currentColor; pointer-events: none }
   @media screen {
     #rate-paper { overflow: hidden }
     #rate-pages { zoom: var(--rate-zoom, .35) }
