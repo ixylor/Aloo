@@ -17,6 +17,26 @@
 - Add or remove GST, work out loan payments and interest, and convert marks or CGPA with the working shown.
 - Write rupee amounts in English and Hindi, or count notes and coins and print the count. Everything updates as you type on this device.
 - Not done: GST on several items in one bill, extra loan payments and changing interest rates, and saving a cash count. CGPA formulas differ by board, so the page shows the one it used.
+## Save pictures from a PDF
+
+- Save every picture inside a PDF: JPEG photos byte for byte, others (gray, colour, or indexed colours, with see-through parts) as PNG. Pictures under 16 pixels are left out unless asked for. Several pictures come as one ZIP or as separate files.
+- Not done: JPEG 2000, JBIG2, and CMYK pictures, which are listed as skipped; pictures drawn inside the page's own instructions (inline pictures); stencil masks.
+
+## Flatten PDF
+
+- Make filled form fields and comments part of the page so they can't be changed. Fields filled without their own look get a plain one first. Comments that are not printed are left out.
+- Not done: choosing which fields or comments to flatten, and PDFs with a password (unlock them first).
+
+## Front and back scans in Merge PDFs
+
+- Merge PDFs has a Front and back scans mode: add a PDF of fronts and one of backs to get front 1, back 1, front 2, back 2. Backs scanned in reverse order are put right (on by default). Different page counts are explained plainly.
+- Not done: a pile with blank backs or one more front than backs.
+
+## Organize PDF pages
+
+- See small pictures of every page, drawn as they scroll into view, and reorder pages by dragging or with Move buttons, turn, delete (with Undo), add pages from other PDFs, and insert blank pages (A4, Letter, or the size of the page before). Saves one PDF.
+- PDFs with a password open with it. The password stays on the page only until Start over, and the saved PDF has none.
+- Not done: dragging by touch (use the buttons), choosing several pages with a long press, and keeping the password on the saved copy.
 
 ## Any background for passport and form photos
 

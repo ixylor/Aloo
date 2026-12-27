@@ -30,13 +30,16 @@ You can also make QR codes, do quick calculations, and send files to another dev
 
 ### PDFs
 
-- **Merge PDFs**: Combine several PDF documents into one.
+- **Merge PDFs**: Combine several PDF documents into one, or put separately scanned fronts and backs in page order.
 - **Split PDF**: Save PDF pages as separate documents.
 - **Images to PDF**: Put photos together into a PDF document.
 - **Scan to PDF**: Straighten and clean phone photos of papers and save one PDF within an upload limit.
 - **Rotate PDF**: Turn sideways PDF pages the right way up.
 - **Compress PDF**: Make a PDF smaller, down to a size you choose such as 200 KB.
 - **PDF to images**: Save each page of a PDF as a JPG, PNG, or WebP picture at 72, 150, or 300 DPI.
+- **Organize PDF pages**: See every page, then reorder, turn, delete, or add pages, including blank ones.
+- **Flatten PDF**: Make filled forms and comments part of the page, so they can't be changed.
+- **Save pictures from a PDF**: Save the photos and pictures inside a PDF as image files.
 
 ### Files
 
