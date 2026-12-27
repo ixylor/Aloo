@@ -1,8 +1,11 @@
-// Page editing (merge, select, rotate), passwords, repair and document details on top of qpdf.
+// Page editing (merge, select, rotate), passwords, repair, document details and making PDFs
+// smaller on top of qpdf.
 // Every entry point catches all exceptions and turns them into a status code and a message.
 #include "alloo_pdfedit.h"
 
+#include <qpdf/Buffer.hh>
 #include <qpdf/Pipeline.hh>
+#include <qpdf/Pl_Flate.hh>
 #include <qpdf/QPDF.hh>
 #include <qpdf/QPDFExc.hh>
 #include <qpdf/QPDFObjGen.hh>
@@ -638,6 +641,430 @@ alloo_pdfedit_remove_details(uint8_t const* data, size_t length, int thumbnails)
         return pages;
     });
     return finish(status);
+}
+
+namespace
+{
+// A picture that can be made smaller.
+struct Picture
+{
+    QPDFObjGen id;
+    int kind = 0;
+    uint32_t width = 0;
+    uint32_t height = 0;
+    uint32_t components = 0;
+    uint64_t stored = 0;
+    double page_width = 0;
+    double page_height = 0;
+};
+
+struct Squeeze
+{
+    uint8_t* data = nullptr;
+    size_t length = 0;
+    std::unique_ptr<QPDF> pdf;
+    std::vector<Picture> pictures;
+
+    Squeeze() = default;
+    Squeeze(Squeeze const&) = delete;
+    Squeeze& operator=(Squeeze const&) = delete;
+    ~Squeeze()
+    {
+        pdf.reset();
+        std::free(data);
+    }
+};
+
+std::unique_ptr<Squeeze> squeeze;
+
+// 1 or 3 for gray or RGB colour spaces, 0 for any other.
+uint32_t
+components_of(QPDFObjectHandle space)
+{
+    if (space.isName()) {
+        std::string const name = space.getName();
+        return name == "/DeviceRGB" ? 3 : name == "/DeviceGray" ? 1 : 0;
+    }
+    if (!space.isArray() || space.getArrayNItems() < 2 || !space.getArrayItem(0).isName()) {
+        return 0;
+    }
+    std::string const family = space.getArrayItem(0).getName();
+    if (family == "/CalRGB") {
+        return 3;
+    }
+    if (family == "/CalGray") {
+        return 1;
+    }
+    if (family == "/ICCBased") {
+        QPDFObjectHandle profile = space.getArrayItem(1);
+        if (profile.isStream()) {
+            QPDFObjectHandle n = profile.getDict().getKey("/N");
+            if (n.isInteger() && (n.getIntValue() == 1 || n.getIntValue() == 3)) {
+                return static_cast<uint32_t>(n.getIntValue());
+            }
+        }
+    }
+    return 0;
+}
+
+// The filter names of a stream, or {"?"} when they are not plain names.
+std::vector<std::string>
+filters_of(QPDFObjectHandle dict)
+{
+    QPDFObjectHandle filter = dict.getKey("/Filter");
+    std::vector<std::string> names;
+    if (filter.isNull()) {
+        return names;
+    }
+    if (filter.isName()) {
+        names.push_back(filter.getName());
+        return names;
+    }
+    if (filter.isArray()) {
+        for (auto const& item: filter.getArrayAsVector()) {
+            names.push_back(item.isName() ? item.getName() : "?");
+        }
+        return names;
+    }
+    return {"?"};
+}
+
+bool
+empty_parameters(QPDFObjectHandle parameters)
+{
+    if (parameters.isNull()) {
+        return true;
+    }
+    if (parameters.isDictionary()) {
+        return parameters.getKeys().empty();
+    }
+    if (parameters.isArray()) {
+        for (auto const& item: parameters.getArrayAsVector()) {
+            if (!empty_parameters(item)) {
+                return false;
+            }
+        }
+        return true;
+    }
+    return false;
+}
+
+// Fills in kind, size and components when the picture can be made smaller; kind stays 0 if not.
+void
+describe(QPDFObjectHandle image, Picture& picture)
+{
+    QPDFObjectHandle dict = image.getDict();
+    QPDFObjectHandle width = dict.getKey("/Width");
+    QPDFObjectHandle height = dict.getKey("/Height");
+    QPDFObjectHandle bits = dict.getKey("/BitsPerComponent");
+    QPDFObjectHandle mask = dict.getKey("/ImageMask");
+    if (!width.isInteger() || !height.isInteger() || !bits.isInteger() || bits.getIntValue() != 8 ||
+        (mask.isBool() && mask.getBoolValue()) || dict.getKey("/Mask").isArray() ||
+        !dict.getKey("/Decode").isNull()) {
+        return;
+    }
+    long long const w = width.getIntValue();
+    long long const h = height.getIntValue();
+    if (w < 1 || h < 1 || w > ALLOO_PDFEDIT_MAX_IMAGE_SIDE || h > ALLOO_PDFEDIT_MAX_IMAGE_SIDE ||
+        w * h > static_cast<long long>(ALLOO_PDFEDIT_MAX_IMAGE_PIXELS)) {
+        return;
+    }
+    uint32_t const components = components_of(dict.getKey("/ColorSpace"));
+    if (!components) {
+        return;
+    }
+    std::vector<std::string> const filters = filters_of(dict);
+    int kind = 0;
+    if (filters.size() == 1 && filters[0] == "/DCTDecode") {
+        if (empty_parameters(dict.getKey("/DecodeParms"))) {
+            kind = ALLOO_PDFEDIT_IMAGE_JPEG;
+        }
+    } else {
+        kind = ALLOO_PDFEDIT_IMAGE_PIXELS;
+        for (auto const& name: filters) {
+            if (name != "/FlateDecode" && name != "/LZWDecode" && name != "/ASCII85Decode" &&
+                name != "/ASCIIHexDecode" && name != "/RunLengthDecode") {
+                kind = 0;
+            }
+        }
+    }
+    if (!kind) {
+        return;
+    }
+    QPDFObjectHandle size = dict.getKey("/Length");
+    long long stored = size.isInteger() ? size.getIntValue() : 0;
+    picture.kind = kind;
+    picture.width = static_cast<uint32_t>(w);
+    picture.height = static_cast<uint32_t>(h);
+    picture.components = components;
+    picture.stored = stored > 0 ? static_cast<uint64_t>(stored) : 0;
+}
+
+double
+side(double value)
+{
+    value = value < 0 ? -value : value;
+    return value < 1 ? 1 : value > 1e6 ? 1e6 : value;
+}
+
+// Lists the pictures on every page (and in drawings placed on pages) that can be made smaller.
+void
+find_pictures(Squeeze& work)
+{
+    work.pictures.clear();
+    std::map<QPDFObjGen, size_t> seen;
+    std::set<QPDFObjGen> masks;
+    for (QPDFObjectHandle page: work.pdf->getAllPages()) {
+        QPDFPageObjectHelper helper(page);
+        double width = 612;
+        double height = 792;
+        QPDFObjectHandle box = helper.getMediaBox();
+        if (box.isRectangle()) {
+            auto const rectangle = box.getArrayAsRectangle();
+            QPDFObjectHandle unit = page.getKey("/UserUnit");
+            double const scale = unit.isNumber() && unit.getNumericValue() > 0 ? unit.getNumericValue() : 1;
+            width = side((rectangle.urx - rectangle.llx) * scale);
+            height = side((rectangle.ury - rectangle.lly) * scale);
+        }
+        helper.forEachImage(true, [&](QPDFObjectHandle& image, QPDFObjectHandle&, std::string const&) {
+            if (!image.isStream() || !image.isIndirect()) {
+                return;
+            }
+            QPDFObjectHandle dict = image.getDict();
+            for (char const* key: {"/SMask", "/Mask"}) {
+                QPDFObjectHandle mask = dict.getKey(key);
+                if (mask.isStream() && mask.isIndirect()) {
+                    masks.insert(mask.getObjGen());
+                }
+            }
+            QPDFObjGen const id = image.getObjGen();
+            auto const found = seen.find(id);
+            if (found != seen.end()) {
+                Picture& known = work.pictures[found->second];
+                if (width * height > known.page_width * known.page_height) {
+                    known.page_width = width;
+                    known.page_height = height;
+                }
+                return;
+            }
+            Picture picture;
+            picture.id = id;
+            describe(image, picture);
+            picture.page_width = width;
+            picture.page_height = height;
+            seen.emplace(id, work.pictures.size());
+            work.pictures.push_back(picture);
+        });
+    }
+    // Masks and pictures that cannot be made smaller stay exactly as they are.
+    std::vector<Picture> kept;
+    for (auto const& picture: work.pictures) {
+        if (picture.kind && !masks.contains(picture.id)) {
+            kept.push_back(picture);
+        }
+    }
+    work.pictures = std::move(kept);
+}
+
+int
+read_squeeze(Squeeze& work)
+{
+    work.pdf.reset();
+    work.pictures.clear();
+    work.pdf = read_pdf(work.data, work.length);
+    if (work.pdf->isEncrypted()) {
+        return fail(ALLOO_PDFEDIT_ENCRYPTED, "The PDF is protected with a password.");
+    }
+    int const pages = page_total(*work.pdf);
+    if (pages < 0) {
+        return pages;
+    }
+    if (pages == 0) {
+        return fail(ALLOO_PDFEDIT_DAMAGED, "The PDF has no pages.");
+    }
+    find_pictures(work);
+    return static_cast<int>(work.pictures.size());
+}
+
+Picture const*
+picture_at(uint32_t index)
+{
+    if (!squeeze || !squeeze->pdf || index >= squeeze->pictures.size()) {
+        fail(ALLOO_PDFEDIT_ARGUMENT, "No such picture.");
+        return nullptr;
+    }
+    return &squeeze->pictures[index];
+}
+
+// Sets the strongest Flate level while writing and puts the default back afterwards.
+struct StrongestFlate
+{
+    StrongestFlate()
+    {
+        Pl_Flate::setCompressionLevel(9);
+    }
+    ~StrongestFlate()
+    {
+        Pl_Flate::setCompressionLevel(-1);
+    }
+    StrongestFlate(StrongestFlate const&) = delete;
+    StrongestFlate& operator=(StrongestFlate const&) = delete;
+};
+} // namespace
+
+extern "C" int
+alloo_pdfedit_compress_open(uint8_t* data, size_t length)
+{
+    squeeze.reset();
+    output.clear();
+    output.shrink_to_fit();
+    if (!data) {
+        return fail(ALLOO_PDFEDIT_ARGUMENT, "No data.");
+    }
+    int status = guarded([&]() {
+        auto work = std::make_unique<Squeeze>();
+        work->data = data;
+        work->length = length;
+        data = nullptr;
+        int const found = read_squeeze(*work);
+        if (found >= 0) {
+            squeeze = std::move(work);
+        }
+        return found;
+    });
+    std::free(data);
+    return status;
+}
+
+extern "C" int
+alloo_pdfedit_image_info(uint32_t index, uint32_t* info)
+{
+    Picture const* picture = picture_at(index);
+    if (!picture) {
+        return ALLOO_PDFEDIT_ARGUMENT;
+    }
+    if (!info) {
+        return fail(ALLOO_PDFEDIT_ARGUMENT, "No room for the answer.");
+    }
+    info[0] = static_cast<uint32_t>(picture->kind);
+    info[1] = picture->width;
+    info[2] = picture->height;
+    info[3] = picture->components;
+    info[4] = picture->stored > 0xFFFFFFFFu ? 0xFFFFFFFFu : static_cast<uint32_t>(picture->stored);
+    info[5] = static_cast<uint32_t>(picture->page_width + 0.5);
+    info[6] = static_cast<uint32_t>(picture->page_height + 0.5);
+    return ALLOO_PDFEDIT_OK;
+}
+
+extern "C" int
+alloo_pdfedit_image_read(uint32_t index)
+{
+    output.clear();
+    Picture const* picture = picture_at(index);
+    if (!picture) {
+        return ALLOO_PDFEDIT_ARGUMENT;
+    }
+    int status = guarded([&]() {
+        QPDFObjectHandle image = squeeze->pdf->getObject(picture->id);
+        if (!image.isStream()) {
+            return fail(ALLOO_PDFEDIT_FAILED, "The picture is missing.");
+        }
+        std::shared_ptr<Buffer> bytes = picture->kind == ALLOO_PDFEDIT_IMAGE_JPEG
+            ? image.getRawStreamData()
+            : image.getStreamData(qpdf_dl_specialized);
+        size_t size = bytes->getSize();
+        if (picture->kind == ALLOO_PDFEDIT_IMAGE_PIXELS) {
+            size_t const expected =
+                static_cast<size_t>(picture->width) * picture->height * picture->components;
+            if (size < expected) {
+                return fail(ALLOO_PDFEDIT_DAMAGED, "The picture's data is incomplete.");
+            }
+            size = expected;
+        }
+        if (size > 0x7fffffff) {
+            return fail(ALLOO_PDFEDIT_LIMIT, "The picture is too large.");
+        }
+        output.assign(reinterpret_cast<char const*>(bytes->getBuffer()), size);
+        return static_cast<int>(size);
+    });
+    return finish(status);
+}
+
+extern "C" int
+alloo_pdfedit_image_replace(
+    uint32_t index, uint8_t const* jpeg, size_t length, uint32_t width, uint32_t height)
+{
+    Picture const* picture = picture_at(index);
+    if (!picture) {
+        return ALLOO_PDFEDIT_ARGUMENT;
+    }
+    if ((!jpeg && length) || width < 1 || height < 1 || width > ALLOO_PDFEDIT_MAX_IMAGE_SIDE ||
+        height > ALLOO_PDFEDIT_MAX_IMAGE_SIDE) {
+        return fail(ALLOO_PDFEDIT_ARGUMENT, "The new picture does not fit.");
+    }
+    return guarded([&]() {
+        QPDFObjectHandle image = squeeze->pdf->getObject(picture->id);
+        if (!image.isStream()) {
+            return fail(ALLOO_PDFEDIT_FAILED, "The picture is missing.");
+        }
+        image.replaceStreamData(
+            length ? std::string(reinterpret_cast<char const*>(jpeg), length) : std::string(),
+            QPDFObjectHandle::newName("/DCTDecode"),
+            QPDFObjectHandle::newNull());
+        QPDFObjectHandle dict = image.getDict();
+        dict.replaceKey("/Width", QPDFObjectHandle::newInteger(width));
+        dict.replaceKey("/Height", QPDFObjectHandle::newInteger(height));
+        dict.replaceKey("/BitsPerComponent", QPDFObjectHandle::newInteger(8));
+        dict.removeKey("/DecodeParms");
+        if (picture->components != 3) {
+            dict.replaceKey("/ColorSpace", QPDFObjectHandle::newName("/DeviceRGB"));
+        }
+        return static_cast<int>(ALLOO_PDFEDIT_OK);
+    });
+}
+
+extern "C" int
+alloo_pdfedit_compress_reset(void)
+{
+    if (!squeeze) {
+        return fail(ALLOO_PDFEDIT_ARGUMENT, "No document is open.");
+    }
+    int status = guarded([&]() { return read_squeeze(*squeeze); });
+    if (status < 0) {
+        squeeze.reset();
+    }
+    return status;
+}
+
+extern "C" int
+alloo_pdfedit_compress_write(void)
+{
+    output.clear();
+    if (!squeeze || !squeeze->pdf) {
+        return fail(ALLOO_PDFEDIT_ARGUMENT, "No document is open.");
+    }
+    int status = guarded([&]() {
+        int const pages = page_total(*squeeze->pdf);
+        if (pages < 0) {
+            return pages;
+        }
+        StrongestFlate strongest;
+        QPDFWriter writer(*squeeze->pdf);
+        writer.setObjectStreamMode(qpdf_o_generate);
+        writer.setCompressStreams(true);
+        writer.setDecodeLevel(qpdf_dl_generalized);
+        writer.setRecompressFlate(true);
+        writer.setDeterministicID(true);
+        write_to_output(writer);
+        return pages;
+    });
+    return finish(status);
+}
+
+extern "C" void
+alloo_pdfedit_compress_close(void)
+{
+    squeeze.reset();
 }
 
 extern "C" uint8_t const*

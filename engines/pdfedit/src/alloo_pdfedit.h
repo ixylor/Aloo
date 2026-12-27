@@ -143,6 +143,68 @@ int alloo_pdfedit_details(const uint8_t *data, size_t length);
 ALLOO_EXPORT(alloo_pdfedit_remove_details)
 int alloo_pdfedit_remove_details(const uint8_t *data, size_t length, int thumbnails);
 
+/*
+ * Making a PDF smaller. alloo_pdfedit_compress_open reads one PDF and lists the pictures whose
+ * data can be made smaller; the caller reads each one (alloo_pdfedit_image_read), saves a
+ * smaller JPEG of it if it likes (alloo_pdfedit_image_replace) and then writes the whole file
+ * (alloo_pdfedit_compress_write) with packed objects and the strongest lossless compression.
+ * Text, drawings, fonts, masks and pictures in other formats are never changed. One such
+ * document is open at a time.
+ */
+
+/* What alloo_pdfedit_image_read gives for a picture. */
+enum alloo_pdfedit_image_kind {
+  /* JPEG data as it is stored. */
+  ALLOO_PDFEDIT_IMAGE_JPEG = 1,
+  /* Unpacked 8-bit pixels: `components` bytes per pixel (1 gray, 3 RGB), rows top to bottom. */
+  ALLOO_PDFEDIT_IMAGE_PIXELS = 2,
+};
+
+/* Largest picture side and pixel count offered for making smaller; bigger ones are kept. */
+#define ALLOO_PDFEDIT_MAX_IMAGE_SIDE 16384
+#define ALLOO_PDFEDIT_MAX_IMAGE_PIXELS 50000000u
+/* Number of values alloo_pdfedit_image_info fills in. */
+#define ALLOO_PDFEDIT_IMAGE_INFO 7
+
+/*
+ * Reads a PDF to make it smaller. Takes ownership of `data` (from alloo_alloc) in every case,
+ * like alloo_pdfedit_open, and closes any document opened here before. Returns the number of
+ * pictures that can be made smaller (0 or more) or a negative status.
+ */
+ALLOO_EXPORT(alloo_pdfedit_compress_open)
+int alloo_pdfedit_compress_open(uint8_t *data, size_t length);
+
+/*
+ * Fills info[0..6] for picture `index`: kind, width, height, components (1 or 3), stored bytes
+ * (at most 0xFFFFFFFF), and the width and height in points (1/72 inch) of the largest page that
+ * shows it. Returns ALLOO_PDFEDIT_OK or a negative status.
+ */
+ALLOO_EXPORT(alloo_pdfedit_image_info)
+int alloo_pdfedit_image_info(uint32_t index, uint32_t *info);
+
+/* Leaves the picture's data (see enum alloo_pdfedit_image_kind) in the output buffer. Returns its length or a negative status. */
+ALLOO_EXPORT(alloo_pdfedit_image_read)
+int alloo_pdfedit_image_read(uint32_t index);
+
+/*
+ * Replaces picture `index` with a colour (3 component) JPEG of `width` x `height` pixels. The
+ * bytes are copied; `jpeg` stays the caller's. Its transparency mask, if any, is kept as it is.
+ */
+ALLOO_EXPORT(alloo_pdfedit_image_replace)
+int alloo_pdfedit_image_replace(uint32_t index, const uint8_t *jpeg, size_t length, uint32_t width, uint32_t height);
+
+/* Forgets every replacement: the document is read again from its original bytes. Returns the number of pictures. */
+ALLOO_EXPORT(alloo_pdfedit_compress_reset)
+int alloo_pdfedit_compress_reset(void);
+
+/* Writes the document as it is now into the output buffer. Returns the number of pages or a negative status. */
+ALLOO_EXPORT(alloo_pdfedit_compress_write)
+int alloo_pdfedit_compress_write(void);
+
+/* Closes the document and frees its bytes. */
+ALLOO_EXPORT(alloo_pdfedit_compress_close)
+void alloo_pdfedit_compress_close(void);
+
 /* The last written file; valid until the next write or alloo_pdfedit_output_free. */
 ALLOO_EXPORT(alloo_pdfedit_output)
 const uint8_t *alloo_pdfedit_output(void);

@@ -2,7 +2,8 @@
  * The page editor (engines/pdfedit: qpdf, C++ compiled to WebAssembly). Opens PDFs and writes
  * new ones made of chosen pages, so merging, keeping, removing and turning pages are all one
  * call: write a list of pages. Also unlocks and protects PDFs with passwords, repairs damaged
- * ones and removes document details (one-shot calls that take a whole file).
+ * ones and removes document details (one-shot calls that take a whole file), and makes PDFs
+ * smaller by swapping pictures for smaller JPEGs (compressOpen … compressWrite).
  */
 
 interface PdfEditExports extends WebAssembly.Exports {
@@ -24,6 +25,13 @@ interface PdfEditExports extends WebAssembly.Exports {
   alloo_pdfedit_repair(data: number, length: number, fixed: number): number;
   alloo_pdfedit_details(data: number, length: number): number;
   alloo_pdfedit_remove_details(data: number, length: number, thumbnails: number): number;
+  alloo_pdfedit_compress_open(data: number, length: number): number;
+  alloo_pdfedit_image_info(index: number, info: number): number;
+  alloo_pdfedit_image_read(index: number): number;
+  alloo_pdfedit_image_replace(index: number, jpeg: number, length: number, width: number, height: number): number;
+  alloo_pdfedit_compress_reset(): number;
+  alloo_pdfedit_compress_write(): number;
+  alloo_pdfedit_compress_close(): void;
 }
 
 /** Status codes from enum alloo_pdfedit_status (alloo_pdfedit.h). */
@@ -48,6 +56,22 @@ export interface PdfDetails {
   xmpBytes: number | null;
   pieceInfo: boolean;
   thumbnails: number;
+}
+
+/**
+ * A picture that can be made smaller (see alloo_pdfedit_image_info). "jpeg" pictures are read as
+ * the JPEG file they hold; "pixels" pictures as width × height × components bytes.
+ */
+export interface PdfPicture {
+  index: number;
+  kind: "jpeg" | "pixels";
+  width: number;
+  height: number;
+  components: 1 | 3;
+  storedBytes: number;
+  /** The largest page that shows it, in points (1/72 inch). */
+  pageWidth: number;
+  pageHeight: number;
 }
 
 /** A written file and its page count. */
@@ -239,6 +263,24 @@ export async function createPdfEditEngine(bytes: Uint8Array | ArrayBuffer) {
     }
   }
 
+  function pictureList(exports: PdfEditExports, count: number): PdfPicture[] {
+    const block = allocate(exports, 7 * 4);
+    try {
+      return Array.from({ length: count }, (_, index) => {
+        const status = exports.alloo_pdfedit_image_info(index, block);
+        if (status !== pdfEditStatus.ok) throw new PdfEditError(status, message(exports));
+        const view = new DataView(exports.memory.buffer, block, 7 * 4);
+        const value = (at: number) => view.getUint32(at * 4, true);
+        return {
+          index, kind: value(0) === 1 ? "jpeg" : "pixels", width: value(1), height: value(2),
+          components: value(3) === 1 ? 1 : 3, storedBytes: value(4), pageWidth: value(5), pageHeight: value(6),
+        } satisfies PdfPicture;
+      });
+    } finally {
+      if (wasm === exports) exports.alloo_free(block);
+    }
+  }
+
   function parseDetails(text: string): PdfDetails {
     const details: PdfDetails = { info: [], xmpBytes: null, pieceInfo: false, thumbnails: 0 };
     for (const line of text.split("\n")) {
@@ -364,6 +406,70 @@ export async function createPdfEditEngine(bytes: Uint8Array | ArrayBuffer) {
     removeDetails(data: Uint8Array, options: { thumbnails?: boolean } = {}): PdfOutput {
       return oneShot(data, null, (exports, pointer) => exports.alloo_pdfedit_remove_details(pointer, data.length, options.thumbnails ? 1 : 0),
         (_exports, pages, bytes) => ({ bytes, pages }));
+    },
+
+    /**
+     * Reads a PDF to make it smaller (one at a time; opening another closes it) and lists the
+     * pictures that can be. Text, drawings, masks and other pictures are never changed.
+     */
+    compressOpen(data: Uint8Array): PdfPicture[] {
+      if (data.length > maxPdfBytes) throw new PdfEditError(pdfEditStatus.limit, "The file is too large.");
+      return call((exports) => {
+        const pointer = allocate(exports, data.length);
+        new Uint8Array(exports.memory.buffer, pointer, data.length).set(data);
+        // The engine owns the bytes from here on, whatever happens.
+        const count = exports.alloo_pdfedit_compress_open(pointer, data.length);
+        if (count < 0) throw new PdfEditError(count, message(exports));
+        return pictureList(exports, count);
+      });
+    },
+
+    /** The picture's data: a JPEG file, or its unpacked pixels. */
+    pictureData(index: number) {
+      return call((exports) => {
+        const length = exports.alloo_pdfedit_image_read(index);
+        if (length < 0) throw new PdfEditError(length, message(exports));
+        const bytes = new Uint8Array(exports.memory.buffer, exports.alloo_pdfedit_output(), length).slice();
+        exports.alloo_pdfedit_output_free();
+        return bytes;
+      });
+    },
+
+    /** Puts a colour JPEG of width × height pixels in place of the picture. */
+    replacePicture(index: number, jpeg: Uint8Array, width: number, height: number) {
+      call((exports) => {
+        const pointer = jpeg.length ? allocate(exports, jpeg.length) : 0;
+        try {
+          if (pointer) new Uint8Array(exports.memory.buffer, pointer, jpeg.length).set(jpeg);
+          const status = exports.alloo_pdfedit_image_replace(index, pointer, jpeg.length, width, height);
+          if (status !== pdfEditStatus.ok) throw new PdfEditError(status, message(exports));
+        } finally {
+          if (pointer && wasm === exports) exports.alloo_free(pointer);
+        }
+      });
+    },
+
+    /** Forgets every replaced picture. */
+    compressReset() {
+      call((exports) => {
+        const count = exports.alloo_pdfedit_compress_reset();
+        if (count < 0) throw new PdfEditError(count, message(exports));
+      });
+    },
+
+    /** Writes the PDF as it is now, packed as tightly as possible without changing anything else. */
+    compressWrite(): PdfOutput {
+      return call((exports) => {
+        const pages = exports.alloo_pdfedit_compress_write();
+        if (pages < 0) throw new PdfEditError(pages, message(exports));
+        const bytes = new Uint8Array(exports.memory.buffer, exports.alloo_pdfedit_output(), exports.alloo_pdfedit_output_size()).slice();
+        exports.alloo_pdfedit_output_free();
+        return { bytes, pages };
+      });
+    },
+
+    compressClose() {
+      if (wasm) call((exports) => exports.alloo_pdfedit_compress_close());
     },
 
     memoryBytes: () => current().memory.buffer.byteLength,

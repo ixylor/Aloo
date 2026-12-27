@@ -137,6 +137,9 @@ export async function buildPdfeditWasm(zig, output) {
     "alloo_pdfedit_write", "alloo_pdfedit_output", "alloo_pdfedit_output_size",
     "alloo_pdfedit_output_free", "alloo_pdfedit_message", "alloo_pdfedit_lock_state", "alloo_pdfedit_unlock",
     "alloo_pdfedit_protect", "alloo_pdfedit_repair", "alloo_pdfedit_details", "alloo_pdfedit_remove_details",
+    "alloo_pdfedit_compress_open", "alloo_pdfedit_image_info", "alloo_pdfedit_image_read",
+    "alloo_pdfedit_image_replace", "alloo_pdfedit_compress_reset", "alloo_pdfedit_compress_write",
+    "alloo_pdfedit_compress_close",
   ];
   run(zig, [
     "c++", ...wasmTarget, "-Os", "-mexec-model=reactor", "-Wl,--export-memory", "-Wl,--strip-all",
