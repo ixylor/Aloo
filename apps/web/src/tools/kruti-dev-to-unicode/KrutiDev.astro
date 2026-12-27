@@ -1,0 +1,21 @@
+---
+import TextTool from "../shared/TextTool.astro";
+---
+<TextTool placeholder="Paste text typed in Kruti Dev, like Hkkjr, or Unicode Hindi, like भारत">
+  <fieldset id="kruti-options" slot="options">
+    <legend>Change</legend>
+    <div class="choices" id="kruti-modes">
+      <button type="button" data-mode="to-unicode" aria-pressed="true">Kruti Dev → Unicode</button>
+      <button type="button" data-mode="to-kruti" aria-pressed="false">Unicode → Kruti Dev</button>
+    </div>
+    <p id="kruti-hint" role="status"></p>
+  </fieldset>
+  <p class="quiet">Unicode Hindi (as in Mangal or Nirmala UI) shows correctly everywhere: in WhatsApp, email, web forms and search. Kruti Dev text only looks like Hindi where the Kruti Dev 010 font is chosen, so the Kruti Dev result looks like English letters here: paste it into a document set in Kruti Dev 010. English words in Kruti Dev text are changed as if they were Hindi; English in Unicode text is kept as it is. Chanakya and other old fonts are not covered.</p>
+</TextTool>
+<style>
+  #kruti-hint { margin-block: .5rem 0; font-weight: 650 }
+  #kruti-hint:empty { display: none }
+</style>
+<script>
+  import "./client";
+</script>
