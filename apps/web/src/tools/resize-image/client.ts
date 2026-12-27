@@ -161,8 +161,12 @@ async function add(selection: FileList | File[]) {
   files = batch;
   const first = files.find((item) => "source" in item);
   if (first && "source" in first) {
-    if (!edited.size || (!edited.has(width) && !width.value)) width.value = String(inputUnits(first.source.width));
-    if (!edited.size || (!edited.has(height) && !height.value)) height.value = String(inputUnits(first.source.height));
+    for (const [input, side] of [[width, first.source.width], [height, first.source.height]] as const) {
+      if (edited.size && (edited.has(input) || input.value)) continue;
+      input.value = String(inputUnits(side));
+      // Someone already in the box is about to type: their number replaces this one.
+      if (document.activeElement === input) input.select();
+    }
   }
   refresh();
 }

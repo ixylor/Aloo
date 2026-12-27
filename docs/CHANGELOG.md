@@ -367,3 +367,7 @@
 ## Smaller pages
 
 - Every tool page carried the styles of all tools and the security hashes of all pages, and grew each time a tool was added. Each tool now has its own page file, and each page's Content-Security-Policy lists only its own styles and scripts. The HTML of Send files went from 11.4 KB to 5.2 KB gzipped, Word counter from 10.8 KB to 4.9 KB. Screenshots of all 48 addresses, in light at 1000 px and dark at 360 px, are identical before and after.
+
+## Resize image: typing while a photo opens
+
+- If a photo finished opening just as someone clicked into Width or Height, their number was added to the end of the photo's own size (1200 and 600 became 1200600). The filled-in number is now selected, so typing replaces it.

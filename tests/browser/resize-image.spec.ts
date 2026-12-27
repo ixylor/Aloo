@@ -22,6 +22,18 @@ async function downloadDims(page: Page) {
   }, b64) };
 }
 
+test("a size typed right after the photo fills in its own size replaces it", async ({ page }) => {
+  await page.goto("/resize-image");
+  const width = page.getByLabel(/width/i).first();
+  // The person is already in the box when the photo finishes opening.
+  await width.focus();
+  await page.locator("input[type=file]").first().setInputFiles({ name: "wide.jpg", mimeType: "image/jpeg", buffer: await jpeg(page, 1200, 900) });
+  await expect(width).toHaveValue("1200");
+  await page.keyboard.type("600");
+  await expect(width).toHaveValue("600");
+  await expect(page.getByLabel(/height/i).first()).toHaveValue("450");
+});
+
 test("pixels: keeps aspect ratio by default and the download really is that size", async ({ page }) => {
   await page.goto("/resize-image");
   await page.locator("input[type=file]").first().setInputFiles({ name: "wide.jpg", mimeType: "image/jpeg", buffer: await jpeg(page, 1200, 900) });
