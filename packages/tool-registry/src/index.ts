@@ -72,6 +72,7 @@ const planned: ToolDetails[] = [
   ["percentage-calculator", "Percentage calculator", "Work out a percentage or see how much a number changed.", "everyday", "percent discount increase decrease", "number", "number", "none", false, false, "unit-converter age-calculator"],
   ["age-calculator", "Age calculator", "Find your age on any date in years, months, and days.", "everyday", "birthday date days calendar", "date", "stats", "none", false, false, "percentage-calculator"],
   ["unit-converter", "Unit converter", "Convert lengths, weights, temperatures, and file sizes.", "everyday", "length weight mass temperature data", "number", "number", "none", false, false, "percentage-calculator"],
+  ["color-converter", "Colour converter", "Convert colour codes and check how easy text is to read.", "everyday", "color colour hex rgb hsl oklch cmyk contrast picker", "text", "text", "none", false, false, "unit-converter"],
   ["send-files", "Send files", "Send files from one device to another, directly, with a 6-digit code.", "files", "share transfer phone computer pc laptop mobile receive wifi airdrop nearby", "file", "file", "binary", true, false, "zip-files checksum split-file"],
   ["qr-code-generator", "QR code generator", "Make a QR code for a link or a piece of text.", "everyday", "barcode scan url", "text", "image", "qr", false, true, "url-encode barcode-generator"],
   ["barcode-generator", "Barcode generator", "Make a barcode for text or a product number and save it as a picture.", "everyday", "barcode code128 ean upc product label isbn sku", "text", "image", "none", false, false, "qr-code-generator"],
@@ -104,7 +105,7 @@ export const tools = [
   ...[...planned, ...soon].map((details) => makeTool(details,
     ["compress-image", "photo-for-forms", "resize-image", "crop-image", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files", "hex-viewer", "split-file", "join-files", "encrypt-file", "decrypt-file",
       "word-counter", "case-converter", "json-formatter", "csv-to-json", "json-to-csv", "base64", "url-encode",
-      "remove-duplicate-lines", "sort-text", "text-compare", "percentage-calculator", "age-calculator", "unit-converter",
+      "remove-duplicate-lines", "sort-text", "text-compare", "percentage-calculator", "age-calculator", "unit-converter", "color-converter",
       "password-generator", "uuid-generator", "qr-code-generator", "barcode-generator", "zip-files", "extract-zip", "images-to-pdf",
       "merge-pdf", "split-pdf", "rotate-pdf", "remove-background", "send-files"].includes(details[0]) ? "available" : "soon")),
 ];

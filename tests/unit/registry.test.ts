@@ -46,7 +46,7 @@ describe("tool registry", () => {
     ];
     for (const id of must) expect(getTool(id), id).toBeDefined();
     // Grows by one each round. A tool is added here only after its tests pass.
-    const built = ["compress-image", "photo-for-forms", "resize-image", "crop-image", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files", "hex-viewer", "split-file", "join-files", "encrypt-file", "decrypt-file", "word-counter", "case-converter", "json-formatter", "csv-to-json", "json-to-csv", "base64", "url-encode", "remove-duplicate-lines", "sort-text", "text-compare", "percentage-calculator", "age-calculator", "unit-converter", "password-generator", "uuid-generator", "qr-code-generator", "barcode-generator", "zip-files", "extract-zip", "images-to-pdf", "merge-pdf", "split-pdf", "rotate-pdf", "remove-background", "send-files"];
+    const built = ["compress-image", "photo-for-forms", "resize-image", "crop-image", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files", "hex-viewer", "split-file", "join-files", "encrypt-file", "decrypt-file", "word-counter", "case-converter", "json-formatter", "csv-to-json", "json-to-csv", "base64", "url-encode", "remove-duplicate-lines", "sort-text", "text-compare", "percentage-calculator", "age-calculator", "unit-converter", "color-converter", "password-generator", "uuid-generator", "qr-code-generator", "barcode-generator", "zip-files", "extract-zip", "images-to-pdf", "merge-pdf", "split-pdf", "rotate-pdf", "remove-background", "send-files"];
     for (const id of built) expect(getTool(id)?.status, id).toBe("available");
     for (const t of availableTools()) expect(built, `${t.id} is available but not in the built list`).toContain(t.id);
   });

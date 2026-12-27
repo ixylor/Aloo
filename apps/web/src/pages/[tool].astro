@@ -28,6 +28,7 @@ import TextCompare from "../tools/text-compare/TextCompare.astro";
 import PercentageCalculator from "../tools/percentage-calculator/PercentageCalculator.astro";
 import AgeCalculator from "../tools/age-calculator/AgeCalculator.astro";
 import UnitConverter from "../tools/unit-converter/UnitConverter.astro";
+import ColorConverter from "../tools/color-converter/ColorConverter.astro";
 import PasswordGenerator from "../tools/password-generator/PasswordGenerator.astro";
 import UuidGenerator from "../tools/uuid-generator/UuidGenerator.astro";
 import QrCodeGenerator from "../tools/qr-code-generator/QrCodeGenerator.astro";
@@ -50,6 +51,7 @@ const views = {
   "json-formatter": JsonFormatter, "csv-to-json": CsvToJson, "json-to-csv": JsonToCsv, base64: Base64, "url-encode": UrlEncode,
   "remove-duplicate-lines": RemoveDuplicateLines, "sort-text": SortText, "text-compare": TextCompare,
   "percentage-calculator": PercentageCalculator, "age-calculator": AgeCalculator, "unit-converter": UnitConverter,
+  "color-converter": ColorConverter,
   "password-generator": PasswordGenerator, "uuid-generator": UuidGenerator, "qr-code-generator": QrCodeGenerator,
   "barcode-generator": BarcodeGenerator,
   "zip-files": ZipFiles, "extract-zip": ExtractZip, "images-to-pdf": ImagesToPdf,
@@ -86,6 +88,7 @@ const limits: Record<string, string> = {
   "percentage-calculator": "Everything is worked out on this device. Nothing you type is sent anywhere.",
   "age-calculator": "Everything is worked out on this device. Nothing you type is sent anywhere.",
   "unit-converter": "Everything is worked out on this device. Nothing you type is sent anywhere.",
+  "color-converter": "Works with solid colours. Everything you type stays on this device.",
   "password-generator": "Passwords are made on this device and never saved. Length 8 to 128 characters.",
   "uuid-generator": "IDs are made on this device. Up to 1,000 at a time.",
   "send-files": "Files of any size, as many as you like. Keep this page open on both devices until the transfer finishes; received files are kept by your browser until you save them.",

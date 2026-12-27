@@ -1,0 +1,61 @@
+---
+import { formatColor } from "../../lib/color";
+
+const formats = formatColor({ r: 51, g: 102, b: 153 });
+---
+<fieldset class="converter">
+  <legend>Convert a colour</legend>
+  <label class="picker">Pick a colour <input id="color-picker" type="color" value={formats.hex} /></label>
+  {Object.entries(formats).map(([key, value]) => (
+    <div class="format">
+      <label for={`color-${key}`}>{key.toUpperCase()}</label>
+      <div class="format-controls">
+        <input id={`color-${key}`} type="text" value={value} spellcheck="false" autocapitalize="off" autocomplete="off" />
+        <button id={`copy-${key}`} type="button">Copy {key.toUpperCase()}</button>
+      </div>
+    </div>
+  ))}
+  <p id="color-status" role="status"></p>
+</fieldset>
+<p class="quiet">CMYK is an estimate. Print shops may show the colour differently.</p>
+
+<section aria-labelledby="contrast-heading">
+  <h2 id="contrast-heading">Is the text easy to read?</h2>
+  <div class="contrast-controls">
+    <label>Text colour<input id="contrast-text" type="text" value="#336699" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+    <label>Background colour<input id="contrast-background" type="text" value="#ffffff" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+    <button id="contrast-swap" type="button">Swap</button>
+  </div>
+  <p id="contrast-status" role="status"></p>
+  <div id="contrast-result" hidden>
+    <p id="contrast-sample">This is how your text looks.</p>
+    <p>Contrast ratio <strong id="contrast-ratio"></strong></p>
+    <table aria-label="Contrast ratings">
+      <thead><tr><td></td><th scope="col">Good (AA)</th><th scope="col">Best (AAA)</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Normal text</th><td id="normal-aa"></td><td id="normal-aaa"></td></tr>
+        <tr><th scope="row">Large text</th><td id="large-aa"></td><td id="large-aaa"></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<style>
+  .converter { margin: 1rem 0 0 }
+  .picker { display: flex; align-items: center; gap: .6rem }
+  #color-picker { inline-size: 4rem; padding: .3rem }
+  .format { margin-block-start: .5rem }
+  .format-controls { display: grid; grid-template-columns: minmax(0, 1fr) 7rem; gap: .5rem }
+  input { min-inline-size: 0 }
+  .contrast-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem }
+  .contrast-controls label { display: grid; flex: 1 1 9rem; gap: .2rem }
+  [aria-invalid=true] { border-color: light-dark(#92211b, #ffc3be) }
+  [role=status]:empty { margin: 0 }
+  [role=status][data-error] { color: light-dark(#92211b, #ffc3be) }
+  #contrast-sample { border: 1px solid var(--line); border-radius: .75rem; padding: .75rem }
+  #contrast-ratio { font-variant-numeric: tabular-nums }
+  table { inline-size: 100%; border-collapse: collapse; text-align: start }
+  th, td { text-align: start; padding: .35rem .5rem; border-block-end: 1px solid var(--line) }
+</style>
+<script>
+  import "./client";
+</script>

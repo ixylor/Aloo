@@ -291,3 +291,9 @@
 - Make Code 128, EAN-13 and UPC-A barcodes on this device. EAN-13 and UPC-A check the last digit and add it when left out.
 - Preview the barcode in black and white, choose whether to show the text under the bars, and save it as SVG or PNG. Barcode generator and QR code generator link to each other and share the file-saving helper.
 - Still to check in a browser: the preview, downloads and page size.
+
+## Colour converter
+
+- Pick a colour or type HEX, RGB, HSL, OKLCH or CMYK. Copy any format. OKLCH colours outside the screen range are made less vivid and the page says when that happens.
+- Try text and background colours together, swap them, and see the contrast ratio and pass or fail ratings for normal and large text. All conversions and checks run on this device.
+- Still to check in a browser: clipboard, narrow layout, light and dark appearance, and the page size. CMYK is a simple estimate without print shop profiles, and its whole percentages can be one or two steps off when converted back.
