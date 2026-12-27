@@ -21,7 +21,7 @@ export function crc32(bytes: Uint8Array, crc = 0xffffffff) {
 
 const colourTypes = { 1: 0, 2: 4, 3: 2, 4: 6 } as const;
 
-function chunk(type: string, data: Uint8Array) {
+export function pngChunk(type: string, data: Uint8Array) {
   const out = new Uint8Array(12 + data.length);
   const view = new DataView(out.buffer);
   view.setUint32(0, data.length);
@@ -83,7 +83,7 @@ export async function encodePng(pixels: Uint8Array, width: number, height: numbe
   const data = await deflate(filterRows(pixels, width, height, channels));
   return new Blob([
     new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk("IHDR", header), chunk("IDAT", data), chunk("IEND", new Uint8Array(0)),
+    pngChunk("IHDR", header), pngChunk("IDAT", data), pngChunk("IEND", new Uint8Array(0)),
   ] as Uint8Array<ArrayBuffer>[], { type: "image/png" });
 }
 
