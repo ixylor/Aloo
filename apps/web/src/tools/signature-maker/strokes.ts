@@ -3,7 +3,7 @@ export interface Stroke { colour: string; points: InkPoint[] }
 export type Drawing = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 export const padWidth = 900;
-export const padHeight = 300;
+export const padHeight = 420;
 
 const midpoint = (a: InkPoint, b: InkPoint): InkPoint =>
   ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, width: (a.width + b.width) / 2 });

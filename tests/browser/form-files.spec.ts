@@ -36,7 +36,7 @@ test("signature maker: draw, undo, see-through PNG or white JPG at a form's size
   expect(Math.min(...seen.corner)).toBeGreaterThan(245);
   expect(jpg.data.length).toBeGreaterThanOrEqual(10 * 1024);
   expect(jpg.data.length).toBeLessThanOrEqual(20_000);
-  await page.getByRole("button", { name: "Clear" }).click();
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
   await expect(page.getByRole("link", { name: /^Download/ })).toHaveCount(0);
   await expect(page.getByText(/only.*your own signature/i)).toBeVisible();
   expect(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))).not.toMatch(/data:image/);
@@ -55,7 +55,7 @@ test("photo DPI: shows it, changes it, and the picture stays exactly the same", 
   await input(page).setInputFiles({ name: "again.jpg", mimeType: "image/jpeg", buffer: saved.data });
   await expect(page.getByText("Now: 300 DPI")).toBeVisible();
   await page.getByLabel("New DPI").fill("0");
-  await expect(page.getByText(/whole number from 1 to 2400/i)).toBeVisible();
+  await expect(page.locator("#picture-status")).toHaveText("Enter a whole number from 1 to 2400."); await expect(page.locator("#picture-status")).toBeVisible();
   await expect(page.getByRole("link", { name: /^Download/ })).toHaveCount(0);
 });
 
