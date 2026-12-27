@@ -1,7 +1,7 @@
 import styles from "./finished-file.css?inline";
 import { formatBytes } from "../../lib/format";
 import { privateFileRoute, saveFile } from "../../lib/saved-data";
-import { drawPicture } from "./file-steps";
+import { drawPicture, route } from "./file-steps";
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = "", className = "") {
   const node = document.createElement(tag);
@@ -117,7 +117,7 @@ export function showFinishedFile(work: HTMLElement, link: HTMLAnchorElement, blo
     const pickedKind = kind(picked, picked.name);
     const generic = pickedKind === "pdf" ? pdfChoices : pickedKind === "image" ? imageChoices : fileChoices;
     const choices = pickedKind !== outputKind || outputKind === "file" ? generic : configured;
-    return choices.filter(([path]) => path !== location.pathname);
+    return choices.filter(([path]) => path !== route);
   };
   if (configured.length) {
     const finished = new File([blob], link.download, { type: blob.type });

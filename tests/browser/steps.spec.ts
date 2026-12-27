@@ -178,3 +178,15 @@ for (const colorScheme of ["light", "dark"] as const) {
     }
   });
 }
+
+test("it works the same when the address ends with a slash, as it does on the live site", async ({ page }) => {
+  await page.goto("/meme-maker/");
+  await page.locator("#images").setInputFiles(await photo(page));
+  await expect(page.locator(".stage [data-selected] canvas")).toBeVisible();
+  await page.goto("/compress-image/");
+  await page.locator("#images").setInputFiles(await photo(page));
+  await action(page).click();
+  await expect(next(page).getByRole("link")).toHaveCount(3);
+  await next(page).getByRole("button", { name: "Take the original instead" }).click();
+  await expect(next(page).locator('a[href="/compress-image"]')).toHaveCount(0);
+});

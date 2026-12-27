@@ -7,6 +7,8 @@ const action = work?.querySelector<HTMLButtonElement>(".file-action button");
 const note = work?.querySelector<HTMLElement>("[data-action-note]");
 const working = work?.querySelector<HTMLElement>("[data-working]");
 const cancel = work?.querySelector<HTMLButtonElement>("[data-cancel-work]");
+/** This page's address without the slash some hosts add at the end. */
+export const route = location.pathname.replace(/\/$/, "");
 /** Pages without an action button, such as Signature maker, make their file straight away. */
 export const hasAction = Boolean(action);
 let selected: File[] = [];
@@ -61,7 +63,7 @@ export function setupWorkArea() {
   if (output && area) output.before(area);
   if (picker && !picker.closest("form")) stage.append(picker);
   if (editors.length) stage.prepend(...editors);
-  if (location.pathname === "/redact-pdf") void takeFile(location.pathname).catch(() => {});
+  if (route === "/redact-pdf") void takeFile(route).catch(() => {});
   const actions = panel.querySelectorAll<HTMLButtonElement>("[data-testid=action]");
   for (const button of actions) {
     button.classList.add("btn", "main");
@@ -71,7 +73,7 @@ export function setupWorkArea() {
     selected = incoming;
     files.replaceChildren(...incoming.slice(0, 20).map((file) => {
       const item = document.createElement("div");
-      if ((!editors.length || location.pathname === "/meme-maker") && file.type.startsWith("image/") && incoming.length <= 4) {
+      if ((!editors.length || route === "/meme-maker") && file.type.startsWith("image/") && incoming.length <= 4) {
         const pic = document.createElement("canvas");
         pic.hidden = true;
         pic.setAttribute("aria-hidden", "true");
