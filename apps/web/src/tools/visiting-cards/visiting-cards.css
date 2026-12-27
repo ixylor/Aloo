@@ -59,7 +59,7 @@
 .visiting-contact { margin-block-start: .35em }
 .visiting-graphics { display: grid; justify-items: center; gap: 2mm; margin-inline-start: 3mm }
 .visiting-logo { width: 20mm; height: 10mm; object-fit: contain }
-.visiting-code { width: 20mm; height: 20mm; display: block }
+.visiting-code { width: 23mm; height: 23mm; display: block }
 
 @media print {
   .visiting-page {

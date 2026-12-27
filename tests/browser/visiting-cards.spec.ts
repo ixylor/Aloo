@@ -22,6 +22,9 @@ test("fill, pick a design, add a logo and a scan code, then print ten to a sheet
   await page.getByLabel("Add a code that saves this contact").check();
   await expect(card(page).getByRole("img", { name: "Contact code" })).toBeVisible();
   expect(wasm).toHaveLength(1);
+  // Each square must stay large enough for an ordinary printer: at least 0.4 mm on a 23 mm code.
+  const squares = Number((await card(page).getByRole("img", { name: "Contact code" }).getAttribute("viewBox"))!.split(" ")[2]);
+  expect(23 / squares).toBeGreaterThan(0.4);
   await page.getByLabel("Your name").press("Enter");
   expect(await page.evaluate(() => (window as unknown as { printed?: number }).printed)).toBeUndefined();
   await print.click();

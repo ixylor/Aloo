@@ -46,7 +46,7 @@ function textLine(value: string, className?: string) {
 async function drawCode(text: string) {
   const { loadQrEngine } = await import("../qr-code-generator/engine");
   const engine = await loadQrEngine();
-  const code = engine.encode(text, "medium");
+  const code = engine.encode(text, "low");
   if (!code) return;
 
   const ns = "http://www.w3.org/2000/svg";
@@ -115,7 +115,8 @@ async function update() {
   graphics.className = "visiting-graphics";
   if (logo) graphics.append(logo.cloneNode(true));
   const wantsCode = field("code").checked;
-  const codeText = wantsCode ? contactText({ ...details, name: name || shop, organisation: shop, title: work }) : "";
+  // Fewer details make larger squares, which scan better from a small printed card.
+  const codeText = wantsCode ? contactText({ ...details, name: name || shop, organisation: shop, title: work, address: "" }) : "";
   if (!codeText) cachedCode = undefined;
   if (codeText) {
     const space = document.createElement("div");
