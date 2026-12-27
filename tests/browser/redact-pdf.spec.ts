@@ -73,7 +73,10 @@ test("the covered part is black in the picture, the rest of the page still shows
   await page.getByLabel("Turn every page into a picture").check();
   await page.getByRole("button", { name: "Make the PDF" }).click();
   const saved = await result(page);
-  expect((await textOf(page, saved.data)).replace(/\s|page|-|\d/gi, "")).toBe("");
+  await page.goto("/pdf-to-text"); await page.locator("input[type=file]").first().setInputFiles({ name: "x.pdf", mimeType: "application/pdf", buffer: saved.data });
+  const read = page.getByRole("button", { name: /text/i }).first(); if (await read.isVisible()) await read.click();
+  await expect(page.getByText("No page has text to copy.")).toBeVisible({ timeout: 15_000 });
+  expect(hidden(unpacked(saved.data))).toEqual([]);
   await page.goto("/crop-pdf"); await page.locator("#images").setInputFiles({ name: "x.pdf", mimeType: "application/pdf", buffer: saved.data }); await expect(page.locator("#crop-stage canvas")).toBeVisible();
   const ink = await page.locator("#crop-stage canvas").evaluate((c: HTMLCanvasElement) => { const x = c.getContext("2d")!; const dark = (a: number, b: number, w: number, h: number) => { const { data } = x.getImageData(Math.floor(a * c.width), Math.floor(b * c.height), Math.floor(w * c.width), Math.floor(h * c.height)); let n = 0; for (let i = 0; i < data.length; i += 4) if (data[i] < 90) n++; return n / (data.length / 4); }; return { box: dark(.1, .08, .4, .06), low: dark(.08, .68, .3, .06), empty: dark(.1, .4, .5, .1) }; });
   expect(ink.box).toBeGreaterThan(.98); expect(ink.low).toBeGreaterThan(.03); expect(ink.low).toBeLessThan(.6); expect(ink.empty).toBe(0);
@@ -93,4 +96,17 @@ test("works from the keyboard on a phone-sized screen, page by page, and sends n
   await expect(page.getByText("1 box on 1 page")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(sent).toEqual([]);
+});
+
+test("a comment on a page that keeps its text makes every page a picture, and says why", async ({ page }) => {
+  await page.goto("/redact-pdf");
+  // The hidden word is also in a comment on page 1, which has no box here.
+  await page.locator("#images").setInputFiles(secretPdf());
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(page.getByText("Page 2 of 2")).toBeVisible();
+  await expect(page.locator("#redact-stage canvas")).toBeVisible();
+  await drag(page, [.05, .06], [.6, .16]);
+  await page.getByRole("button", { name: "Make the PDF" }).click();
+  await expect(page.getByRole("region", { name: "Results" })).toContainText("Every page was turned into a picture");
+  expect(hidden(unpacked((await result(page)).data))).toEqual([]);
 });
