@@ -74,9 +74,36 @@ Then:
    devices and send a small file.
 
 Nothing secret is needed: the Worker has no API keys, and rooms are deleted ten minutes after
-their last message.
+their last message (thirty minutes after they were made at the latest).
+
+The Worker uses three Durable Object classes: `Room`, `Code` and `Guard` (wrong codes per
+address). `Guard` was added in migration `v2` in `wrangler.toml`; `wrangler deploy` applies it, with
+nothing to do by hand.
+
+### How Send files stays safe
+
+- **The sender decides.** When a device joins, both screens show the same four words, made from
+  the encryption fingerprints of both devices' connection, and the sender sees a rough description
+  of the other device ("Android phone · Chrome"). No file names or data leave until the sender
+  presses *Send to this device* and the receiver presses *Receive N files*. *Not this device* ends
+  the connection and makes a new code. If the pairing server were changed to sit between the two
+  devices, the words would almost certainly not match (four words from 256 are 32 bits).
+- **Guessing codes is slow, and a code works once.** Codes are six digits, so each address (an IPv4 address, or an
+  IPv6 /64) may type at most 5 wrong codes a minute, counted for every server instance. Once a
+  receiver has joined, the code stops working and the room refuses everyone else, even after both
+  leave; a room is locked after 20 refused joins. Only rooms the server made can be joined.
+- **The server passes on only what it must.** Offer, answer and network-address messages are
+  checked field by field (sizes, types, which side may send which) and rebuilt from the known
+  fields before they are passed on; anything else is refused. Binary or oversized messages close
+  the connection at once, and five bad messages close it too.
+- **Known limits.** Like any direct connection, each device learns the other's public IP address
+  while connecting, before the sender says yes (browsers hide local network addresses behind
+  random `.local` names). Requests from this computer (local development) skip the
+  rooms-per-minute limit. A browser keeps received files in its own storage until they are saved,
+  so very large transfers need that much free space; one transfer is at most 50 GB and 10,000 files.
 
 ### Locally
 
-`pnpm signal:dev` runs the same Worker on `http://127.0.0.1:8789` without an account. Send files
+`pnpm signal:dev` runs the same Worker on `http://127.0.0.1:8789` without an account (rooms per minute are not
+limited for requests from this computer). Send files
 pages opened from `localhost` use it, and the browser tests start it automatically.
