@@ -5,6 +5,12 @@
 - Cover areas with black, white or squares using a mouse, touch or keyboard. Save a JPG, PNG or WebP at its original dimensions with the covered areas replaced and hidden photo details removed.
 - Convert image shows JPG and PNG in its list from the start, so slower computers never show an empty list.
 - Not done: finding faces and numbers automatically, several pictures at once, and PDFs.
+## PDF to text, Kruti Dev to Unicode, and Clean up text
+
+- PDF to text: copy the words out of a PDF page by page, as plain text line by line or as Markdown paragraphs with "--- Page N ---" marks. Hindi and other scripts come out as Unicode when the PDF maps its letters to Unicode. A locked PDF opens with its password, which is used once and never saved. Pages with no text, such as scans, are listed. Copy the text or save it as .txt or .md. The page drawer engine has a new call that reads a page's text and line positions.
+- Kruti Dev to Unicode: change old Hindi typed in the Kruti Dev 010 font (Remington layout) to Unicode Hindi and back, including the short i sign, the r above a letter, half letters, dots below and joined letters such as क्ष, त्र, श्र and क्र. The page says so when the text seems to be the other kind.
+- Clean up text: join lines broken in the middle of sentences, mend words split with a hyphen, remove extra spaces and hidden characters, change special spaces to normal ones, and optionally straighten quotes or remove empty lines. The page lists what changed.
+- Not done: OCR for scanned pages. PDFs whose fonts do not map letters to Unicode (common in older Hindi PDFs) give wrong letters. Text follows the order the PDF stores it, so some multi-column layouts and tables come out of order. Chanakya and other old Hindi fonts. English words inside Kruti Dev text are changed as if they were Hindi.
 
 ## Typing test
 

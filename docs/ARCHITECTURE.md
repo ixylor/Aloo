@@ -85,7 +85,7 @@ disposes of the late result when possible.
 | `media` | C | Read audio and video, make GIFs, trim and re-encode audio, draw waveforms | FFmpeg 9.1 (LGPL-only build: no GPL or non-free parts) | Video to GIF, Trim audio |
 | `pdf` | C | Read JPEG information and write PDFs from images | None | Images to PDF |
 | `pdfedit` | C++ | Read and edit PDFs | qpdf, zlib, Zig's C++ exception runtime | Merge PDFs, Split PDF, Rotate PDF, Compress PDF, Organize PDF pages, Flatten PDF, Save pictures from a PDF |
-| `pdfrender` | C++ | Draw PDF pages as pictures | PDFium (with Anti-Grain Geometry, Little CMS, OpenJPEG), FreeType, Abseil, Highway, fast_float, Dragonbox, ICU (character tables only), zlib, MozJPEG | PDF to images; any tool through the page drawer API below |
+| `pdfrender` | C++ | Draw PDF pages as pictures and read their text | PDFium (with Anti-Grain Geometry, Little CMS, OpenJPEG), FreeType, Abseil, Highway, fast_float, Dragonbox, ICU (character tables only), zlib, MozJPEG | PDF to images, PDF to text; any tool through the page drawer API below |
 | `qr` | C | Encode QR codes | Nayuki QR Code generator | QR code generator, Send files |
 
 The QR engine loads on demand from the page in both tools. Send files uses a browser worker
@@ -118,7 +118,10 @@ Any tool can draw pages without the PDF to images page:
   `pageIndex` counts from 0. `stopPdfRenderWorker()` ends the worker.
 - From inside another worker: `apps/web/src/workers/pdf-render-engine.ts` has the same calls
   (`renderPage`, `renderPixels`, `pageCount`, `isEncrypted`, each taking an AbortSignal), loading
-  the engine into that worker.
+  the engine into that worker. Its `withPdf` gives the engine itself, whose `pageText(pageIndex)`
+  returns a page's lines of text with the box around each line (PDFium's text reader:
+  `alloo_pdfrender_text`). PDF to text (`apps/web/src/tools/pdf-to-text/worker.ts`) uses it and
+  works out paragraphs in `apps/web/src/lib/pdf-text.ts`.
 
 Failures are `PdfRenderError` (`engines/pdfrender/js/errors.ts`) with a `code`:
 `"password-needed"` (locked and no password given), `"wrong-password"`, `"damaged"`,
@@ -166,7 +169,7 @@ static imports. The limits use multiples of 1,024 bytes.
 - The following pages have a total limit of 25 KiB gzipped and checks for WASM references
   in their HTML and scripts. Find file type, File checksum, Compare two files, Look inside
   a file, Split file, Join file parts, Zip files, Extract ZIP, Send files, Lock a file,
-  Unlock a file, Images to PDF, Merge PDFs, Split PDF, Rotate PDF, Organize PDF pages, Flatten PDF, Save pictures from a PDF, PDF to images, Remove image background,
+  Unlock a file, Images to PDF, Merge PDFs, Split PDF, Rotate PDF, Organize PDF pages, Flatten PDF, Save pictures from a PDF, PDF to images, PDF to text, Remove image background,
   and all Text and Everyday tools.
 
 The homepage check looks for WASM references in the HTML and for WASM or worker references in

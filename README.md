@@ -38,6 +38,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Rotate PDF**: Turn sideways PDF pages the right way up.
 - **Compress PDF**: Make a PDF smaller, down to a size you choose such as 200 KB.
 - **PDF to images**: Save each page of a PDF as a JPG, PNG, or WebP picture at 72, 150, or 300 DPI.
+- **PDF to text**: Copy the words out of a PDF as plain text or Markdown, including from a PDF with a password.
 - **Organize PDF pages**: See every page, then reorder, turn, delete, or add pages, including blank ones.
 - **Flatten PDF**: Make filled forms and comments part of the page, so they can't be changed.
 - **Save pictures from a PDF**: Save the photos and pictures inside a PDF as image files.
@@ -72,6 +73,8 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Remove duplicate lines**: Keep one copy of each line in a list.
 - **Sort text**: Put lines in alphabetical or number order.
 - **Compare text**: See which lines were added or removed between two versions.
+- **Kruti Dev to Unicode**: Change old Hindi typed in the Kruti Dev 010 font to Unicode Hindi, or back.
+- **Clean up text**: Fix text pasted from PDFs, WhatsApp or websites: join broken lines, remove extra spaces and hidden characters.
 
 ### Everyday
 
