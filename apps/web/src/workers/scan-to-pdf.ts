@@ -40,6 +40,13 @@ function scaleCorners(corners: Corners, x: number, y: number): Corners {
   return [scale(corners[0]), scale(corners[1]), scale(corners[2]), scale(corners[3])];
 }
 
+/** Moves found corners in by a pixel or two of the small copy, so no line of the table is left at the edges. */
+function insetCorners(corners: Corners): Corners {
+  const x = corners.reduce((sum, p) => sum + p.x, 0) / 4, y = corners.reduce((sum, p) => sum + p.y, 0) / 4;
+  const inset = (p: Point) => ({ x: p.x + 1.5 * Math.sign(x - p.x), y: p.y + 1.5 * Math.sign(y - p.y) });
+  return [inset(corners[0]), inset(corners[1]), inset(corners[2]), inset(corners[3])];
+}
+
 function pagePixels(width: number, height: number) {
   const box = pageLayout(width, height, { size: "a4", turn: "auto", margin: "none" });
   return fitDimensions(width, height, {
@@ -119,7 +126,7 @@ function detect(bitmap: ImageBitmap) {
   try {
     sample.drawImage(bitmap, 0, 0, size.width, size.height);
     const corners = findPage(sample.getImageData(0, 0, size.width, size.height));
-    return corners && scaleCorners(corners, bitmap.width / size.width, bitmap.height / size.height);
+    return corners && scaleCorners(insetCorners(corners), bitmap.width / size.width, bitmap.height / size.height);
   } finally {
     clear(sample.canvas);
   }

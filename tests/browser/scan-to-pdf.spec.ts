@@ -82,3 +82,25 @@ test("a page that fills the photo is kept whole, broken files are named, and it 
   await expect(page.getByRole("link", { name: "Download PDF" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("no thin line of the table is left along the edges of a tilted page", async ({ page }) => {
+  await page.goto("/scan-to-pdf");
+  const b64 = await page.evaluate(async () => {
+    const canvas = new OffscreenCanvas(1200, 1600), c = canvas.getContext("2d")!;
+    c.fillStyle = "#4a3627"; c.fillRect(0, 0, 1200, 1600);
+    c.translate(600, 800); c.rotate(.12); c.fillStyle = "#f0eee8"; c.fillRect(-400, -560, 800, 1120);
+    c.fillStyle = "#222"; for (let y = -400; y < 400; y += 45) c.fillRect(-300, y, 600, 8);
+    const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: "image/jpeg", quality: .9 })).arrayBuffer());
+    let text = ""; for (const byte of bytes) text += String.fromCharCode(byte); return btoa(text);
+  });
+  await input(page).setInputFiles({ name: "tilted.jpg", mimeType: "image/jpeg", buffer: Buffer.from(b64, "base64") });
+  const pdf = (await save(page)).data;
+  const dark = await page.evaluate(async (b64) => {
+    const bytes = Uint8Array.from(atob(b64), (char) => char.charCodeAt(0)), start = bytes.findIndex((byte, i) => byte === 0xff && bytes[i + 1] === 0xd8 && bytes[i + 2] === 0xff);
+    const bitmap = await createImageBitmap(new Blob([bytes.slice(start)], { type: "image/jpeg" })), { width: w, height: h } = bitmap;
+    const c = new OffscreenCanvas(w, h).getContext("2d")!; c.drawImage(bitmap, 0, 0);
+    const share = (x: number, y: number, width: number, height: number) => { const d = c.getImageData(x, y, width, height).data; let count = 0; for (let i = 0; i < d.length; i += 4) if (Math.min(d[i], d[i + 1], d[i + 2]) < 200) count++; return count / (d.length / 4); };
+    return [share(0, 0, 3, h), share(w - 3, 0, 3, h), share(0, 0, w, 3), share(0, h - 3, w, 3)];
+  }, pdf.toString("base64"));
+  for (const share of dark) expect(share).toBeLessThan(.005);
+});
