@@ -15,6 +15,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Resize image**: Change the width and height of a photo.
 - **Convert image**: Change the file type of one or more pictures.
 - **Crop image**: Keep the part of the picture you want.
+- **Hide part of a picture**: Cover ID numbers, faces, addresses or number plates before sharing a picture.
 - **Rotate or flip image**: Turn or mirror photos, preview the changes, and save them individually or in a ZIP.
 - **Adjust image**: Change brightness, contrast, and colour, blur or sharpen photos, or make them black and white.
 - **Watermark image**: Add text or a logo to photos, preview the first photo, and save them individually or in a ZIP.

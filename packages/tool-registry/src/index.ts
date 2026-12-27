@@ -45,6 +45,7 @@ const planned: ToolDetails[] = [
   ["resize-image", "Resize image", "Change the width and height of a photo.", "images", "pixels dimensions scale", "image", "image", "image", true, true, "compress-image photo-for-forms crop-image"],
   ["convert-image", "Convert image", "Change the file type of one or more pictures.", "images", "jpg jpeg png webp avif format", "image", "image", "image", true, false, "compress-image resize-image remove-exif"],
   ["crop-image", "Crop image", "Keep the part of the picture you want.", "images", "trim picture aspect ratio", "image", "image", "image", false, false, "resize-image photo-for-forms compress-image adjust-image"],
+  ["hide-details", "Hide part of a picture", "Cover ID numbers, faces, addresses or number plates before sharing a picture.", "images", "hide blur cover mask aadhaar number masked face number plate censor pixelate black out redact", "image", "image", "none", false, false, "crop-image id-card-print remove-exif"],
   ["rotate-flip-image", "Rotate or flip image", "Turn or mirror one or more photos.", "images", "rotate turn flip mirror sideways upside down straighten orientation", "image", "image", "none", true, false, "crop-image resize-image"],
   ["adjust-image", "Adjust image", "Brighten photos, change their colours, soften them, or bring out details.", "images", "adjust brightness contrast saturation blur sharpen grayscale black white photo editor filter enhance", "image", "image", "none", true, false, "crop-image rotate-flip-image compress-image watermark-image"],
   ["watermark-image", "Watermark image", "Add text or a logo to JPG, PNG, and WebP photos.", "images", "watermark logo text stamp copyright name photo protect studio shop photoshop", "image", "image", "none", true, false, "adjust-image compress-image joint-photo"],
@@ -133,7 +134,7 @@ function makeTool(details: ToolDetails, status: ToolMeta["status"]): ToolMeta {
 export const tools = [
   ...[...planned, ...soon].map((details) => makeTool(details,
     ["compress-image", "photo-for-forms", "joint-photo", "signature-cleaner", "passport-photo-sheet", "print-photos", "id-card-print", "resize-image", "crop-image", "rotate-flip-image", "adjust-image", "watermark-image", "image-color-picker", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files", "hex-viewer", "split-file", "join-files", "encrypt-file", "decrypt-file",
-      "favicon-maker", "collage-maker", "word-counter", "case-converter", "json-formatter", "csv-to-json", "json-to-csv", "base64", "url-encode",
+      "favicon-maker", "collage-maker", "hide-details", "word-counter", "case-converter", "json-formatter", "csv-to-json", "json-to-csv", "base64", "url-encode",
       "remove-duplicate-lines", "sort-text", "text-compare", "percentage-calculator", "age-calculator", "unit-converter", "color-converter",
       "gst-calculator", "emi-calculator", "marks-percentage", "amount-in-words", "cash-counter", "resume-maker", "marriage-biodata", "typing-test",
       "password-generator", "uuid-generator", "qr-code-generator", "barcode-generator", "zip-files", "extract-zip", "images-to-pdf", "scan-to-pdf",

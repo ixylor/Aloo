@@ -1,0 +1,53 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop action="Choose a picture" accept="image/jpeg,image/png,image/webp" />
+<p id="picture-status" role="status"></p>
+<fieldset id="cover-settings" hidden>
+  <legend>Boxes</legend>
+  <label for="cover-style">Cover with</label>
+  <select id="cover-style">
+    <option value="black">Black box</option>
+    <option value="white">White box</option>
+    <option value="squares">Squares</option>
+  </select>
+  <p id="squares-warning" class="quiet" hidden>Numbers and letters under squares can sometimes be guessed. Use a solid box for ID numbers.</p>
+  <p id="box-help" class="quiet">Drag on the picture to draw a box. Drag a box to move it or drag its corner to resize it. With a box selected, use the arrow keys to move it, Shift and the arrow keys to resize it, or Delete to remove it.</p>
+  <div id="picture-stage" data-style="black">
+    <img id="original-picture" alt="Your picture" draggable="false" />
+    <img id="covered-picture" alt="" draggable="false" hidden />
+  </div>
+  <button id="add-cover" type="button">Add a box</button>
+  <span id="box-limit" role="status" hidden>You can use up to 50 boxes.</span>
+  <ul id="cover-list" aria-label="Boxes" hidden></ul>
+</fieldset>
+<section id="cover-result" class="result" aria-label="Result" aria-live="polite" hidden></section>
+<p id="cover-note" class="quiet" hidden>What you covered is removed from the saved picture and cannot be brought back from it. Check the saved picture before you share it. Your original file is not changed.</p>
+<style>
+  #picture-status { overflow-wrap: anywhere }
+  #picture-stage {
+    position: relative; inline-size: fit-content; max-inline-size: 100%; overflow: clip;
+    touch-action: none; user-select: none; cursor: crosshair; margin-block-end: .75rem;
+  }
+  #original-picture { display: block; max-inline-size: 100%; max-block-size: 460px; width: auto; height: auto }
+  #covered-picture { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+  #picture-stage :global(.box-fill) { position: absolute; pointer-events: none; background: black }
+  #picture-stage[data-style=white] :global(.box-fill) { background: white }
+  #picture-stage[data-preview] :global(.box-fill) { background: transparent }
+  #picture-stage :global(.box-control) {
+    position: absolute; z-index: 1; min-block-size: 0; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: grab;
+    width: max(24px, var(--w)); height: max(24px, var(--h));
+    left: clamp(0px, calc(var(--x) + min(0px, (var(--w) - 24px) / 2)), calc(100% - max(24px, var(--w))));
+    top: clamp(0px, calc(var(--y) + min(0px, (var(--h) - 24px) / 2)), calc(100% - max(24px, var(--h))));
+    box-shadow: inset 0 0 0 1px white, 0 0 0 1px black;
+  }
+  #picture-stage :global(.box-control:focus) { z-index: 2; outline-offset: -3px }
+  #picture-stage :global(.box-handle) {
+    position: absolute; bottom: 0; right: 0; width: 14px; height: 14px;
+    background: white; border: 1px solid black; cursor: nwse-resize;
+  }
+  #cover-list { display: flex; flex-wrap: wrap; gap: .35rem; padding: 0; list-style: none; margin-block-end: 0 }
+</style>
+<script>
+  import "./client";
+</script>

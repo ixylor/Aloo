@@ -1,5 +1,10 @@
 # Changelog
 
+## Hide part of a picture
+
+- Cover areas with black, white or squares using a mouse, touch or keyboard. Save a JPG, PNG or WebP at its original dimensions with the covered areas replaced and hidden photo details removed.
+- Not done: finding faces and numbers automatically, several pictures at once, and PDFs.
+
 ## Typing test
 
 - Practise timed typing in English or Hindi with built-in passages or your own text. See speed, accuracy and a list of mistakes. For Hindi, use built-in Inscript or your own keyboard. Your text, settings and results stay in the tab.
