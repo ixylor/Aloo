@@ -31,6 +31,7 @@ import UnitConverter from "../tools/unit-converter/UnitConverter.astro";
 import PasswordGenerator from "../tools/password-generator/PasswordGenerator.astro";
 import UuidGenerator from "../tools/uuid-generator/UuidGenerator.astro";
 import QrCodeGenerator from "../tools/qr-code-generator/QrCodeGenerator.astro";
+import BarcodeGenerator from "../tools/barcode-generator/BarcodeGenerator.astro";
 import ZipFiles from "../tools/zip-files/ZipFiles.astro";
 import ExtractZip from "../tools/extract-zip/ExtractZip.astro";
 import ImagesToPdf from "../tools/images-to-pdf/ImagesToPdf.astro";
@@ -50,6 +51,7 @@ const views = {
   "remove-duplicate-lines": RemoveDuplicateLines, "sort-text": SortText, "text-compare": TextCompare,
   "percentage-calculator": PercentageCalculator, "age-calculator": AgeCalculator, "unit-converter": UnitConverter,
   "password-generator": PasswordGenerator, "uuid-generator": UuidGenerator, "qr-code-generator": QrCodeGenerator,
+  "barcode-generator": BarcodeGenerator,
   "zip-files": ZipFiles, "extract-zip": ExtractZip, "images-to-pdf": ImagesToPdf,
   "merge-pdf": MergePdf, "split-pdf": SplitPdf, "rotate-pdf": RotatePdf,
   "remove-background": RemoveBackground, "send-files": SendFiles,
@@ -88,6 +90,7 @@ const limits: Record<string, string> = {
   "uuid-generator": "IDs are made on this device. Up to 1,000 at a time.",
   "send-files": "Files of any size, as many as you like. Keep this page open on both devices until the transfer finishes; received files are kept by your browser until you save them.",
   "qr-code-generator": "The code is made on this device. Up to about 2,900 characters with low error correction; less with higher levels or non-English letters.",
+  "barcode-generator": "The barcode is made on this device. Code 128 takes up to 80 English letters, numbers, spaces or common symbols. EAN-13 takes 12 or 13 digits and UPC-A takes 11 or 12.",
 };
 export function getStaticPaths() {
   return availableTools().map((tool) => ({ params: { tool: tool.id }, props: { tool } }));

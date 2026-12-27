@@ -285,3 +285,9 @@
 
 - Rewrote the README with every available tool, what is stored on the device, when the network is used, and the build steps. Added `docs/ARCHITECTURE.md` (tool registry, workers, engines, budgets, security, tests) and `CONTRIBUTING.md` (how to add a tool or an engine).
 - Not done: no screenshots, and no Hindi version.
+
+## Barcode generator
+
+- Make Code 128, EAN-13 and UPC-A barcodes on this device. EAN-13 and UPC-A check the last digit and add it when left out.
+- Preview the barcode in black and white, choose whether to show the text under the bars, and save it as SVG or PNG. Barcode generator and QR code generator link to each other and share the file-saving helper.
+- Still to check in a browser: the preview, downloads and page size.

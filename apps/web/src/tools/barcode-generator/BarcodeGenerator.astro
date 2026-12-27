@@ -1,0 +1,38 @@
+<form id="barcode-form" novalidate>
+  <fieldset>
+    <legend>Barcode options</legend>
+    <label for="barcode-kind">Kind of barcode</label>
+    <select id="barcode-kind">
+      <option value="code128">Code 128 (text or numbers)</option>
+      <option value="ean13">EAN-13 (shop products)</option>
+      <option value="upca">UPC-A (US and Canadian shop products)</option>
+    </select>
+    <label for="barcode-text">Text or number</label>
+    <input id="barcode-text" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" />
+    <label class="check"><input id="barcode-show-text" type="checkbox" checked /> Show the text under the bars</label>
+  </fieldset>
+  <p id="barcode-status" role="status">Type something to make a barcode.</p>
+  <div id="barcode-result" hidden>
+    <svg id="barcode-svg" role="img" aria-label="Barcode" xmlns="http://www.w3.org/2000/svg"></svg>
+    <p class="actions">
+      <button type="button" id="barcode-download-svg" class="download">Download SVG</button>
+      <button type="button" id="barcode-download-png" class="download">Download PNG</button>
+    </p>
+  </div>
+</form>
+<style>
+  #barcode-form { margin-block: 1rem; display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr) }
+  label { display: block; font-weight: 650 }
+  #barcode-kind, #barcode-text { display: block; inline-size: 100%; margin-block: .25rem .75rem }
+  .check { display: flex; align-items: center; gap: .35rem; font-weight: 400 }
+  .check input { margin-inline-start: 0; flex: none }
+  #barcode-status { margin: 0 }
+  #barcode-status[data-state=error] { color: light-dark(#92211b, #ffc3be); background: light-dark(#fdecea, #442526); padding: .5rem .85rem; border-radius: .75rem }
+  #barcode-svg { display: block; max-inline-size: 100%; block-size: auto; border: 1px solid var(--line); border-radius: .5rem; color-scheme: light }
+  .actions { display: flex; flex-wrap: wrap; gap: .5rem }
+  .download { background: #1a1b4b; border-color: #1a1b4b; color: #fff; border-radius: 99px }
+  .download:hover { background: #1a1b4b; text-decoration: underline }
+</style>
+<script>
+  import "./client";
+</script>

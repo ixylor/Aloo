@@ -1,4 +1,5 @@
 import { emailText, phoneText, qrPath, qrSvg, wifiText, type WifiSecurity } from "../../lib/qr";
+import { save } from "../../lib/save";
 import type { Ecc, QrCode, QrEngine } from "../../../../../engines/qr/js/qr";
 
 const $ = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
@@ -71,15 +72,6 @@ async function update() {
   path.setAttribute("d", qrPath(code.size, code.modules, border));
   result.hidden = false;
   showStatus(`QR code ready: ${code.size} × ${code.size} squares.`);
-}
-
-function save(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 $("#qr-download-svg").addEventListener("click", () => {

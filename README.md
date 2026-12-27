@@ -62,6 +62,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Age calculator**: Find your age on any date in years, months, and days.
 - **Unit converter**: Convert lengths, weights, temperatures, and file sizes.
 - **QR code generator**: Make a QR code for a link or a piece of text.
+- **Barcode generator**: Make a barcode for text or a product number and save it as a picture.
 
 Planned tools are PDF to images, Video to GIF, and Trim audio.
 
@@ -83,7 +84,8 @@ the person in a photo.
 - Convert image keeps a list of the formats your browser can save in sessionStorage, until you
   close the tab.
 
-Use **Clear saved data** in the footer to clear use counts and any pending file handoff.
+Use **Clear saved data** in the footer to clear use counts, any pending file handoff,
+and the background model cache.
 
 ## How it works
 
