@@ -78,6 +78,8 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Marks and CGPA to percentage**: Turn grades into a percentage or work out a score with negative marking.
 - **Amount in words**: Write and copy rupee amounts in English and Hindi.
 - **Cash counter**: Add up notes and coins, check the count against an expected amount, and print it.
+- **Resume maker**: Fill in your work, education, and skills. Preview your resume in English or Hindi, then print it or save it as a PDF.
+- **Marriage biodata maker**: Fill in your details, add your own rows and an optional photo, and print or save your biodata in English or Hindi.
 - **Age calculator**: Find your age on any date in years, months, and days.
 - **Unit converter**: Convert lengths, weights, temperatures, and file sizes.
 - **Colour converter**: Convert colour codes and check how easy text is to read.
@@ -104,12 +106,13 @@ Remove image background downloads its model from the same site when you ask it t
 the person in a photo.
 
 - Your browser keeps tool use counts in localStorage.
+- Resume and marriage biodata drafts stay in your browser if you choose to keep them. Photos are left out of drafts.
 - A file handed from the homepage to a tool stays in IndexedDB until the tool picks it up.
 - The background model and its WebAssembly runtime stay in the Cache API when caching is available.
 - Convert image keeps a list of the formats your browser can save in sessionStorage, until you
   close the tab.
 
-Use **Clear saved data** in the footer to clear use counts, any pending file handoff,
+Use **Clear saved data** in the footer to clear use counts, paper drafts, any pending file handoff,
 and the background model cache.
 
 ## How it works

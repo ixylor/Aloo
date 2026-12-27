@@ -1,9 +1,9 @@
 [data-print-only] { display: none }
 
 @media print {
-  html:has(main > [data-print-only]:not([hidden])),
-  body:has(main > [data-print-only]:not([hidden])),
-  body:has(main > [data-print-only]:not([hidden])) > main {
+  html:has(main > :is([data-print-only], [data-paper]):not([hidden])),
+  body:has(main > :is([data-print-only], [data-paper]):not([hidden])),
+  body:has(main > :is([data-print-only], [data-paper]):not([hidden])) > main {
     margin: 0;
     padding: 0;
     max-inline-size: none;
@@ -12,8 +12,9 @@
     color-scheme: light;
   }
 
-  body:has(main > [data-print-only]:not([hidden])) > :not(main),
-  main:has(> [data-print-only]:not([hidden])) > :not([data-print-only]) {
+  body:has(main > :is([data-print-only], [data-paper]):not([hidden])) > :not(main),
+  main:has(> [data-print-only]:not([hidden])) > :not([data-print-only]),
+  main:has(> [data-paper]:not([hidden])) > :not([data-paper]) {
     display: none !important;
   }
 

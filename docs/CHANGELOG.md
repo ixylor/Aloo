@@ -1,5 +1,11 @@
 # Changelog
 
+## Resume and marriage biodata makers
+
+- Fill in a resume or marriage biodata, choose one of three designs, and preview it in English or Hindi. Add an optional photo and print to A4 or save as PDF from the print window.
+- Choose to keep a text draft on this device. Start again clears the draft.
+- Not done: a Hindi form, draft photos, and Word export.
+
 ## UPI and contact QR codes
 
 - Make a payment QR code from a UPI ID and name, with an optional amount and note. Make a contact QR code that phones can save from a name and a phone number or email. The details stay on this device and disappear when the page closes.

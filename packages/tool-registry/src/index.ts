@@ -86,6 +86,8 @@ const planned: ToolDetails[] = [
   ["marks-percentage", "Marks and CGPA to percentage", "Turn marks or CGPA into a percentage, or work out a score with negative marking.", "everyday", "cgpa sgpa percentage marks negative marking exam cbse", "number", "number", "none", false, false, "percentage-calculator"],
   ["amount-in-words", "Amount in words", "Write a rupee amount in English or Hindi for a cheque or receipt.", "everyday", "rupees words lakh crore cheque shabdon mein", "number", "text", "none", false, false, "cash-counter gst-calculator percentage-calculator"],
   ["cash-counter", "Cash counter", "Count notes and coins, compare with the amount you expect, and print the count.", "everyday", "cash note count denomination galla", "number", "number text", "none", false, false, "amount-in-words gst-calculator percentage-calculator"],
+  ["resume-maker", "Resume maker", "Make a resume in English or Hindi and print it or save it as a PDF.", "everyday", "resume cv job naukri biodata", "text", "pdf", "none", false, false, "marriage-biodata"],
+  ["marriage-biodata", "Marriage biodata maker", "Make a marriage biodata in English or Hindi and print it or save it as a PDF.", "everyday", "shaadi vivah biodata marriage rishta kundli", "text", "pdf", "none", false, false, "resume-maker"],
   ["age-calculator", "Age calculator", "Find your age on any date in years, months, and days.", "everyday", "birthday date days calendar", "date", "stats", "none", false, false, "percentage-calculator"],
   ["unit-converter", "Unit converter", "Convert lengths, weights, temperatures, and file sizes.", "everyday", "length weight mass temperature data", "number", "number", "none", false, false, "percentage-calculator"],
   ["color-converter", "Colour converter", "Convert colour codes and check how easy text is to read.", "everyday", "color colour hex rgb hsl oklch cmyk contrast picker", "text", "text", "none", false, false, "unit-converter image-color-picker"],
@@ -129,7 +131,7 @@ export const tools = [
     ["compress-image", "photo-for-forms", "joint-photo", "signature-cleaner", "passport-photo-sheet", "print-photos", "id-card-print", "resize-image", "crop-image", "rotate-flip-image", "adjust-image", "watermark-image", "image-color-picker", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files", "hex-viewer", "split-file", "join-files", "encrypt-file", "decrypt-file",
       "favicon-maker", "collage-maker", "word-counter", "case-converter", "json-formatter", "csv-to-json", "json-to-csv", "base64", "url-encode",
       "remove-duplicate-lines", "sort-text", "text-compare", "percentage-calculator", "age-calculator", "unit-converter", "color-converter",
-      "gst-calculator", "emi-calculator", "marks-percentage", "amount-in-words", "cash-counter",
+      "gst-calculator", "emi-calculator", "marks-percentage", "amount-in-words", "cash-counter", "resume-maker", "marriage-biodata",
       "password-generator", "uuid-generator", "qr-code-generator", "barcode-generator", "zip-files", "extract-zip", "images-to-pdf", "scan-to-pdf",
       "merge-pdf", "split-pdf", "rotate-pdf", "unlock-pdf", "protect-pdf", "repair-pdf", "pdf-remove-details", "compress-pdf", "pdf-to-images", "remove-background", "send-files", "video-to-gif", "trim-audio"].includes(details[0]) ? "available" : "soon")),
 ];

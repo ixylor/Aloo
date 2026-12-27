@@ -1,0 +1,159 @@
+---
+import { biodataFields, biodataGroups } from "../../lib/paper-forms";
+import "../../styles/print-only.css";
+import "../../styles/paper-form.css";
+
+interface Props { kind: "resume" | "biodata" }
+const { kind } = Astro.props;
+const isResume = kind === "resume";
+---
+<div class="paper-form" data-paper-form={kind}>
+  <fieldset>
+    <legend>Paper options</legend>
+    <div class="paper-options">
+      <fieldset class="paper-language">
+        <legend>Language on the paper</legend>
+        <label><input type="radio" name="language" value="en" checked /> English</label>
+        <label><input type="radio" name="language" value="hi" /> <span lang="hi">हिन्दी</span></label>
+      </fieldset>
+      <label>Design
+        <select name="design">
+          <option value="simple">Simple</option>
+          {isResume
+            ? <><option value="lines">Lines</option><option value="columns">Two columns</option></>
+            : <><option value="border">Border</option><option value="decorated">Decorated border</option></>}
+        </select>
+      </label>
+    </div>
+  </fieldset>
+
+  <div data-paper-fields>
+    {isResume ? (
+      <>
+        <fieldset>
+          <legend>Your details</legend>
+          <div class="paper-fields">
+            <label>Full name<input name="name" required autocomplete="off" /></label>
+            <label>Phone number<input name="phone" type="tel" autocomplete="off" /></label>
+            <label>Email<input name="email" inputmode="email" autocomplete="off" /></label>
+            <label>Address<textarea name="address" rows="2" autocomplete="off"></textarea></label>
+            <label class="paper-wide">About you or aim<textarea name="aim" rows="3" autocomplete="off"></textarea></label>
+          </div>
+        </fieldset>
+        <fieldset data-paper-rows="work">
+          <legend>Jobs</legend>
+          <div data-row-list></div>
+          <button type="button" data-add-row>Add a job</button>
+          <template>
+            <div class="paper-fields paper-edit-row">
+              <label>Job title<input name="role" autocomplete="off" /></label>
+              <label>Company or shop<input name="place" autocomplete="off" /></label>
+              <label>From<input name="from" autocomplete="off" placeholder="Year or month and year" /></label>
+              <div>
+                <label>To<input name="to" autocomplete="off" /></label>
+                <small>Leave empty if you still work here.</small>
+              </div>
+              <label class="paper-wide">What you did<textarea name="notes" rows="3" autocomplete="off"></textarea></label>
+              <button type="button" data-remove-row>Remove job</button>
+            </div>
+          </template>
+        </fieldset>
+        <fieldset data-paper-rows="education">
+          <legend>Education</legend>
+          <div data-row-list></div>
+          <button type="button" data-add-row>Add education</button>
+          <template>
+            <div class="paper-fields paper-edit-row">
+              <label>Course or class<input name="course" autocomplete="off" /></label>
+              <label>School or college<input name="place" autocomplete="off" /></label>
+              <label>Year<input name="year" autocomplete="off" /></label>
+              <label>Marks<input name="marks" autocomplete="off" /></label>
+              <button type="button" data-remove-row>Remove education</button>
+            </div>
+          </template>
+        </fieldset>
+        <fieldset>
+          <legend>Skills and languages</legend>
+          <div class="paper-fields">
+            <label>Skills (separated by commas)<input name="skills" autocomplete="off" /></label>
+            <label>Languages<input name="languages" autocomplete="off" /></label>
+          </div>
+        </fieldset>
+      </>
+    ) : (
+      <>
+        {Object.entries(biodataGroups).map(([group, { en }]) => (
+          <fieldset>
+            <legend>{en}</legend>
+            <div class="paper-fields">
+              {biodataFields.filter((field) => field.group === group).map(({ id, en, type, hint }) => (
+                <div>
+                  <label for={`bio-${id}`}>{en}</label>
+                  {type === "textarea"
+                    ? <textarea name={id} id={`bio-${id}`} rows="2" autocomplete="off"></textarea>
+                    : <input name={id} id={`bio-${id}`} type={type ?? "text"} required={id === "name"}
+                        inputmode={id === "email" ? "email" : undefined} autocomplete="off"
+                        aria-describedby={hint ? `bio-${id}-hint` : undefined} />}
+                  {hint && <small id={`bio-${id}-hint`}>{hint}</small>}
+                </div>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+        <fieldset data-paper-rows="extra">
+          <legend>Other details</legend>
+          <div data-row-list></div>
+          <button type="button" data-add-row>Add your own row</button>
+          <small>Up to 10 rows.</small>
+          <template>
+            <div class="paper-fields paper-edit-row">
+              <label>Label<input name="label" autocomplete="off" /></label>
+              <label>Value<input name="value" autocomplete="off" /></label>
+              <button type="button" data-remove-row>Remove row</button>
+            </div>
+          </template>
+        </fieldset>
+        <label class="paper-top-line">Line at the top<input name="topLine" list="paper-top-lines" autocomplete="off" /></label>
+        <datalist id="paper-top-lines">
+          <option value="॥ श्री गणेशाय नमः ॥"></option>
+          <option value="Bismillah ir-Rahman ir-Rahim"></option>
+          <option value="ੴ Satnam Waheguru"></option>
+          <option value="In the name of the Lord"></option>
+          <option value="जय जिनेन्द्र"></option>
+        </datalist>
+      </>
+    )}
+  </div>
+
+  <fieldset>
+    <legend>Photo</legend>
+    <label class="paper-photo-input">Photo (optional)<input type="file" accept="image/jpeg,image/png,image/webp" data-paper-photo /></label>
+    <button type="button" data-remove-photo hidden>Remove photo</button>
+    <small>Your photo is only kept while this page is open.</small>
+    <p role="status" data-photo-status></p>
+  </fieldset>
+
+  <label><input type="checkbox" data-keep-draft autocomplete="off" aria-describedby="paper-draft-hint" /> Keep a draft on this device</label>
+  <small id="paper-draft-hint">Leave this off on a shared computer. Your photo is never saved in the draft.</small>
+  <p role="status" data-draft-status></p>
+  <button type="button" data-start-again>Start again</button>
+  <section aria-labelledby="paper-preview-title">
+    <h2 id="paper-preview-title">Preview</h2>
+    <div class="paper-print-actions">
+      <button type="button" class="primary" data-print-paper disabled aria-describedby="paper-print-hint">Print or save as PDF</button>
+      <small id="paper-print-hint">To get a PDF, choose Save as PDF in the print window.</small>
+    </div>
+  </section>
+</div>
+
+<article data-paper data-kind={kind} data-design="simple" lang="en" aria-label="Paper preview">
+  <table class="paper-sheet" role="presentation">
+    <thead aria-hidden="true"><tr><td></td></tr></thead>
+    <tbody><tr><td><div data-paper-content></div></td></tr></tbody>
+    <tfoot aria-hidden="true"><tr><td></td></tr></tfoot>
+  </table>
+</article>
+
+<script>
+  import "./paper-form";
+</script>

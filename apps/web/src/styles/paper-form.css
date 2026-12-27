@@ -1,0 +1,103 @@
+.paper-form fieldset { margin: .75rem 0 }
+.paper-form :is(small, textarea) { display: block }
+.paper-form [role="status"]:empty { margin: 0 }
+.paper-form [role="status"] { color: var(--ink) }
+.paper-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: .65rem 1rem;
+}
+.paper-fields input, .paper-form textarea, .paper-top-line input { display: block; inline-size: 100% }
+.paper-form textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+  padding: .45rem .75rem;
+  resize: vertical;
+}
+.paper-options { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem 1rem }
+.paper-options .paper-language { margin: 0; padding: 0; border: 0 }
+.paper-language legend { padding: 0; font-weight: normal }
+.paper-options select, .paper-photo-input input { display: block }
+.paper-photo-input input { margin: .25rem 0; max-inline-size: 100% }
+.paper-wide { grid-column: 1 / -1 }
+.paper-edit-row { padding-block-end: .75rem; margin-block-end: .75rem; border-bottom: 1px solid var(--line) }
+.paper-edit-row button { justify-self: start }
+.paper-print-actions { margin-block-end: .75rem }
+.paper-print-actions small { margin-block-start: .35rem }
+.paper-form [data-print-paper]:disabled, .paper-form [data-add-row]:disabled { cursor: default }
+
+[data-paper] {
+  --paper-accent: #304563;
+  color: #181818;
+  background: #fff;
+  color-scheme: light;
+  font: clamp(.72rem, 2.3vw, 1rem)/1.45 system-ui, "Nirmala UI", "Mangal", "Kohinoor Devanagari", "Noto Sans Devanagari", sans-serif;
+  overflow-wrap: anywhere;
+}
+.paper-sheet { inline-size: 100%; table-layout: fixed; border-collapse: collapse }
+.paper-sheet td { padding: 0; vertical-align: top }
+[data-paper] :is(h3, h4, h5, p, ul, dl, dd) { margin: 0 }
+[data-paper] :is(h3, h4) { color: var(--paper-accent) }
+[data-paper] h3 { font-size: 1.75em; line-height: 1.2 }
+[data-paper] h4 { font-size: 1.12em; margin-block-end: .35em }
+[data-paper] h5 { font-size: 1em }
+[data-paper] :is(p, dd, dt, li, h3, h5) { white-space: pre-wrap; text-wrap: wrap }
+.paper-heading { display: flex; align-items: start; gap: 1em; justify-content: space-between }
+.resume-info { flex: 1; min-inline-size: 0 }
+.paper-photo { flex: none; inline-size: 6em; block-size: 7.5em; object-fit: contain }
+.paper-section { margin-block-start: 1em }
+.paper-entry + .paper-entry { margin-block-start: .6em }
+.paper-points { padding-inline-start: 1.2em }
+.paper-when { font-size: .92em }
+.paper-detail { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .65em }
+.paper-detail dt { font-weight: 650 }
+[data-kind="biodata"] .paper-heading > div { flex: 1; text-align: center }
+[data-kind="biodata"] .paper-heading h3 { margin-block-start: .2em }
+[data-design="lines"] .paper-heading { padding-block-end: .5em; border-bottom: 2px solid var(--paper-accent) }
+[data-design="lines"] h4 { border-bottom: 1px solid var(--paper-accent) }
+[data-design="columns"] .resume-info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: .75em;
+}
+[data-design="columns"] .resume-contact { padding-inline-start: .75em; border-inline-start: 1px solid var(--paper-accent) }
+[data-design="columns"] .resume-info > :only-child { grid-column: 1 / -1; padding: 0; border: 0 }
+[data-design="columns"] .paper-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  gap: .75em;
+}
+[data-design="columns"] .paper-entry > div { grid-column: 2; border-inline-start: 1px solid var(--paper-accent); padding-inline-start: .75em }
+[data-design="columns"] h4 { border-bottom: 1px solid var(--paper-accent) }
+
+@media screen {
+  [data-paper] {
+    aspect-ratio: 210 / 297;
+    padding: 6%;
+    border: 1px solid #c8c8ce;
+  }
+  .paper-sheet :is(thead, tfoot) { display: none }
+  [data-paper][data-design="border"] { border: 2px solid var(--paper-accent) }
+  [data-paper][data-design="decorated"] { border: 6px double var(--paper-accent) }
+}
+
+@media print {
+  [data-paper] {
+    --paper-accent: black;
+    color: black;
+    padding-inline: 14mm;
+    font-size: 11pt;
+  }
+  /* Repeated table groups supply the top and bottom space on every sheet. */
+  .paper-sheet :is(thead, tfoot) { break-inside: avoid }
+  .paper-sheet :is(thead, tfoot) td { height: 14mm }
+  .paper-heading, .paper-entry { break-inside: avoid }
+  [data-paper] h4 { break-after: avoid }
+  [data-paper] p { widows: 2; orphans: 2 }
+  [data-design="border"] [data-paper-content] { border: 1pt solid black; padding: 5mm; box-decoration-break: clone }
+  [data-design="decorated"] [data-paper-content] { border: 4pt double black; padding: 5mm; box-decoration-break: clone }
+}
