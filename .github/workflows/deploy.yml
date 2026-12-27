@@ -22,6 +22,13 @@ jobs:
         with:
           version: 0.17.1
       - run: pnpm install --frozen-lockfile
+      - name: Reuse downloaded engine sources (each file is still hash-checked)
+        uses: actions/cache@v4
+        with:
+          path: |
+            engines/*/third_party
+            apps/web/public/models
+          key: engine-sources-${{ hashFiles('scripts/fetch-*.mjs', 'scripts/qpdf.mjs', 'scripts/ffmpeg.mjs', 'scripts/mozjpeg.mjs') }}
       - run: pnpm build
         env:
           # Optional repository variable: the pairing server for Send files (docs/DEPLOY.md).
