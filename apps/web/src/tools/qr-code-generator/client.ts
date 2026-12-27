@@ -1,4 +1,5 @@
 import { contactText, emailText, phoneText, qrPath, qrSvg, upiText, wifiText, type WifiSecurity } from "../../lib/qr";
+import { formatRupees } from "../../lib/money";
 import { save } from "../../lib/save";
 import type { Ecc, QrCode, QrEngine } from "../../../../../engines/qr/js/qr";
 
@@ -100,7 +101,7 @@ async function update() {
   if (mode() === "upi") {
     printText("#qr-print-id", value("#qr-upi-id").trim());
     const amount = value("#qr-upi-amount").trim();
-    printText("#qr-print-amount", amount ? `₹${amount}` : "");
+    printText("#qr-print-amount", amount ? formatRupees(Number(amount.replaceAll(",", ""))) : "");
     printText("#qr-print-note", value("#qr-upi-note").trim());
   }
   result.hidden = card.hidden = false;

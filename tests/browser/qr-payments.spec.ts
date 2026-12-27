@@ -18,7 +18,7 @@ test("UPI payment: checks the details, shows who gets paid, and makes a card to 
   await expect(code).toBeHidden();
   await page.getByLabel("UPI ID").fill("sharma@okbank");
   await expect(code).toBeVisible();
-  await page.getByLabel("Amount (₹)").fill("250");
+  await page.getByLabel("Amount (₹)").fill("1250.5");
   // People should test with their own phone before relying on it.
   await expect(page.getByText(/scan it.*check the name/i)).toBeVisible();
   const png = await save(page, /download png/i);
@@ -31,7 +31,7 @@ test("UPI payment: checks the details, shows who gets paid, and makes a card to 
   await expect(card).toBeVisible();
   await expect(card).toContainText("Sharma Store");
   await expect(card).toContainText("sharma@okbank");
-  await expect(card).toContainText("₹250");
+  await expect(card).toContainText("₹1,250.50");
   await expect(page.getByRole("heading", { level: 1 })).toBeHidden();
   await expect(page.getByLabel("UPI ID")).toBeHidden();
 });
