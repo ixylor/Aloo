@@ -1,0 +1,36 @@
+---
+import Base from "../layouts/Base.astro";
+import alloo from "../../../../LICENSE?raw";
+import mozjpeg from "../../../../engines/image/LICENSE-mozjpeg.txt?raw";
+import ffmpeg from "../../../../engines/media/LICENSE-ffmpeg.txt?raw";
+import leptonica from "../../../../engines/ocr/LICENSE-leptonica.txt?raw";
+import tesseract from "../../../../engines/ocr/LICENSE-tesseract.txt?raw";
+import qpdf from "../../../../engines/pdfedit/LICENSE-qpdf.txt?raw";
+import pdfium from "../../../../engines/pdfrender/LICENSE-pdfium.txt?raw";
+
+const parts = [
+  ["Alloo", "this site", alloo],
+  ["PDFium, FreeType, ICU and others", "draw PDF pages", pdfium],
+  ["qpdf and zlib", "change PDF pages", qpdf],
+  ["Tesseract", "reads printed text", tesseract],
+  ["Leptonica", "prepares pictures for reading", leptonica],
+  ["MozJPEG", "makes small JPG files", mozjpeg],
+  ["FFmpeg (LGPL 2.1 or later)", "video and sound", ffmpeg],
+] as const;
+---
+<Base title="Open source licences – Alloo" description="The open source software Alloo is made with, and its licences.">
+  <h1>Open source licences</h1>
+  <p>Alloo is open source, and it is built with the work of many others. Thank you to them. Every part, its version and how it is built is listed in <a href="https://github.com/ixylor/Aloo/blob/main/docs/DEPENDENCIES.md">the source code</a>, which also has everything needed to change and rebuild FFmpeg.</p>
+  {parts.map(([name, use, text]) => (
+    <details>
+      <summary><strong>{name}</strong>: {use}</summary>
+      <pre tabindex="0">{text}</pre>
+    </details>
+  ))}
+  <p>Also used: QR Code generator by Project Nayuki (MIT), miniz (MIT), ONNX Runtime (MIT), and MODNet (Apache 2.0), which finds people in photos.</p>
+</Base>
+<style>
+  details { margin-block: .5rem }
+  summary { padding-block: .5rem; cursor: pointer }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; max-block-size: 24rem; overflow: auto; font-size: .8rem; border: 1px solid var(--line); border-radius: .65rem; padding: .75rem }
+</style>

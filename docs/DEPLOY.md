@@ -2,6 +2,18 @@
 
 Alloo is a static site. Any static host works; the project is set up for Cloudflare Pages.
 
+## Before the first deploy
+
+1. **Choose the address.** The build assumes `https://alloo.app`. For any other address, such as the free
+   `https://<project>.pages.dev`, set it when building: `PUBLIC_SITE_URL=https://<address> pnpm build` (for the GitHub
+   deploy, set the repository variable `PUBLIC_SITE_URL`). Links for search engines, the shared preview picture,
+   the sitemap and `robots.txt` all use it. A pages.dev name can already be taken by another project; pick a
+   free one (for example `alloo-tools`) and use it in place of `alloo` below (for the GitHub deploy, set the
+   repository variable `PAGES_PROJECT`).
+2. **Send files needs its own small server** (last part of this page). Until it is deployed, that one tool says
+   it cannot reach the pairing server; every other tool works without it.
+3. **Check the build:** `pnpm build && pnpm test`. Every file must stay under 25 MiB, the limit on Cloudflare Pages.
+
 ## Cloudflare Pages (from your machine)
 
 ```sh
@@ -28,8 +40,8 @@ defaults for every page. The Content-Security-Policy is set per page in a `<meta
 
 ## After deploying
 
-- Change the site address in `apps/web/astro.config.mjs` (`site`) if you use your own domain,
-  so canonical links and the sitemap point to it.
+- Open `/robots.txt` and `/sitemap-index.xml`: both must name your address (see "Before the first deploy").
+- Share a link in a chat to see the preview picture (`/og.png`).
 - Check one tool end to end, then run `node benchmarks/web/compare.mjs` locally against the live
   address to measure real-world loading.
 

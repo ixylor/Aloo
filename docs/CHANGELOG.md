@@ -1,5 +1,13 @@
 # Changelog
 
+## Ready to go live
+
+- Privacy and Licences pages, linked at the bottom of every page.
+- A preview picture for shared links, `robots.txt`, and one setting (`PUBLIC_SITE_URL`) for the site's address.
+- Downloaded models are cached for a year, like the engines.
+
+Not done: the site is not deployed yet, and neither is the pairing server for Send files.
+
 ## Hide parts of a PDF
 
 - Draw, move, resize or remove black boxes with a mouse, touch or keyboard. Copy a box to every page or choose to turn every page into a picture. Open one PDF up to 100 MB, including a locked PDF with its password. Choose the PDF on the tool page so it stays in memory.
