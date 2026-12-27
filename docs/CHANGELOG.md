@@ -280,3 +280,8 @@
 - Changed three existing browser tests: they now press "Send to this device" and "Receive…" before the transfer, as every transfer now needs both; all their checks are unchanged. New tests: unit tests for the words, fingerprints, device descriptions, new messages, limits, list splitting, piece sizes, names, and for the server's message rebuilding, single-use rooms, locking, code use, wrong-code limits, address grouping and room lifetime; browser tests on both projects that nothing (not even a file name) reaches the receiver before the sender says yes, that both screens show the same words, that the code stops working once paired, that "Not this device" makes a new code, and that the receiver can decline.
 - Measured 23.8 KB gzipped before adding a file (was 19.9 KB).
 - Not done yet: codes are still six digits (the existing tests fix that format); the other device's public IP address is still visible to it while connecting, before the sender says yes (there is no relay); received files are kept by the browser until saved, so very large transfers need that much space on the receiving device; a device that never says what it is leaves the sender waiting until Cancel.
+
+## Project documentation
+
+- Rewrote the README with every available tool, what is stored on the device, when the network is used, and the build steps. Added `docs/ARCHITECTURE.md` (tool registry, workers, engines, budgets, security, tests) and `CONTRIBUTING.md` (how to add a tool or an engine).
+- Not done: no screenshots, and no Hindi version.
