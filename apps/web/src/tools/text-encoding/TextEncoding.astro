@@ -1,0 +1,53 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop action="Choose a text file" accept="text/*,.txt,.csv,.tsv,.log,.md,.json,.xml,.ini,.srt" />
+<fieldset id="encoding-options" disabled>
+  <legend>Text settings</legend>
+  <div class="options">
+    <label>Read it as
+      <select id="read-encoding">
+        <option value="auto">Found by Alloo</option>
+        <option value="utf-8">UTF-8</option>
+        <option value="utf-16">UTF-16</option>
+        <option value="windows-1252">Windows Western</option>
+        <option value="windows-1251">Cyrillic</option>
+        <option value="windows-1256">Arabic</option>
+        <option value="gb18030">Chinese (GB18030)</option>
+        <option value="big5">Chinese (Big5)</option>
+        <option value="shift_jis">Japanese</option>
+        <option value="euc-kr">Korean</option>
+      </select>
+    </label>
+    <label>Save as
+      <select id="save-encoding">
+        <option value="utf-8">UTF-8</option>
+        <option value="utf-8-bom">UTF-8 for Excel</option>
+        <option value="utf-16le">UTF-16</option>
+      </select>
+    </label>
+    <label>Line ends
+      <select id="line-ends">
+        <option value="keep">Keep</option>
+        <option value="windows">Windows</option>
+        <option value="linux">Linux</option>
+        <option value="mac">Mac</option>
+      </select>
+    </label>
+  </div>
+</fieldset>
+<p id="encoding-status" role="status"></p>
+<p id="encoding-error" class="result" data-state="error" role="alert" hidden></p>
+<section id="encoding-result" aria-label="Result" hidden>
+  <h2>Preview</h2>
+  <p id="encoding-preview-limit" class="quiet" hidden>Showing the first 5,000 characters.</p>
+  <pre data-text-preview tabindex="0" aria-label="Text preview"></pre>
+  <p class="result" data-state="done"><a id="encoding-download" class="download" href="#encoding-result">Download</a></p>
+</section>
+<p>For old Hindi fonts such as Kruti Dev, use <a href="/kruti-dev-to-unicode">Kruti Dev to Unicode</a>.</p>
+<style>
+  pre { max-block-size: 20rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--quiet); padding: .75rem }
+</style>
+<script>
+  import "./client";
+</script>

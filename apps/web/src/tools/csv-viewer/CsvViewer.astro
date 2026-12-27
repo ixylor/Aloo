@@ -1,0 +1,58 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop action="Choose a CSV or TSV file" accept=".csv,.tsv,.tab,text/plain,text/csv,text/tab-separated-values" />
+<fieldset id="csv-clean" disabled>
+  <legend>Clean the table</legend>
+  <label><input name="trim" type="checkbox" /> Remove spaces at the ends</label>
+  <label><input name="emptyRows" type="checkbox" /> Remove empty rows</label>
+  <label><input name="emptyColumns" type="checkbox" /> Remove empty columns</label>
+  <label><input name="duplicates" type="checkbox" /> Remove repeated rows</label>
+  <label><input name="header" type="checkbox" checked /> First row is a heading</label>
+</fieldset>
+<p id="csv-status" role="status"></p>
+<p id="csv-error" class="result" data-state="error" role="alert" hidden></p>
+<section id="csv-result" aria-label="Result" hidden>
+  <label for="csv-find">Find</label>
+  <input id="csv-find" type="search" autocomplete="off" />
+  <p id="csv-found" role="status"></p>
+  <div id="csv-scroll" role="region" aria-label="Scroll table" tabindex="0">
+    <table aria-label="File contents">
+      <thead><tr></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p id="csv-formulas" hidden>Some cells start with =, +, - or @. Excel may run them as formulas when you open the saved file.</p>
+  <fieldset>
+    <legend>Save the table</legend>
+    <div class="options">
+      <label>Save as
+        <select id="csv-format">
+          <option value="utf-8-bom">CSV for Excel</option>
+          <option value="csv">CSV</option>
+          <option value="tsv">TSV</option>
+        </select>
+      </label>
+    </div>
+    <label><input id="csv-only-found" type="checkbox" /> Save only the rows found</label>
+  </fieldset>
+  <p class="result" data-state="done"><a id="csv-download" class="download" href="#csv-result">Download</a></p>
+</section>
+<style>
+  #csv-scroll {
+    max-inline-size: 100%; max-block-size: 24rem; overflow: auto; overflow-anchor: none;
+    border: 1px solid var(--line); margin-block: .75rem;
+  }
+  table { table-layout: fixed; min-inline-size: 100%; border-spacing: 0; text-align: start }
+  thead { position: sticky; inset-block-start: 0; background: var(--quiet) }
+  :is(th, td) { text-align: start; padding: 0 }
+  thead th { padding: .2rem }
+  thead button { inline-size: 100%; text-align: start }
+  thead button, tbody span {
+    display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  tbody span { block-size: 36px; line-height: 35px; padding-inline: .55rem; border-block-end: 1px solid var(--line) }
+</style>
+<script>
+  import "./client";
+</script>

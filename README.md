@@ -26,7 +26,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Adjust image**: Change brightness, contrast, and colour, blur or sharpen photos, or make them black and white.
 - **Watermark image**: Add text or a logo to photos, preview the first photo, and save them individually or in a ZIP.
 - **Photo colour picker**: Pick a colour from a photo, see its main colours, and copy the colour codes.
-- **Photo for forms**: Size a passport photo or signature for an exam or job form.
+- **Photo for forms**: Size a passport photo or signature for an exam or job form. Enter a custom size in pixels, centimetres, millimetres or inches.
 - **Check a photo for a form**: Check the file type, pixel dimensions and KB against a form’s rules or the limits you enter.
 - **Joint photo or signature**: Put two people side by side, place a signature below a photo, or add a name and date for a form.
 - **Signature and thumb print**: Clean ink from a paper photo and save a form-sized JPG or a see-through PNG.
@@ -84,6 +84,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Change text case**: Switch text to uppercase, lowercase, title case, and more.
 - **Format JSON**: Tidy up JSON so it’s easier to read, or make it smaller.
 - **CSV to JSON**: Turn spreadsheet rows from a CSV file into JSON.
+- **View and clean a CSV**: Open, sort, find and clean rows in CSV or TSV files up to 100 MB.
 - **JSON to CSV**: Turn a JSON list into a CSV file you can open in a spreadsheet.
 - **Base64 encoder**: Turn text into Base64 or decode it back to readable text.
 - **URL encoder**: Make text safe to use in a link or turn it back into readable text.
@@ -91,6 +92,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Sort text**: Put lines in alphabetical or number order.
 - **Compare text**: See which lines were added or removed between two versions.
 - **Kruti Dev to Unicode**: Change old Hindi typed in the Kruti Dev 010 font to Unicode Hindi, or back.
+- **Fix unreadable text**: Try different ways to read a text file up to 50 MB and save a readable copy.
 - **Clean up text**: Fix text pasted from PDFs, WhatsApp or websites: join broken lines, remove extra spaces and hidden characters.
 
 ### Everyday

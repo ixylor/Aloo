@@ -52,7 +52,7 @@ async function preparePhoto(request: PhotoRequest, { signal, progress }: TaskCon
         background = "error";
       }
     }
-    return { ...await encodeFormJpeg(context.canvas, { minBytes, targetBytes }, { signal, progress }), background };
+    return { ...await encodeFormJpeg(context.canvas, { minBytes, targetBytes, dpi: request.dpi }, { signal, progress }), background };
   } finally {
     context.canvas.width = context.canvas.height = 1;
   }

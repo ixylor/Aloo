@@ -1,17 +1,23 @@
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
-import { formPresets } from "../../lib/form-presets";
+import { formPresets, toPixels, type PhysicalUnit } from "../../lib/form-presets";
 import { takeFile } from "../../lib/saved-data";
 import { cropRect, drawCropFrame, facePosition, listenForCropFrame, type Position } from "../shared/crop-frame";
 import { listenForImages } from "../shared/image-client";
 import { photoWorker } from "../shared/photo-worker";
 import { photoPersonFinder } from "../shared/photo-person-finder";
-import { photoLimits, type PhotoPreview, type PhotoRequest, type PhotoResult, type PhotoSettings } from "./settings";
+import { maxSide, photoLimits, type PhotoPreview, type PhotoRequest, type PhotoResult, type PhotoSettings } from "./settings";
 
 const preset = document.querySelector<HTMLSelectElement>("#photo-preset")!;
 const custom = document.querySelector<HTMLElement>("#photo-custom")!;
 const note = document.querySelector<HTMLElement>("#photo-note")!;
 const width = document.querySelector<HTMLInputElement>("#photo-width")!;
 const height = document.querySelector<HTMLInputElement>("#photo-height")!;
+const unit = document.querySelector<HTMLSelectElement>("#photo-unit")!;
+const widthLabel = document.querySelector<HTMLElement>("#photo-width-label")!;
+const heightLabel = document.querySelector<HTMLElement>("#photo-height-label")!;
+const dpi = document.querySelector<HTMLInputElement>("#photo-dpi")!;
+const dpiLabel = document.querySelector<HTMLElement>("#photo-dpi-label")!;
+const pixelSize = document.querySelector<HTMLElement>("#photo-pixel-size")!;
 const min = document.querySelector<HTMLInputElement>("#photo-min")!;
 const max = document.querySelector<HTMLInputElement>("#photo-max")!;
 const white = document.querySelector<HTMLInputElement>("#photo-white")!;
@@ -41,11 +47,17 @@ let outputUrl: string | undefined;
 let position: Position = facePosition;
 let dragged = false;
 
-function settings(): PhotoSettings {
+function settings(): PhotoSettings & { dpi?: number } {
   const selected = formPresets.find(({ id }) => id === preset.value);
-  return selected
-    ? { width: selected.widthPx, height: selected.heightPx, minKB: selected.minKB, maxKB: selected.maxKB }
-    : { width: width.valueAsNumber, height: height.valueAsNumber, minKB: min.valueAsNumber, maxKB: max.valueAsNumber };
+  if (selected) return { width: selected.widthPx, height: selected.heightPx, minKB: selected.minKB, maxKB: selected.maxKB };
+  const dimensions = { width: width.valueAsNumber, height: height.valueAsNumber, minKB: min.valueAsNumber, maxKB: max.valueAsNumber };
+  if (unit.value === "px") return dimensions;
+  if (!dpi.validity.valid) throw new Error("Enter a whole number from 1 to 65,535 DPI.");
+  const density = dpi.valueAsNumber;
+  const physical = unit.value as PhysicalUnit;
+  dimensions.width = toPixels(dimensions.width, physical, density);
+  dimensions.height = toPixels(dimensions.height, physical, density);
+  return { ...dimensions, dpi: density };
 }
 
 function showError(message: string) {
@@ -85,28 +97,34 @@ function updateFrame(options: PhotoSettings) {
 function refresh(delay = 0, keepDownload = false) {
   clearResult(keepDownload);
   if (!wantsPerson()) finder.hide();
-  if (!photo || !file) return;
-  const options = settings();
+  pixelSize.hidden = true;
+  let options: ReturnType<typeof settings>;
   try {
+    options = settings();
+    if (options.dpi !== undefined) {
+      pixelSize.textContent = `This makes ${options.width} × ${options.height} px.`;
+      pixelSize.hidden = false;
+    }
+    if (!photo || !file) return;
     photoLimits(options);
   } catch (error) {
     warning.hidden = true;
     crop.hidden = true;
-    showError((error as Error).message);
+    if (photo) showError((error as Error).message);
     return;
   }
   updateFrame(options);
   timer = setTimeout(prepare, delay, options, file);
 }
 
-async function prepare(options: PhotoSettings, source: File) {
+async function prepare(options: ReturnType<typeof settings>, source: File) {
   const controller = new AbortController();
   preparing = controller;
   const { signal } = controller;
   progress.value = 0;
   progress.hidden = false;
   try {
-    const request: PhotoRequest = { settings: options, position, white: white.checked, signature: isSignature() };
+    const request: PhotoRequest = { settings: options, dpi: options.dpi, position, white: white.checked, signature: isSignature() };
     const response = await runTask<PhotoResult>(worker.start(), "preparePhoto", request,
       { signal, onProgress: (value) => { progress.value = value; } });
     if (signal.aborted) return;
@@ -218,7 +236,22 @@ preset.addEventListener("change", () => {
   resetPosition();
   refresh();
 });
-custom.addEventListener("input", () => refresh(200));
+// A usual passport photo in each unit, so changing the unit never leaves "350 cm".
+const usualSize: Record<string, [string, string]> = { px: ["350", "450"], cm: ["3.5", "4.5"], mm: ["35", "45"], inch: ["1.4", "1.8"] };
+custom.addEventListener("input", (event) => {
+  if (event.target === unit) [width.value, height.value] = usualSize[unit.value];
+  const pixels = unit.value === "px";
+  const label = unit.value === "inch" ? "inches" : unit.value;
+  widthLabel.textContent = `Width (${label})`;
+  heightLabel.textContent = `Height (${label})`;
+  dpiLabel.hidden = pixels;
+  for (const input of [width, height]) {
+    input.min = pixels ? "1" : "0";
+    input.max = pixels ? String(maxSide) : "";
+    input.step = pixels ? "1" : "any";
+  }
+  refresh(200);
+});
 white.addEventListener("change", () => refresh());
 
 function move(x: number, y: number) {

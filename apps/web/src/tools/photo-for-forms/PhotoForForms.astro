@@ -20,11 +20,21 @@ import { maxKB, maxSide } from "./settings";
   </div>
   <p class="quiet" id="photo-note">{formPresets[0].note}</p>
   <div class="options" id="photo-custom" hidden>
-    <label>Width (px) <input id="photo-width" type="number" min="1" max={maxSide} value="350" required /></label>
-    <label>Height (px) <input id="photo-height" type="number" min="1" max={maxSide} value="450" required /></label>
+    <label>Unit
+      <select id="photo-unit">
+        <option value="px">Pixels</option>
+        <option value="cm">cm</option>
+        <option value="mm">mm</option>
+        <option value="inch">inches</option>
+      </select>
+    </label>
+    <label><span id="photo-width-label">Width (px)</span> <input id="photo-width" type="number" min="1" max={maxSide} value="350" required /></label>
+    <label><span id="photo-height-label">Height (px)</span> <input id="photo-height" type="number" min="1" max={maxSide} value="450" required /></label>
+    <label id="photo-dpi-label" hidden>DPI <input id="photo-dpi" type="number" min="1" max="65535" value="200" required /></label>
     <label>Min size (KB) <input id="photo-min" type="number" min="0" max={maxKB} step="any" value="20" required /></label>
     <label>Max size (KB) <input id="photo-max" type="number" min="0" max={maxKB} step="any" value="50" required /></label>
   </div>
+  <p id="photo-pixel-size" role="status" class="quiet" hidden></p>
   <label class="white"><input id="photo-white" type="checkbox" /> White background</label>
   <PhotoPersonFinder />
 </fieldset>

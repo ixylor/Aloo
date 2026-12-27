@@ -10,6 +10,7 @@ export interface PhotoRequest {
   position: Position;
   white: boolean;
   signature: boolean;
+  dpi?: number;
 }
 
 export interface PhotoPreview {
