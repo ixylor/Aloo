@@ -48,6 +48,9 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **PDF to images**: Save each page of a PDF as a JPG, PNG, or WebP picture at 72, 150, or 300 DPI.
 - **PDF to text**: Copy the words out of a PDF as plain text or Markdown, including from a PDF with a password.
 - **OCR PDF**: Make a scanned PDF searchable in English, Hindi or both, or save just its text.
+- **PDF to Word**: Turn a PDF into a Word file with its paragraphs, headings, tables and pictures, or keep each page's look with its words behind it.
+- **PDF to Excel**: Put a PDF's tables into an Excel sheet per page, with amounts such as 1,23,456.78 and ₹ values kept as numbers.
+- **PDF to PowerPoint**: Make one slide per page, showing the page with its words kept behind it for searching.
 - **Organize PDF pages**: See every page, then reorder, turn, delete, or add pages, including blank ones.
 - **Flatten PDF**: Make filled forms and comments part of the page, so they can't be changed.
 - **Save pictures from a PDF**: Save the photos and pictures inside a PDF as image files.

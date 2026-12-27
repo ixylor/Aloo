@@ -13,6 +13,15 @@
 - Join up to 20 pictures across or down. Change their order, set the gap and its colour, and save as JPG or PNG.
 - Make a circle, oval, rounded rectangle, heart or star, and zoom in on a face. Save as PNG with see-through, white or black corners.
 - Not done: drawing your own shape, and several pictures at once in Split and Round.
+## PDF to Word, Excel and PowerPoint
+
+- PDF to Word: paragraphs (lines joined by spacing, indents, list marks and sentence ends; words split with a hyphen mended), headings by font size, bold, tables, and pictures cut from the page in reading order, with a page break between pages. Or "Keep the page look": each page becomes a picture with its words kept behind it, in a section the size of the page.
+- PDF to Excel: one sheet per page. Words are grouped into rows by their height on the page and split at wide gaps; two or more such rows close together make a table, with columns where the pieces line up. Amounts are stored as numbers with a matching format: Indian grouping (1,23,456.78), international grouping, ₹, Rs., INR, "/-", brackets or a minus sign for negatives, and percentages. Codes with a leading zero, long digit strings (phone, account and Aadhaar numbers) and dates stay text.
+- PDF to PowerPoint: one slide per page, widescreen or the shape of the pages, with the page as a picture at 150 DPI and its words in a text box behind it so they can be searched.
+- All three: "Read scanned pages too" reads pages with no text of their own (English, Hindi or both); it is on by default only when the PDF has such pages, and the download size is shown first. A locked PDF opens with its password, used for the job and never saved. Up to 200 MB and the first 300 pages.
+- The Word, Excel and PowerPoint files are written here (`apps/web/src/lib/ooxml.ts`) and packed by the archive engine. Tests read them back with a strict XML reader and check content types and relationships.
+- The page drawer has two new calls: `alloo_pdfrender_words` (each word with its box on the page as shown, a font size measure, its line and whether it is bold) and `alloo_pdfrender_pictures` (the boxes of pictures on a page, including those inside form groups).
+- Not done: the files were not opened in Word, Excel, PowerPoint or LibreOffice here (none is installed); they are checked by tests only. Text in two or more columns is read across the columns. Font names, colours, underline, italics, links, headers and footers, merged table cells and tables without gaps between columns do not come across. Pictures are cut from the drawn page, so text drawn over a picture comes with it. Pages turned sideways inside a scan are not straightened.
 
 ## Shop rate list and photo check
 

@@ -78,15 +78,15 @@ disposes of the late result when possible.
 
 | Engine | Language | Job | Third-party code | Tools |
 | --- | --- | --- | --- | --- |
-| `archive` | C | Read and write ZIPs | miniz for deflate and inflate | Zip files, Extract ZIP. Batch ZIP downloads in Compress image, Resize image, Convert image, and Remove photo details. Split PDF and Save pictures from a PDF, when saving one ZIP |
+| `archive` | C | Read and write ZIPs | miniz for deflate and inflate | Zip files, Extract ZIP. Batch ZIP downloads in Compress image, Resize image, Convert image, and Remove photo details. Split PDF and Save pictures from a PDF, when saving one ZIP. PDF to Word, Excel and PowerPoint (packing the Office files) |
 | `binary` | C | File signatures, checksums, byte comparisons, and photo details | None | Find file type, Look inside a file, File checksum, Compare two files, Remove photo details, Join file parts (optional checksum), Send files (transfer checksums) |
 | `image` | C | Encode and decode JPEGs | MozJPEG | Compress image (optional encoder), Compress PDF |
 | `mask` | C | Make, refine, and apply background masks | None | Remove image background |
 | `media` | C | Read audio and video, make GIFs, trim and re-encode audio, draw waveforms | FFmpeg 9.1 (LGPL-only build: no GPL or non-free parts) | Video to GIF, Trim audio |
 | `pdf` | C | Read JPEG information and write PDFs from images | None | Images to PDF |
-| `ocr` | C++ | Read printed text in pictures (English, Hindi) | Tesseract (LSTM reader only), Leptonica, Zig's C++ exception runtime | OCR PDF, Image to text |
+| `ocr` | C++ | Read printed text in pictures (English, Hindi) | Tesseract (LSTM reader only), Leptonica, Zig's C++ exception runtime | OCR PDF, Image to text, and scanned pages in PDF to Word, Excel and PowerPoint |
 | `pdfedit` | C++ | Read and edit PDFs | qpdf, zlib, Zig's C++ exception runtime | Merge PDFs, Split PDF, Rotate PDF, Compress PDF, Organize PDF pages, Flatten PDF, Save pictures from a PDF, OCR PDF (invisible text layer) |
-| `pdfrender` | C++ | Draw PDF pages as pictures and read their text | PDFium (with Anti-Grain Geometry, Little CMS, OpenJPEG), FreeType, Abseil, Highway, fast_float, Dragonbox, ICU (character tables only), zlib, MozJPEG | PDF to images, PDF to text; any tool through the page drawer API below |
+| `pdfrender` | C++ | Draw PDF pages as pictures and read their text | PDFium (with Anti-Grain Geometry, Little CMS, OpenJPEG), FreeType, Abseil, Highway, fast_float, Dragonbox, ICU (character tables only), zlib, MozJPEG | PDF to images, PDF to text, PDF to Word, PDF to Excel, PDF to PowerPoint; any tool through the page drawer API below |
 | `qr` | C | Encode QR codes | Nayuki QR Code generator | QR code generator, Send files |
 
 The QR engine loads on demand from the page in both tools. Send files uses a browser worker
@@ -122,7 +122,24 @@ Any tool can draw pages without the PDF to images page:
   the engine into that worker. Its `withPdf` gives the engine itself, whose `pageText(pageIndex)`
   returns a page's lines of text with the box around each line (PDFium's text reader:
   `alloo_pdfrender_text`). PDF to text (`apps/web/src/tools/pdf-to-text/worker.ts`) uses it and
-  works out paragraphs in `apps/web/src/lib/pdf-text.ts`.
+  works out paragraphs in `apps/web/src/lib/pdf-text.ts`. `pageWords(pageIndex)` (`alloo_pdfrender_words`) gives
+  each word with its box in points from the top left corner of the page as shown, the height of its
+  letters as a measure of the font size, its line and whether it is bold; `pagePictures(pageIndex)`
+  (`alloo_pdfrender_pictures`) gives the boxes of the pictures drawn on the page.
+
+## PDF to Word, Excel and PowerPoint
+
+The three pages share `apps/web/src/tools/shared/PdfOffice.astro` and its client, and one worker,
+`apps/web/src/workers/pdf-office.ts`. For each page the worker reads the words and picture boxes with the
+page drawer; a page with no words of its own is drawn at 300 DPI and read with the text reader when the
+user asks. `apps/web/src/lib/pdf-office.ts` groups the words into rows by height, splits rows at gaps
+wider than about a letter's height, finds tables (two or more such rows together; columns where the pieces
+overlap across rows), joins other rows into paragraphs and headings, and reads numbers (Indian and
+international grouping, ₹, percentages). Pictures are cut from the page drawn at 150 DPI and saved as JPEG.
+`apps/web/src/lib/ooxml.ts` writes the parts of the `.docx`, `.xlsx` or `.pptx` (content types,
+relationships, properties, the document, sheets or slides with their master, layout and theme, and the
+pictures), and the archive engine packs them (XML deflated, pictures stored). Text goes into sheets as
+inline strings, so a cell that starts with "=" stays text.
 
 Failures are `PdfRenderError` (`engines/pdfrender/js/errors.ts`) with a `code`:
 `"password-needed"` (locked and no password given), `"wrong-password"`, `"damaged"`,
@@ -195,7 +212,7 @@ static imports. The limits use multiples of 1,024 bytes.
 - The following pages have a total limit of 25 KiB gzipped and checks for WASM references
   in their HTML and scripts. Find file type, File checksum, Compare two files, Look inside
   a file, Split file, Join file parts, Zip files, Extract ZIP, Send files, Lock a file,
-  Unlock a file, Images to PDF, OCR PDF, Image to text, Merge PDFs, Split PDF, Rotate PDF, Organize PDF pages, Flatten PDF, Save pictures from a PDF, PDF to images, PDF to text, Remove image background,
+  Unlock a file, Images to PDF, OCR PDF, Image to text, Merge PDFs, Split PDF, Rotate PDF, Organize PDF pages, Flatten PDF, Save pictures from a PDF, PDF to images, PDF to text, PDF to Word, PDF to Excel, PDF to PowerPoint, Remove image background,
   and all Text and Everyday tools.
 
 The homepage check looks for WASM references in the HTML and for WASM or worker references in
