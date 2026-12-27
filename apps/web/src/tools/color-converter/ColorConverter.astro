@@ -9,10 +9,8 @@ const formats = formatColor({ r: 51, g: 102, b: 153 });
   {Object.entries(formats).map(([key, value]) => (
     <div class="format">
       <label for={`color-${key}`}>{key.toUpperCase()}</label>
-      <div class="format-controls">
-        <input id={`color-${key}`} type="text" value={value} spellcheck="false" autocapitalize="off" autocomplete="off" />
-        <button id={`copy-${key}`} type="button">Copy {key.toUpperCase()}</button>
-      </div>
+      <input id={`color-${key}`} type="text" value={value} spellcheck="false" autocapitalize="off" autocomplete="off" />
+      <button id={`copy-${key}`} type="button" aria-label={`Copy ${key.toUpperCase()}`}>Copy</button>
     </div>
   ))}
   <p id="color-status" role="status"></p>
@@ -43,8 +41,12 @@ const formats = formatColor({ r: 51, g: 102, b: 153 });
   .converter { margin: 1rem 0 0 }
   .picker { display: flex; align-items: center; gap: .6rem }
   #color-picker { inline-size: 4rem; padding: .3rem }
-  .format { margin-block-start: .5rem }
-  .format-controls { display: grid; grid-template-columns: minmax(0, 1fr) 7rem; gap: .5rem }
+  .format { display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; align-items: center; gap: .5rem; margin-block-start: .5rem }
+  /* On phones the value gets the full width, so long ones are not cut off. */
+  @media (width < 32rem) {
+    .format { grid-template-columns: 1fr auto; margin-block-start: .85rem }
+    .format input { grid-area: 2 / 1 / auto / -1 }
+  }
   input { min-inline-size: 0 }
   .contrast-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem }
   .contrast-controls label { display: grid; flex: 1 1 9rem; gap: .2rem }

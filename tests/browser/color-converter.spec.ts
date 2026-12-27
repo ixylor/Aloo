@@ -62,4 +62,9 @@ test("colour converter: found with either spelling, and fits a narrow screen", a
   }
   await page.goto("/color-converter");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // Every value can be read in full.
+  for (const name of ["HEX", "RGB", "HSL", "OKLCH", "CMYK"]) {
+    const box = page.getByRole("textbox", { name, exact: true });
+    expect(await box.evaluate((el) => el.scrollWidth <= el.clientWidth), name).toBe(true);
+  }
 });
