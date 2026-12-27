@@ -45,6 +45,8 @@ import SplitPdf from "../tools/split-pdf/SplitPdf.astro";
 import RotatePdf from "../tools/rotate-pdf/RotatePdf.astro";
 import RemoveBackground from "../tools/remove-background/RemoveBackground.astro";
 import SendFiles from "../tools/send-files/SendFiles.astro";
+import VideoToGif from "../tools/video-to-gif/VideoToGif.astro";
+import TrimAudio from "../tools/trim-audio/TrimAudio.astro";
 import { devSignalUrl, signalUrl } from "../lib/send-files";
 
 const views = {
@@ -64,6 +66,7 @@ const views = {
   "zip-files": ZipFiles, "extract-zip": ExtractZip, "images-to-pdf": ImagesToPdf,
   "merge-pdf": MergePdf, "split-pdf": SplitPdf, "rotate-pdf": RotatePdf,
   "remove-background": RemoveBackground, "send-files": SendFiles,
+  "video-to-gif": VideoToGif, "trim-audio": TrimAudio,
 };
 const textLimits = "Type, paste or open text files up to 25 MB. Very long text is worked on in the background.";
 // The limits line under a tool; image tools use the default.
@@ -102,6 +105,8 @@ const limits: Record<string, string> = {
   "password-generator": "Passwords are made on this device and never saved. Length 8 to 128 characters.",
   "uuid-generator": "IDs are made on this device. Up to 1,000 at a time.",
   "send-files": "Files of any size, as many as you like. Keep this page open on both devices until the transfer finishes; received files are kept by your browser until you save them.",
+  "video-to-gif": "One video (MP4, MOV, WebM, MKV, AVI or GIF) of any size; up to 60 seconds of it per GIF, 1,920 pixels wide at most.",
+  "trim-audio": "One sound file (MP3, M4A, AAC, WAV, OGG, Opus, FLAC or WebM) of any size. The file is read a piece at a time; only the result is kept in memory.",
   "qr-code-generator": "The code is made on this device. Up to about 2,900 characters with low error correction; less with higher levels or non-English letters.",
   "barcode-generator": "The barcode is made on this device. Code 128 takes up to 80 English letters, numbers, spaces or common symbols. EAN-13 takes 12 or 13 digits and UPC-A takes 11 or 12.",
 };
@@ -113,6 +118,10 @@ const { tool } = Astro.props;
 const View = views[tool.id as keyof typeof views];
 const category = categories.find(({ id }) => id === tool.category)!;
 const related = tool.related.map((id: string) => getTool(id)!);
+if (tool.id === "video-to-gif" || tool.id === "trim-audio") {
+  // The chosen file and the result play in the page from blob: addresses.
+  Astro.csp.insertDirective("media-src 'self' blob:");
+}
 if (tool.id === "send-files") {
   // Only this page may talk to the pairing server (or, when opened from this computer, the local one).
   const servers = [signalUrl(import.meta.env.PUBLIC_SIGNAL_URL, "alloo.app"), devSignalUrl];
