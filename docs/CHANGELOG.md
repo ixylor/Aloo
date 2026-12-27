@@ -1,5 +1,10 @@
 # Changelog
 
+## Signature and thumb print
+
+- Clean ink from a paper photo, adjust its colour, turn it, and cut close to the ink. Save a 300 DPI JPG at the form's pixel and file size limits, or save a see-through PNG.
+- Not done: ruled or patterned paper, stamps over signatures, and several signatures in one photo.
+
 ## Joint photo or signature
 
 - Put two photos side by side, place a signature below a photo, or add a name and date. Adjust the crop and save a 300 DPI JPG at the pixel dimensions and within the file size range you enter.

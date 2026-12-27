@@ -1,0 +1,83 @@
+---
+import { maxMinimumKB, maxSide } from "../../lib/form-limits";
+import ImageDrop from "../shared/ImageDrop.astro";
+import { ownSizes, signaturePresets } from "./settings";
+---
+<ImageDrop action="Choose a signature or thumb print photo" />
+<p>Only use a signature or thumb print with its owner's permission.</p>
+
+<fieldset id="ink-settings">
+  <legend>Cleaning and size</legend>
+  <div class="options">
+    <label>What is it?
+      <select id="ink-kind">
+        <option value="signature">Signature</option>
+        <option value="thumb">Thumb impression</option>
+      </select>
+    </label>
+    <label>Cleaning strength
+      <input id="ink-strength" type="range" min="0" max="100" value="50" />
+    </label>
+    <label>Ink colour
+      <select id="ink-colour">
+        <option value="keep">Keep</option>
+        <option value="black">Black</option>
+        <option value="blue">Blue</option>
+      </select>
+    </label>
+  </div>
+  <div class="ink-actions">
+    <label><input id="ink-cut" type="checkbox" checked /> Cut close to the ink</label>
+    <button id="ink-turn" type="button" disabled>Turn</button>
+  </div>
+  <div class="options">
+    <label class="ink-preset">Size for
+      <select id="ink-size" aria-describedby="ink-note">
+        {signaturePresets.map(({ id, name, widthPx, heightPx, minKB, maxKB }) => (
+          <option value={id}>{name} — {widthPx} × {heightPx} px, {minKB}–{maxKB} KB</option>
+        ))}
+        <option value="own">Own size</option>
+      </select>
+    </label>
+  </div>
+  <p id="ink-note" class="quiet">{signaturePresets[0].note}</p>
+  <div class="options" id="ink-own" hidden>
+    <label>Width (px) <input id="ink-width" type="number" min="1" max={maxSide} value={ownSizes.signature.width} required /></label>
+    <label>Height (px) <input id="ink-height" type="number" min="1" max={maxSide} value={ownSizes.signature.height} required /></label>
+    <label>Smallest size (KB) <input id="ink-min" type="number" min="0" max={maxMinimumKB} step="any" value="10" /></label>
+    <label>Largest size (KB) <input id="ink-max" type="number" min="0.001" step="any" value="20" required /></label>
+  </div>
+</fieldset>
+
+<section class="result" id="ink-result" aria-label="Result" hidden>
+  <p id="ink-status" role="status"></p>
+  <progress id="ink-progress" max="100" aria-label="Preparing your files" hidden></progress>
+  <div class="ink-previews">
+    <figure id="ink-before" hidden>
+      <figcaption>Before</figcaption>
+      <img alt="Original photo" />
+    </figure>
+    <figure id="ink-after" hidden>
+      <figcaption>After</figcaption>
+      <img alt="Cleaned ink on white" />
+    </figure>
+  </div>
+  <div class="ink-actions" id="ink-downloads"></div>
+</section>
+
+<style>
+  .ink-preset { min-inline-size: 0 }
+  #ink-size { max-inline-size: 100% }
+  .ink-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: .6rem }
+  .ink-actions:empty { display: none }
+  .ink-actions label { display: inline-flex; align-items: center; gap: .4rem; min-block-size: 44px }
+  #ink-cut { min-block-size: auto }
+  .ink-previews { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: .75rem }
+  figure { margin: 0; min-inline-size: 0 }
+  figure img { display: block; max-inline-size: 100%; max-block-size: 320px; object-fit: contain }
+  #ink-status { overflow-wrap: anywhere }
+</style>
+
+<script>
+  import "./client";
+</script>

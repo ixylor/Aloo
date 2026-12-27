@@ -49,7 +49,7 @@ export async function openEditableImage(file: File, signal: AbortSignal) {
   return { bitmap, type };
 }
 
-export async function imagePreview(bitmap: ImageBitmap, type: ImageFormat,
+export async function imagePreview(bitmap: ImageBitmap | OffscreenCanvas, type: ImageFormat,
   bounds = { maxWidth: 480, maxHeight: 360 }) {
   const { width, height } = bitmap;
   const size = fitDimensions(width, height, bounds);
