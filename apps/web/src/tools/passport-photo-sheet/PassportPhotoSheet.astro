@@ -3,6 +3,8 @@ import ImageDrop from "../shared/ImageDrop.astro";
 import FaceCropDialog from "../shared/FaceCropDialog.astro";
 import PrintSheets from "../shared/PrintSheets.astro";
 import PrintSizeNote from "../shared/PrintSizeNote.astro";
+import SheetPaper from "../shared/SheetPaper.astro";
+import SheetPhotoList from "../shared/SheetPhotoList.astro";
 ---
 
 <ImageDrop multiple action="Choose photos" />
@@ -24,18 +26,7 @@ import PrintSizeNote from "../shared/PrintSizeNote.astro";
       <label>Photo width (mm) <input type="number" min="0.1" step="any" value="35" /></label>
       <label>Photo height (mm) <input type="number" min="0.1" step="any" value="45" /></label>
     </div>
-    <label>Paper
-      <select id="sheet-paper">
-        <option value="4x6">4 × 6 inches</option>
-        <option value="5x7">5 × 7 inches</option>
-        <option value="a4">A4</option>
-        <option value="own">Own size</option>
-      </select>
-    </label>
-    <div id="sheet-own-paper" class="options" hidden>
-      <label>Paper width (mm) <input type="number" min="0.1" step="any" value="101.6" /></label>
-      <label>Paper height (mm) <input type="number" min="0.1" step="any" value="152.4" /></label>
-    </div>
+    <SheetPaper prefix="sheet" initial="4x6" />
     <label>Space between photos (mm) <input id="sheet-gap" type="number" min="0" step="any" value="2" /></label>
     <label>Background
       <select id="sheet-background" aria-describedby="sheet-background-help">
@@ -50,21 +41,11 @@ import PrintSizeNote from "../shared/PrintSizeNote.astro";
 </fieldset>
 
 <p id="sheet-copies-help" class="quiet" hidden>Leave all counts blank to share one sheet. Once you enter a count, each blank count means one copy.</p>
-<ul id="sheet-people" class="plain"></ul>
-<template id="sheet-person">
-  <li class="sheet-person">
-    <img alt="" width="64" height="64" />
-    <div class="sheet-person-fields">
-      <label><span data-copies></span><input data-count type="number" min="0" max="200" step="1" inputmode="numeric" aria-describedby="sheet-copies-help" /></label>
-      <label>Name on photo <input data-name type="text" /></label>
-      <label>Date on photo <input data-date type="text" /></label>
-      <div class="sheet-actions">
-        <button type="button" data-adjust>Adjust</button>
-        <button type="button" data-remove>Remove</button>
-      </div>
-    </div>
-  </li>
-</template>
+<SheetPhotoList prefix="sheet" maxCopies={200} copiesHelp="sheet-copies-help">
+  <label>Name on photo <input data-name type="text" /></label>
+  <label>Date on photo <input data-date type="text" /></label>
+  <button slot="actions" type="button" data-adjust>Adjust</button>
+</SheetPhotoList>
 
 <FaceCropDialog id="sheet-crop" />
 
@@ -86,12 +67,6 @@ import PrintSizeNote from "../shared/PrintSizeNote.astro";
 <style>
   .options label.sheet-check { display: inline-flex; align-items: center; gap: .4rem; min-block-size: 44px }
   .sheet-check input { inline-size: auto; min-block-size: auto }
-  .sheet-person { display: flex; align-items: start; gap: .75rem; margin-block: .75rem; padding-block: .5rem; border-bottom: 1px solid var(--line) }
-  .sheet-person img { object-fit: contain; max-inline-size: 18%; height: auto }
-  .sheet-person-fields { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; min-inline-size: 0 }
-  .sheet-person-fields label { display: grid; gap: .2rem; min-inline-size: 0; max-inline-size: 100% }
-  .sheet-person-fields input { inline-size: 10rem; min-inline-size: 0 }
-  .sheet-person-fields [data-count] { inline-size: 6rem }
   .sheet-actions { display: flex; flex-wrap: wrap; gap: .5rem }
   #sheet-preview { display: block; max-inline-size: 100%; max-block-size: 420px; margin-block: .75rem }
   #sheet-file-errors { white-space: pre-line }

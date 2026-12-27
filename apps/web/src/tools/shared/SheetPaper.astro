@@ -1,0 +1,16 @@
+---
+interface Props { prefix: string; initial: "4x6" | "a4" }
+const { prefix, initial } = Astro.props;
+---
+<label>Paper
+  <select id={prefix + "-paper"}>
+    <option value="4x6" selected={initial === "4x6"}>4 × 6 inches</option>
+    <option value="5x7">5 × 7 inches</option>
+    <option value="a4" selected={initial === "a4"}>A4</option>
+    <option value="own">Own size</option>
+  </select>
+</label>
+<div id={prefix + "-own-paper"} class="options" hidden>
+  <label>Paper width (mm) <input type="number" min="0.1" step="any" value={initial === "a4" ? 210 : 101.6} /></label>
+  <label>Paper height (mm) <input type="number" min="0.1" step="any" value={initial === "a4" ? 297 : 152.4} /></label>
+</div>

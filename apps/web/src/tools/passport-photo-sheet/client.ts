@@ -1,26 +1,20 @@
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
-import { maxCopies, maxPeople, maxSheets, papers, photoSheetLayout, photoSizes, type Size } from "../../lib/photo-sheet";
-import { takeFile } from "../../lib/saved-data";
+import { maxCopies, maxPeople, maxSheets, photoSheetLayout, photoSizes, type Size } from "../../lib/photo-sheet";
 import { facePosition, type Position } from "../shared/crop-frame";
 import { faceCropDialog } from "../shared/face-crop-dialog";
-import { listenForImages } from "../shared/image-client";
 import { photoWorker } from "../shared/photo-worker";
+import { ownSize, sheetPaper } from "../shared/sheet-paper";
+import { sheetPhotos, type SheetPhoto } from "../shared/sheet-photos";
 import { sheetOutput } from "../shared/sheet-output";
 import type { PersonPhoto, SheetRequest, SheetResult } from "./types";
 
 const settings = document.querySelector<HTMLFieldSetElement>("#sheet-settings")!;
 const photoSize = document.querySelector<HTMLSelectElement>("#sheet-photo-size")!;
-const paperSize = document.querySelector<HTMLSelectElement>("#sheet-paper")!;
 const ownPhoto = document.querySelector<HTMLElement>("#sheet-own-photo")!;
-const ownPaper = document.querySelector<HTMLElement>("#sheet-own-paper")!;
 const gap = document.querySelector<HTMLInputElement>("#sheet-gap")!;
 const background = document.querySelector<HTMLSelectElement>("#sheet-background")!;
 const lines = document.querySelector<HTMLInputElement>("#sheet-lines")!;
-const opening = document.querySelector<HTMLElement>("#sheet-opening")!;
-const errors = document.querySelector<HTMLElement>("#sheet-file-errors")!;
 const copiesHelp = document.querySelector<HTMLElement>("#sheet-copies-help")!;
-const list = document.querySelector<HTMLUListElement>("#sheet-people")!;
-const template = document.querySelector<HTMLTemplateElement>("#sheet-person")!;
 const dialog = document.querySelector<HTMLDialogElement>("#sheet-crop")!;
 const result = document.querySelector<HTMLElement>("#sheet-result")!;
 const status = document.querySelector<HTMLElement>("#sheet-status")!;
@@ -34,30 +28,23 @@ const actionStatus = document.querySelector<HTMLElement>("#sheet-action-status")
 const worker = photoWorker(() => new Worker(new URL("../../workers/passport-photo-sheet.ts", import.meta.url), { type: "module" }));
 const outputView = sheetOutput({ preview, print, jpg, pdf, actionStatus, startWorker: worker.start, filename: "photo-sheet" });
 
-interface Person {
-  file: File;
-  size: Size;
-  url: string;
+interface Person extends SheetPhoto {
   position: Position;
   zoom: number;
-  copies: HTMLInputElement;
   name: HTMLInputElement;
   date: HTMLInputElement;
 }
 
-const people: Person[] = [];
-const queue: File[] = [];
-const lifetime = new AbortController();
-let loading = false;
-let pickedFiles = false;
+const paperSettings = sheetPaper("sheet");
+const intake = sheetPhotos({
+  prefix: "sheet", route: "/passport-photo-sheet", limit: maxPeople,
+  limitMessage: "Choose up to 20 people. Remove a photo to add another.",
+  startWorker: worker.start, makePhoto: makePerson, changed: refresh, listChanged: labelPeople,
+});
+const people = intake.photos;
 const adjustCrop = faceCropDialog(dialog, selectedPhoto, refresh);
 let timer: ReturnType<typeof setTimeout>;
 let preparing: AbortController | undefined;
-
-function ownSize(group: HTMLElement): Size {
-  const [width, height] = group.querySelectorAll<HTMLInputElement>("input");
-  return { width: width.valueAsNumber, height: height.valueAsNumber };
-}
 
 function selectedPhoto(): Size {
   return photoSize.value === "own" ? ownSize(ownPhoto) : photoSizes[photoSize.value as keyof typeof photoSizes];
@@ -77,8 +64,8 @@ function showError(message: string) {
 
 function plan(): SheetRequest {
   const photo = selectedPhoto();
-  const paper = paperSize.value === "own" ? ownSize(ownPaper) : papers[paperSize.value as keyof typeof papers];
-  const spacing = { gap: gap.valueAsNumber, margin: paperSize.value === "a4" ? 5 : 3 };
+  const paper = paperSettings.size;
+  const spacing = { gap: gap.valueAsNumber, margin: paperSettings.preset === "a4" ? 5 : 3 };
   const { capacity } = photoSheetLayout(paper, photo, spacing, 0);
   if (!capacity) throw new Error("This photo size does not fit on this paper.");
   const manual = people.some(({ copies }) => copies.value !== "" || copies.validity.badInput);
@@ -107,7 +94,7 @@ function refresh() {
   copiesHelp.hidden = result.hidden = !people.length;
   if (!people.length) return;
   delete result.dataset.state;
-  if (loading) {
+  if (intake.loading) {
     status.textContent = "";
     return;
   }
@@ -156,87 +143,30 @@ function labelPeople() {
   }
 }
 
-function addPerson(file: File, image: Size & { blob: Blob }) {
-  const row = (template.content.firstElementChild as HTMLLIElement).cloneNode(true) as HTMLLIElement;
-  const url = URL.createObjectURL(image.blob);
+function makePerson(photo: SheetPhoto, row: HTMLLIElement): Person {
   const person: Person = {
-    file, size: { width: image.width, height: image.height }, url, position: facePosition, zoom: 1,
-    copies: row.querySelector("[data-count]")!, name: row.querySelector("[data-name]")!, date: row.querySelector("[data-date]")!,
+    ...photo, position: facePosition, zoom: 1,
+    name: row.querySelector("[data-name]")!, date: row.querySelector("[data-date]")!,
   };
-  row.querySelector("img")!.src = url;
-  row.querySelector("[data-copies]")!.textContent = `Copies of ${file.name}`;
-  const remove = row.querySelector<HTMLButtonElement>("[data-remove]")!;
-  remove.setAttribute("aria-label", `Remove ${file.name}`);
-  remove.addEventListener("click", () => {
-    people.splice(people.indexOf(person), 1);
-    row.remove();
-    URL.revokeObjectURL(url);
-    labelPeople();
-    refresh();
-  });
   row.querySelector("[data-adjust]")!.addEventListener("click", () => {
     const size = selectedPhoto();
     if (![size.width, size.height].every((side) => Number.isFinite(side) && side > 0)) {
       showError("Enter a photo size greater than zero before adjusting the crop.");
       return;
     }
-    adjustCrop(person, `Adjust ${file.name}`);
+    adjustCrop(person, `Adjust ${photo.file.name}`);
   });
-  people.push(person);
-  list.append(row);
-  labelPeople();
-}
-
-function fileError(message: string) {
-  errors.textContent = [errors.textContent, message].filter(Boolean).join("\n");
-  errors.hidden = false;
-}
-
-async function add(files: FileList | File[]) {
-  pickedFiles = true;
-  if (!loading) {
-    errors.textContent = "";
-    errors.hidden = true;
-  }
-  const room = maxPeople - people.length - queue.length - Number(loading);
-  if (files.length > room) fileError("Choose up to 20 people. Remove a photo to add another.");
-  queue.push(...Array.from(files).slice(0, Math.max(0, room)));
-  if (loading || !queue.length) return;
-  loading = true;
-  refresh();
-  const { signal } = lifetime;
-  while (queue.length && !signal.aborted) {
-    const file = queue.shift()!;
-    opening.textContent = `Opening ${file.name}…`;
-    try {
-      const image = await runTask<Size & { blob: Blob }>(worker.start(), "preview", file, { signal });
-      if (!signal.aborted) addPerson(file, image);
-    } catch (error) {
-      if (!signal.aborted) fileError(`${file.name}: ${(error as Error).message}`);
-    }
-  }
-  loading = false;
-  opening.textContent = "";
-  if (!signal.aborted) refresh();
+  return person;
 }
 
 settings.addEventListener("input", () => {
   ownPhoto.hidden = photoSize.value !== "own";
-  ownPaper.hidden = paperSize.value !== "own";
+  paperSettings.update();
   refresh();
 });
-list.addEventListener("input", refresh);
-listenForImages(add);
-takeFile("/passport-photo-sheet").then((incoming) => {
-  if (incoming && !pickedFiles && !lifetime.signal.aborted) void add([incoming]);
-}).catch(() => {
-  if (!pickedFiles) fileError("Could not check for a photo from the homepage. You can add it here.");
-});
-
 window.addEventListener("pagehide", (event) => {
   if (event.persisted) return;
-  lifetime.abort();
+  intake.stop();
   clearResult();
   worker.stop();
-  for (const { url } of people) URL.revokeObjectURL(url);
 });

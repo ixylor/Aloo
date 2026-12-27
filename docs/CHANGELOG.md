@@ -1,5 +1,11 @@
 # Changelog
 
+## Print photos
+
+- Arrange photos and copies on A4, 4×6, 5×7, or your own paper. Choose how many photos to put on each page or set an exact photo size. Keep the whole photo, fill the space, or print in black and white.
+- Preview the first page, print at actual size, or save JPGs or a PDF. Photo files stay on the device.
+- Not done: drag-to-reorder, manual crop adjustment, and measurement on a physical printer.
+
 ## Scan to PDF
 
 - Find page edges in phone photos, adjust the corners, and turn or reorder the pages. Save a clean colour, black-and-white, or original-colour PDF on A4 or pages that fit the photos.

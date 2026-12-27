@@ -1,0 +1,76 @@
+---
+import { maxPrintCopies } from "../../lib/print-photos";
+import ImageDrop from "../shared/ImageDrop.astro";
+import PrintSheets from "../shared/PrintSheets.astro";
+import PrintSizeNote from "../shared/PrintSizeNote.astro";
+import SheetPaper from "../shared/SheetPaper.astro";
+import SheetPhotoList from "../shared/SheetPhotoList.astro";
+---
+<ImageDrop multiple action="Choose photos" />
+<p id="photos-opening" role="status"></p>
+<p id="photos-file-errors" class="result" data-state="error" role="alert" hidden></p>
+
+<fieldset id="photos-settings">
+  <legend>Page settings</legend>
+  <div class="options">
+    <label>Photos on each page
+      <select id="photos-layout">
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="4">4</option>
+        <option value="6">6</option>
+        <option value="9">9</option>
+        <option value="size">Exact size</option>
+      </select>
+    </label>
+    <label id="photos-exact-size" hidden>Photo size
+      <select id="photos-size">
+        <option value="4x6">4 × 6 inches</option>
+        <option value="5x7">5 × 7 inches</option>
+        <option value="passport">Passport (35 × 45 mm)</option>
+        <option value="own">Own size</option>
+      </select>
+    </label>
+    <div id="photos-own-size" class="options" hidden>
+      <label>Photo width (mm) <input type="number" min="0.1" step="any" value="101.6" /></label>
+      <label>Photo height (mm) <input type="number" min="0.1" step="any" value="152.4" /></label>
+    </div>
+    <label>Fit
+      <select id="photos-fit">
+        <option value="whole">Show the whole photo</option>
+        <option value="fill">Fill the space</option>
+      </select>
+    </label>
+    <SheetPaper prefix="photos" initial="a4" />
+    <label>Space between photos (mm) <input id="photos-gap" type="number" min="0" step="any" value="4" /></label>
+    <label class="check"><input id="photos-monochrome" type="checkbox" /> Black and white</label>
+  </div>
+</fieldset>
+
+<SheetPhotoList prefix="photos" maxCopies={maxPrintCopies} initialCopies={1} />
+
+<section id="photos-result" aria-label="Result" class="result" hidden>
+  <p id="photos-status" role="status"></p>
+  <progress id="photos-progress" max="1" aria-label="Preparing pages" hidden></progress>
+  <img id="photos-preview" alt="First page preview" hidden />
+  <div class="actions">
+    <button id="photos-print-button" class="primary" type="button" aria-describedby="photos-print-help" disabled>Print</button>
+    <button id="photos-jpg" class="download" type="button" disabled>Download JPG</button>
+    <button id="photos-pdf" class="download" type="button" disabled>Download PDF</button>
+  </div>
+  <PrintSizeNote id="photos-print-help" />
+  <p id="photos-action-status" role="status" hidden></p>
+</section>
+<PrintSheets />
+
+<style>
+  .options label.check { display: inline-flex; align-items: center; gap: .4rem; min-block-size: 44px }
+  .check input { inline-size: auto; min-block-size: auto }
+  .actions { display: flex; flex-wrap: wrap; gap: .5rem }
+  #photos-preview { display: block; max-inline-size: 100%; max-block-size: 420px; margin-block: .75rem }
+  #photos-file-errors { white-space: pre-line; overflow-wrap: anywhere }
+</style>
+
+<script>
+  import "./client";
+</script>

@@ -1,0 +1,30 @@
+---
+interface Props { prefix: string; maxCopies: number; initialCopies?: number; copiesHelp?: string }
+const { prefix, maxCopies, initialCopies, copiesHelp } = Astro.props;
+---
+<ul id={prefix + "-people"} class="plain"></ul>
+<template id={prefix + "-person"}>
+  <li class="sheet-person">
+    <img alt="" width="64" height="64" />
+    <div class="sheet-person-fields">
+      <label><span data-copies></span><input data-count type="number" min={initialCopies ?? 0} max={maxCopies}
+        step="1" inputmode="numeric" value={initialCopies} aria-describedby={copiesHelp} /></label>
+      <slot />
+      <div class="sheet-actions">
+        <slot name="actions" />
+        <button type="button" data-remove>Remove</button>
+      </div>
+    </div>
+  </li>
+</template>
+
+<style>
+  .sheet-person { display: flex; align-items: start; gap: .75rem; margin-block: .75rem; padding-block: .5rem; border-bottom: 1px solid var(--line) }
+  .sheet-person img { object-fit: contain; max-inline-size: 18%; height: auto }
+  .sheet-person-fields { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; min-inline-size: 0 }
+  .sheet-person-fields :global(label) { display: grid; gap: .2rem; min-inline-size: 0; max-inline-size: 100% }
+  .sheet-person-fields :global(input) { inline-size: 10rem; min-inline-size: 0 }
+  .sheet-person-fields [data-count] { inline-size: 6rem }
+  .sheet-person-fields [data-copies] { overflow-wrap: anywhere }
+  .sheet-actions { display: flex; flex-wrap: wrap; gap: .5rem }
+</style>
