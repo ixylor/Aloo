@@ -3,7 +3,7 @@ import { formatBytes } from "../../lib/format";
 import { takeFile } from "../../lib/saved-data";
 import { qrPath } from "../../lib/qr";
 import {
-  checkTransfer, chunks, cleanCode, describeDevice, describeRoute, encodeControl, fingerprintOf, iceServers, listMessages,
+  checkTransfer, chunks, cleanCode, describeDevice, describeRoute, encodeControl, fingerprintsOf, iceServers, isFileReadError, listMessages,
   maxFiles, messages, parseControl, pieceSize, readSize, receiveWindow, roomFromHash, signalUrl, timeLeft, transferStats,
   uniqueNames, verificationWords, waitForRoom, type Control, type FileInfo,
 } from "../../lib/send-files";
@@ -326,10 +326,46 @@ function setRow(row: Row, text: string, state?: "done" | "error") {
 
 // ---- Checking the other device. ----
 
+/** The fingerprints in a description, preferring the one in use over one still being agreed. */
+const fingerprintsIn = (current: RTCSessionDescription | null, latest: RTCSessionDescription | null) =>
+  fingerprintsOf(current?.sdp ?? "") || fingerprintsOf(latest?.sdp ?? "");
+
+/** Both devices' fingerprints. On a busy device the connection can open before the page has been
+ * told the other device's answer was taken in, so this waits for it a little (up to 5 seconds). */
+function fingerprints(peer: RTCPeerConnection, stop: AbortSignal) {
+  const read = () => ({
+    local: fingerprintsIn(peer.currentLocalDescription, peer.localDescription),
+    remote: fingerprintsIn(peer.currentRemoteDescription, peer.remoteDescription),
+  });
+  const now = read();
+  if (now.local && now.remote) return Promise.resolve(now);
+  return new Promise<{ local: string; remote: string }>((resolve, reject) => {
+    const check = () => {
+      const found = read();
+      if (found.local && found.remote) done(undefined, found);
+    };
+    const onAbort = () => done(stop.reason);
+    const poll = setInterval(check, 100);
+    const timer = setTimeout(() => done(new Error("Missing fingerprint.")), 5000);
+    function done(error: unknown, found?: { local: string; remote: string }) {
+      clearInterval(poll);
+      clearTimeout(timer);
+      peer.removeEventListener("signalingstatechange", check);
+      peer.removeEventListener("connectionstatechange", check);
+      stop.removeEventListener("abort", onAbort);
+      if (found) resolve(found);
+      else reject(error);
+    }
+    if (stop.aborted) return done(stop.reason);
+    peer.addEventListener("signalingstatechange", check);
+    peer.addEventListener("connectionstatechange", check);
+    stop.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 /** The words both devices show, from both fingerprints (the sender's first). */
-function wordsFor(peer: RTCPeerConnection, role: "send" | "receive") {
-  const local = fingerprintOf(peer.localDescription?.sdp ?? "");
-  const remote = fingerprintOf(peer.remoteDescription?.sdp ?? "");
+async function wordsFor(peer: RTCPeerConnection, role: "send" | "receive", stop: AbortSignal) {
+  const { local, remote } = await fingerprints(peer, stop);
   return role === "send" ? verificationWords(local, remote) : verificationWords(remote, local);
 }
 
@@ -490,7 +526,14 @@ async function sendAll(current: Session, channel: RTCDataChannel, peer: RTCPeerC
   try {
     // 1. The receiving device says what it is; the sender checks the words and decides.
     show("Connected. Checking the other device…");
-    const words = await wordsFor(peer, "send");
+    let words: string;
+    try {
+      words = await wordsFor(peer, "send", stop);
+    } catch (error) {
+      if (stop.aborted) throw error;
+      if (session === current && !current.finished) fail(messages.notChecked);
+      return;
+    }
     let hello: Control;
     do hello = await messagesIn.next(); while (hello.t !== "hello");
     if (session !== current) return;
@@ -563,7 +606,9 @@ async function sendAll(current: Session, channel: RTCDataChannel, peer: RTCPeerC
   } catch (error) {
     if (session !== current || current.finished) return;
     if (error instanceof DOMException && error.name === "AbortError") return;
-    fail(error instanceof Error && error.message === "The connection closed." ? messages.lost : "Couldn't read a file to send it. Choose the files again.");
+    fail(isFileReadError(error) ? messages.unreadable
+      : error instanceof Error && error.message === "The connection closed." ? messages.lost
+      : messages.sendFailed);
   }
 }
 
@@ -793,7 +838,7 @@ async function receiveAll(current: Session, channel: RTCDataChannel, peer: RTCPe
   // Say what this device is, and show the words to compare with the sending device.
   channel.send(encodeControl({ t: "hello", device: describeDevice(navigator.userAgent) }));
   try {
-    const words = await wordsFor(peer, "receive");
+    const words = await wordsFor(peer, "receive", current.abort.signal);
     if (session !== current || accepted || list.length) return;
     verifyIntro.textContent = "Check that the sending device shows these words:";
     verifyWords.textContent = words;
@@ -801,7 +846,13 @@ async function receiveAll(current: Session, channel: RTCDataChannel, peer: RTCPe
     verify.hidden = false;
     show("Connected. Waiting for the other device to say yes…");
   } catch {
-    if (session === current) broken();
+    if (session !== current || current.finished) return;
+    try {
+      channel.send(encodeControl({ t: "cancel" }));
+    } catch {
+      // Closing anyway.
+    }
+    fail(messages.notChecked);
   }
 }
 

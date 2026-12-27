@@ -81,11 +81,28 @@ export function fingerprintOf(sdp: string) {
   return /^a=fingerprint:sha-256 ((?:[0-9a-f]{2}:){31}[0-9a-f]{2})\s*$/im.exec(sdp)?.[1].toUpperCase() ?? "";
 }
 
+/** Bytes in a fingerprint made with each hash browsers use for DTLS certificates. */
+const fingerprintBytes: Record<string, number> = { "sha-1": 20, "sha-224": 28, "sha-256": 32, "sha-384": 48, "sha-512": 64 };
+
+/** Every DTLS fingerprint in a connection description, as "sha-256 AB:CD:…", without repeats and
+ * in a fixed order, joined with ","; "" if there is none. Lines may be for the whole description
+ * or for one part of it, and lines may end in CRLF or LF. Both devices get the same text from the
+ * same description, whichever hash the browser used. */
+export function fingerprintsOf(sdp: string) {
+  const found = new Set<string>();
+  for (const [, algorithm, value] of sdp.matchAll(/^a=fingerprint:([a-z0-9-]+)[ \t]+([0-9a-f:]+)[ \t]*\r?$/gim)) {
+    const name = algorithm.toLowerCase();
+    const bytes = fingerprintBytes[name];
+    if (bytes && new RegExp(`^(?:[0-9a-f]{2}:){${bytes - 1}}[0-9a-f]{2}$`, "i").test(value)) found.add(`${name} ${value.toUpperCase()}`);
+  }
+  return [...found].sort().join(",");
+}
+
 /** Four words from both devices' fingerprints, sender's first, so both devices show the same
  * words exactly when they are talking to each other directly. */
 export async function verificationWords(senderFingerprint: string, receiverFingerprint: string) {
   if (!senderFingerprint || !receiverFingerprint) throw new Error("Missing fingerprint.");
-  const text = `alloo-send-files-v1|${senderFingerprint}|${receiverFingerprint}`;
+  const text = `alloo-send-files-v2|${senderFingerprint}|${receiverFingerprint}`;
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
   return Array.from(digest.subarray(0, 4), (byte) => wordList[byte]).join(" ");
 }
@@ -319,6 +336,13 @@ export function describeRoute(local: string | undefined, remote: string | undefi
   return "Connected directly over the internet";
 }
 
+/** True for the errors browsers give when a chosen file can no longer be read (it was moved,
+ * deleted or changed after it was chosen). */
+export function isFileReadError(error: unknown) {
+  return typeof error === "object" && error !== null
+    && ["NotReadableError", "NotFoundError"].includes((error as { name?: unknown }).name as string);
+}
+
 /** Plain messages for what can go wrong. */
 export const messages = {
   noDirect: "Couldn't connect directly. Both devices need to be on networks that allow direct connections — try the same Wi-Fi.",
@@ -331,6 +355,9 @@ export const messages = {
   cancelledHere: "Transfer cancelled.",
   cancelledThere: "The other device cancelled the transfer.",
   lost: "The connection to the other device was lost.",
+  notChecked: "Couldn't check the connection to the other device. Try again.",
+  unreadable: "Couldn't read a file to send it. Choose the files again.",
+  sendFailed: "Something went wrong while sending. Try again.",
   noWebRtc: "This browser can't make direct connections. Try a recent Chrome, Edge, Firefox or Safari.",
   noFiles: "Choose at least one file.",
   tooBig: "Send files can send up to 50 GB at a time. Choose fewer or smaller files.",
