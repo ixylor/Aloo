@@ -16,6 +16,12 @@
 
 - Clean ink from a paper photo, adjust its colour, turn it, and cut close to the ink. Save a 300 DPI JPG at the form's pixel and file size limits, or save a see-through PNG.
 - Not done: ruled or patterned paper, stamps over signatures, and several signatures in one photo.
+## Compress PDF
+
+- Make a PDF smaller to a size you type (quick sizes 100 KB, 200 KB, 500 KB, 1 MB, 2 MB) or with Smallest, Balanced or Best quality. The result says plainly "Before 2.6 MB → 193 KB (under 200 KB)". When the size cannot be reached at 90 DPI, the lowest resolution that keeps pages readable, the page says so and offers the smallest file it could make. A file already under the target is kept as it is, and a result is never larger than the original.
+- How: the page engine (qpdf) finds the photos and scans on every page (also inside placed drawings) and hands them out one at a time. JPEG pictures are decoded and saved again with MozJPEG in the same worker; lossless pictures are turned into JPEGs only when they look like photos (many colours), drawings stay lossless. One quality is searched for the whole document, from a few measured qualities per picture, then the resolution steps down (300, 200, 150, 120, 100, 90 DPI across the page) only when the quality would drop below 40. Everything else is only packed tighter (object streams, strongest Flate). Text, fonts, drawings, transparency masks and pictures in other formats (JPEG 2000, JBIG2, CMYK) are never changed; text stays selectable.
+- The page engine gets seven new calls. Added native tests, 12 unit tests (targets hit on a photo-heavy PDF, text kept, masks kept exact, unknown formats byte for byte the same, presets, memory), 2 browser round trips and a page budget test.
+- Not done: pictures used only in annotations, patterns or Type 3 fonts are not made smaller; CMYK and JPEG 2000 pictures are kept as they are; unused fonts and duplicate pictures are not removed.
 
 ## Joint photo or signature
 

@@ -80,11 +80,11 @@ disposes of the late result when possible.
 | --- | --- | --- | --- | --- |
 | `archive` | C | Read and write ZIPs | miniz for deflate and inflate | Zip files, Extract ZIP. Batch ZIP downloads in Compress image, Resize image, Convert image, and Remove photo details. Split PDF, when saving one ZIP |
 | `binary` | C | File signatures, checksums, byte comparisons, and photo details | None | Find file type, Look inside a file, File checksum, Compare two files, Remove photo details, Join file parts (optional checksum), Send files (transfer checksums) |
-| `image` | C | Encode and decode JPEGs | MozJPEG | Compress image (optional encoder) |
+| `image` | C | Encode and decode JPEGs | MozJPEG | Compress image (optional encoder), Compress PDF |
 | `mask` | C | Make, refine, and apply background masks | None | Remove image background |
 | `media` | C | Read audio and video, make GIFs, trim and re-encode audio, draw waveforms | FFmpeg 9.1 (LGPL-only build: no GPL or non-free parts) | Video to GIF, Trim audio |
 | `pdf` | C | Read JPEG information and write PDFs from images | None | Images to PDF |
-| `pdfedit` | C++ | Read and edit PDFs | qpdf, zlib, Zig's C++ exception runtime | Merge PDFs, Split PDF, Rotate PDF |
+| `pdfedit` | C++ | Read and edit PDFs | qpdf, zlib, Zig's C++ exception runtime | Merge PDFs, Split PDF, Rotate PDF, Compress PDF |
 | `qr` | C | Encode QR codes | Nayuki QR Code generator | QR code generator, Send files |
 
 The QR engine loads on demand from the page in both tools. Send files uses a browser worker

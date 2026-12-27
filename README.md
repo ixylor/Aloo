@@ -31,6 +31,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Images to PDF**: Put photos together into a PDF document.
 - **Scan to PDF**: Straighten and clean phone photos of papers and save one PDF within an upload limit.
 - **Rotate PDF**: Turn sideways PDF pages the right way up.
+- **Compress PDF**: Make a PDF smaller, down to a size you choose such as 200 KB.
 
 ### Files
 
@@ -78,7 +79,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Video to GIF**: Turn part of a video into a GIF, with the size and speed you choose.
 - **Trim audio**: Cut a song or recording, with fades, keeping the original format when possible.
 
-Planned next: PDF to images and more PDF tools (unlock, protect, compress to an exact size).
+Planned next: PDF to images and more PDF tools.
 
 ## Privacy
 
