@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 /**
- * PDF pages as pictures, for use inside any worker (PDF to images, ID card print). Loads the
- * page drawer (PDFium) once per worker on first use.
+ * PDF pages as pictures and their text, for use inside any worker (PDF to images, ID card print,
+ * PDF to text). Loads the page drawer (PDFium) once per worker on first use.
  *
  * Passwords: a password goes straight to the engine for one open and is never kept. A file
  * opened with a password is closed again before the call returns; only a file that opened
@@ -10,6 +10,7 @@
 import { createEngineLoader } from "../../../../packages/engine-loader/src/index";
 import manifest from "../generated/wasm-manifest.json";
 import type { PdfRenderEngine } from "../../../../engines/pdfrender/js/pdfrender";
+import { PdfRenderError } from "../../../../engines/pdfrender/js/errors";
 import { maxRenderPixels, maxRenderSide, pageSizeInPixels, type RenderSize } from "../lib/pdf-render-size";
 
 const engines = createEngineLoader();
@@ -105,4 +106,20 @@ export async function isEncrypted(file: Blob, signal: AbortSignal) {
     if ((error as { code?: unknown }).code === "password-needed") return true;
     throw error;
   }
+}
+
+/** Error names carry the engine's code across the worker boundary ("PdfRenderError:wrong-password"). */
+export function tagged<T extends unknown[], R>(handler: (...args: T) => Promise<R>) {
+  return async (...args: T) => {
+    try {
+      return await handler(...args);
+    } catch (error) {
+      if (error instanceof PdfRenderError) {
+        const tagged = new Error(error.message);
+        tagged.name = `PdfRenderError:${error.code}`;
+        throw tagged;
+      }
+      throw error;
+    }
+  };
 }

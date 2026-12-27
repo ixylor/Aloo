@@ -1,0 +1,46 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop accept="application/pdf,.pdf" action="Choose a PDF" />
+<p id="pdf-file" hidden></p>
+<form id="text-password" hidden>
+  <label>Password of this PDF
+    <input id="text-password-input" type="password" autocomplete="off" spellcheck="false" required />
+  </label>
+  <label class="text-check"><input id="text-password-show" type="checkbox" /> Show password</label>
+  <button type="submit">Open PDF</button>
+</form>
+<fieldset id="text-options">
+  <legend>Save as</legend>
+  <label><input type="radio" name="text-format" value="plain" checked /> Plain text, line by line as in the PDF (.txt)</label>
+  <label><input type="radio" name="text-format" value="markdown" /> Paragraphs with page marks (Markdown, .md)</label>
+</fieldset>
+<p><button type="button" id="text-go" class="primary" disabled>Get the text</button></p>
+<p id="text-status" role="status"></p>
+<div><progress id="text-progress" max="1" value="0" aria-label="Reading pages" hidden></progress></div>
+<ul id="text-notes" aria-label="Pages without text" hidden></ul>
+<section aria-label="Text" id="text-result" hidden>
+  <label for="text-output">Text from the PDF</label>
+  <textarea id="text-output" rows="14" readonly spellcheck="false"></textarea>
+  <p class="text-actions">
+    <button type="button" id="text-copy">Copy text</button>
+    <a id="text-download" class="download" href="#" download>Download</a>
+  </p>
+</section>
+<p class="quiet">The words are read on this device in the order the PDF stores them. Pictures of text, such as scans, have no words to read yet.</p>
+<style>
+  #text-options label, .text-check { display: flex; gap: .4rem; align-items: center; min-block-size: 2rem }
+  #text-password { display: grid; gap: .5rem; justify-items: start; margin-block: .75rem }
+  #text-password-input { display: block; inline-size: min(100%, 20rem) }
+  #text-progress { inline-size: 100% }
+  #text-notes { padding-inline-start: 1.25rem; max-block-size: 12rem; overflow-y: auto }
+  #text-output {
+    display: block; inline-size: 100%; box-sizing: border-box; min-block-size: 14rem; margin-block: .25rem .5rem;
+    padding: .6rem .75rem; font: inherit; color: inherit; background: var(--quiet); border: 1.5px solid var(--line);
+    border-radius: .75rem; resize: vertical;
+  }
+  .text-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center }
+</style>
+<script>
+  import "./client";
+</script>

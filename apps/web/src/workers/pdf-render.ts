@@ -4,11 +4,10 @@
  * lib/pdf-render-client.ts), and the whole PDF to images job.
  */
 import { serveTasks } from "../../../../packages/worker-runtime/src/index";
-import { PdfRenderError } from "../../../../engines/pdfrender/js/errors";
 import { imageFormats, imageName, zipName, type ImageFormat } from "../lib/pdf-to-images";
 import type { RenderSize } from "../lib/pdf-render-size";
 import { loadArchive } from "./archive-engine";
-import { closePdf, isEncrypted, pageCount, renderPage, renderPixels, type RenderOptions } from "./pdf-render-engine";
+import { closePdf, isEncrypted, pageCount, renderPage, renderPixels, tagged, type RenderOptions } from "./pdf-render-engine";
 
 export interface PageCountRequest { file: Blob; password?: string }
 export interface PageCountReply { pages: number }
@@ -19,22 +18,6 @@ export type RenderPageRequest = { file: Blob; pageIndex: number } & RenderOption
 export interface ConvertRequest { file: File; pages: number[]; format: ImageFormat; dpi: number; zip: boolean }
 export interface ConvertedImage { page: number; name: string; blob: Blob; width: number; height: number }
 export type ConvertReply = { zip: Blob; name: string; files: number; milliseconds: number } | { files: number; milliseconds: number };
-
-/** Error names carry the engine's code across the worker boundary ("PdfRenderError:wrong-password"). */
-function tagged<T extends unknown[], R>(handler: (...args: T) => Promise<R>) {
-  return async (...args: T) => {
-    try {
-      return await handler(...args);
-    } catch (error) {
-      if (error instanceof PdfRenderError) {
-        const tagged = new Error(error.message);
-        tagged.name = `PdfRenderError:${error.code}`;
-        throw tagged;
-      }
-      throw error;
-    }
-  };
-}
 
 const sizeOf = (request: RenderSize): RenderSize =>
   request.width !== undefined ? { width: request.width } : { dpi: request.dpi };
