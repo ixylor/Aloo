@@ -38,6 +38,7 @@ interface PdfEditExports extends WebAssembly.Exports {
   alloo_pdfedit_open_blank(width: number, height: number): number;
   alloo_pdfedit_page_size(document: number, page: number, size: number): number;
   alloo_pdfedit_flatten(data: number, length: number, flattened: number): number;
+  alloo_pdfedit_text_layer(data: number, length: number, password: number, passwordLength: number, layer: number, layerLength: number): number;
   alloo_pdfedit_pictures_open(data: number, length: number): number;
   alloo_pdfedit_picture_info(index: number, info: number): number;
   alloo_pdfedit_image_mask(index: number): number;
@@ -110,6 +111,12 @@ export interface SavedPicture {
 /** ALLOO_PDFEDIT_MIN_PAGE_SIDE and ALLOO_PDFEDIT_MAX_PAGE_SIDE, in points. */
 export const minPageSide = 3;
 export const maxPageSide = 14400;
+
+/** Content for one page of a text layer (see textLayer). */
+export interface TextLayerPage { page: number; width: number; height: number; content: Uint8Array }
+
+/** ALLOO_PDFEDIT_MAX_LAYER. */
+export const maxLayerBytes = 256 * 1024 * 1024;
 
 /** A written file and its page count. */
 export interface PdfOutput { bytes: Uint8Array; pages: number }
@@ -525,6 +532,38 @@ export async function createPdfEditEngine(bytes: Uint8Array | ArrayBuffer) {
           exports.alloo_free(slot);
         }
       }, (_exports, pages, bytes) => ({ bytes, pages, flattened }));
+    },
+
+    /**
+     * A copy with invisible text over some pages (alloo_pdfedit_text_layer), so scanned pages can
+     * be searched and copied. Each page's content is drawn on the page as shown, with `width` x
+     * `height` units covering it from the bottom left corner, and may use the font /AllooText.
+     * A locked PDF needs its `password` and stays locked.
+     */
+    textLayer(data: Uint8Array, layers: TextLayerPage[], password = ""): PdfOutput {
+      let size = 0;
+      for (const layer of layers) size += 16 + layer.content.length;
+      if (size > maxLayerBytes) throw new PdfEditError(pdfEditStatus.limit, "The text layer is too large.");
+      const records = new Uint8Array(size);
+      const view = new DataView(records.buffer);
+      let at = 0;
+      for (const { page, width, height, content } of layers) {
+        view.setUint32(at, page, true);
+        view.setUint32(at + 4, width, true);
+        view.setUint32(at + 8, height, true);
+        view.setUint32(at + 12, content.length, true);
+        records.set(content, at + 16);
+        at += 16 + content.length;
+      }
+      return oneShot(data, password, (exports, pointer, key, length) => {
+        const layer = allocate(exports, Math.max(1, size));
+        try {
+          new Uint8Array(exports.memory.buffer, layer, size).set(records);
+          return exports.alloo_pdfedit_text_layer(pointer, data.length, length ? key : 0, length, layer, size);
+        } finally {
+          exports.alloo_free(layer);
+        }
+      }, (_exports, pages, bytes) => ({ bytes, pages }));
     },
 
     /** The document details saved in the PDF (title, author, dates, XMP metadata and so on). */

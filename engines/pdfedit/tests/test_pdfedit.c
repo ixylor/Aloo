@@ -586,6 +586,79 @@ static void test_pictures(void) {
   alloo_pdfedit_output_free();
 }
 
+static void put_u32(uint8_t *at, uint32_t value) {
+  for (int i = 0; i < 4; i++) at[i] = (uint8_t)(value >> (8 * i));
+}
+
+/* One text layer record for page `page` of a `width` x `height` pixel picture. */
+static size_t layer_record(uint8_t *out, uint32_t page, uint32_t width, uint32_t height, const char *content) {
+  const size_t size = strlen(content);
+  put_u32(out, page); put_u32(out + 4, width); put_u32(out + 8, height); put_u32(out + 12, (uint32_t)size);
+  memcpy(out + 16, content, size);
+  return 16 + size;
+}
+
+static void test_text_layer(void) {
+  size_t length;
+  uint8_t *pdf = make_pdf(2, &length);
+  const char *content = "BT 3 Tr /AllooText 20 Tf 100 1200 Td <00480069> Tj ET";
+  uint8_t layer[512];
+  size_t layer_length = layer_record(layer, 1, 1000, 1414, content);
+  CHECK(alloo_pdfedit_text_layer(pdf, length, NULL, 0, layer, layer_length) == 2);
+  size_t out_length;
+  uint8_t *out = copy_output(&out_length);
+  CHECK(contains(out, out_length, "/AllooText"));
+  CHECK(contains(out, out_length, "/GlyphLessFont"));
+  CHECK(contains(out, out_length, "/Identity-H"));
+  CHECK(contains(out, out_length, "/ToUnicode"));
+  CHECK(contains(out, out_length, "/FontFile2"));
+  CHECK(written_pages() == 2);
+  alloo_free(out);
+
+  /* No records: an unchanged copy. Two pages, each once. */
+  CHECK(alloo_pdfedit_text_layer(pdf, length, NULL, 0, NULL, 0) == 2);
+  CHECK(!contains(alloo_pdfedit_output(), alloo_pdfedit_output_size(), "/AllooText"));
+  size_t two = layer_record(layer, 0, 10, 10, "");
+  two += layer_record(layer + two, 1, 10, 10, "BT ET");
+  CHECK(alloo_pdfedit_text_layer(pdf, length, NULL, 0, layer, two) == 2);
+
+  /* Bad records are refused, with nothing written. */
+  CHECK(alloo_pdfedit_text_layer(pdf, length, NULL, 0, layer, 10) == ALLOO_PDFEDIT_ARGUMENT);
+  CHECK(alloo_pdfedit_output_size() == 0);
+  layer_length = layer_record(layer, 2, 10, 10, content);
+  CHECK(alloo_pdfedit_text_layer(pdf, length, NULL, 0, layer, layer_length) == ALLOO_PDFEDIT_ARGUMENT);
+  layer_length = layer_record(layer, 0, 0, 10, content);
+  CHECK(alloo_pdfedit_text_layer(pdf, length, NULL, 0, layer, layer_length) == ALLOO_PDFEDIT_ARGUMENT);
+  layer_length = layer_record(layer, 0, 10, 10, content);
+  layer_length += layer_record(layer + layer_length, 0, 10, 10, content);
+  CHECK(alloo_pdfedit_text_layer(pdf, length, NULL, 0, layer, layer_length) == ALLOO_PDFEDIT_ARGUMENT);
+  layer_length = layer_record(layer, 0, 10, 10, content);
+  put_u32(layer + 12, 0xFFFFFFF0u);
+  CHECK(alloo_pdfedit_text_layer(pdf, length, NULL, 0, layer, layer_length) == ALLOO_PDFEDIT_ARGUMENT);
+  CHECK(alloo_pdfedit_text_layer(NULL, length, NULL, 0, layer, layer_length) == ALLOO_PDFEDIT_ARGUMENT);
+  CHECK(alloo_pdfedit_text_layer(pdf, length, NULL, 0, NULL, 4) == ALLOO_PDFEDIT_ARGUMENT);
+  size_t text_length;
+  uint8_t *text = copy_text("not a pdf", &text_length);
+  CHECK(alloo_pdfedit_text_layer(text, text_length, NULL, 0, NULL, 0) == ALLOO_PDFEDIT_DAMAGED);
+  alloo_free(text);
+
+  /* A locked PDF needs its password and stays locked. */
+  const char *password = "Ravi2024";
+  CHECK(alloo_pdfedit_protect(pdf, length, password, strlen(password), ALLOO_PDFEDIT_ALLOW_PRINT) == 2);
+  size_t locked_length;
+  uint8_t *locked = copy_output(&locked_length);
+  layer_length = layer_record(layer, 0, 1000, 1414, content);
+  CHECK(alloo_pdfedit_text_layer(locked, locked_length, NULL, 0, layer, layer_length) == ALLOO_PDFEDIT_ENCRYPTED);
+  CHECK(alloo_pdfedit_text_layer(locked, locked_length, "nope", 4, layer, layer_length) == ALLOO_PDFEDIT_WRONG_PASSWORD);
+  CHECK(strstr(alloo_pdfedit_message(), "nope") == NULL);
+  CHECK(alloo_pdfedit_text_layer(locked, locked_length, password, strlen(password), layer, layer_length) == 2);
+  CHECK(contains(alloo_pdfedit_output(), alloo_pdfedit_output_size(), "/Encrypt"));
+  CHECK(alloo_pdfedit_lock_state(alloo_pdfedit_output(), alloo_pdfedit_output_size()) == ALLOO_PDFEDIT_LOCK_PASSWORD);
+  alloo_free(locked);
+  alloo_free(pdf);
+  alloo_pdfedit_output_free();
+}
+
 int main(void) {
   test_merge_select_rotate();
   test_bad_input();
@@ -595,6 +668,7 @@ int main(void) {
   test_open_password_blank_size();
   test_flatten();
   test_pictures();
+  test_text_layer();
   if (failures) {
     fprintf(stderr, "%d check(s) failed\n", failures);
     return 1;

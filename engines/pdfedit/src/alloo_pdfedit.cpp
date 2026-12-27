@@ -20,6 +20,10 @@
 #include <qpdf/QUtil.hh>
 #include <qpdf/RandomDataProvider.hh>
 
+#include "glyphless_font.h"
+
+#include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <map>
@@ -1669,4 +1673,202 @@ extern "C" char const*
 alloo_pdfedit_message(void)
 {
     return message.c_str();
+}
+
+namespace
+{
+// The font of the invisible text layer (see alloo_pdfedit.h): Tesseract's glyphless font as a
+// Type0 font with 2-byte codes, all mapped to its one empty glyph, and a ToUnicode map that
+// gives each code back as the same UTF-16 code unit.
+QPDFObjectHandle
+text_layer_font(QPDF& pdf)
+{
+    std::string cid_to_gid(2 * 65536, '\0');
+    for (size_t i = 1; i < cid_to_gid.size(); i += 2) {
+        cid_to_gid[i] = 1;
+    }
+    // A range may only step the last byte (ISO 32000-1, 9.10.3), and a block holds at most 100
+    // ranges, so there is one range for each first byte.
+    std::string cmap =
+        "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n"
+        "/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n"
+        "/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n"
+        "1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n";
+    for (int first = 0; first < 256; first += 100) {
+        int const end = first + 100 < 256 ? first + 100 : 256;
+        cmap += std::to_string(end - first) + " beginbfrange\n";
+        for (int high = first; high < end; ++high) {
+            char range[32];
+            std::snprintf(range, sizeof range, "<%02X00> <%02XFF> <%02X00>\n", high, high, high);
+            cmap += range;
+        }
+        cmap += "endbfrange\n";
+    }
+    cmap += "endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n";
+
+    std::string font_file(reinterpret_cast<char const*>(glyphless_font), sizeof glyphless_font);
+    QPDFObjectHandle file = pdf.newStream(font_file);
+    file.getDict().replaceKey("/Length1", QPDFObjectHandle::newInteger(static_cast<long long>(sizeof glyphless_font)));
+    QPDFObjectHandle descriptor = pdf.makeIndirectObject(QPDFObjectHandle::parse(
+        "<< /Type /FontDescriptor /FontName /GlyphLessFont /Flags 5 /FontBBox [0 0 500 1000] "
+        "/ItalicAngle 0 /Ascent 1000 /Descent -1 /CapHeight 1000 /StemV 80 >>"));
+    descriptor.replaceKey("/FontFile2", file);
+    QPDFObjectHandle cid_font = pdf.makeIndirectObject(QPDFObjectHandle::parse(
+        "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /GlyphLessFont "
+        "/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /DW 500 >>"));
+    cid_font.replaceKey("/FontDescriptor", descriptor);
+    cid_font.replaceKey("/CIDToGIDMap", pdf.newStream(cid_to_gid));
+    QPDFObjectHandle font = pdf.makeIndirectObject(QPDFObjectHandle::parse(
+        "<< /Type /Font /Subtype /Type0 /BaseFont /GlyphLessFont /Encoding /Identity-H >>"));
+    font.replaceKey("/DescendantFonts", QPDFObjectHandle::newArray(std::vector<QPDFObjectHandle>{cid_font}));
+    font.replaceKey("/ToUnicode", pdf.newStream(cmap));
+    return font;
+}
+
+uint32_t
+read_u32(uint8_t const* at)
+{
+    return static_cast<uint32_t>(at[0]) | static_cast<uint32_t>(at[1]) << 8 |
+        static_cast<uint32_t>(at[2]) << 16 | static_cast<uint32_t>(at[3]) << 24;
+}
+
+std::string
+number(double value)
+{
+    char text[48];
+    std::snprintf(text, sizeof text, "%.6g", value);
+    return text;
+}
+} // namespace
+
+extern "C" int
+alloo_pdfedit_text_layer(
+    uint8_t const* data,
+    size_t length,
+    char const* password,
+    size_t password_length,
+    uint8_t const* layer,
+    size_t layer_length)
+{
+    // `data` may be the last output: keep it alive until this call is done.
+    std::string const previous = std::exchange(output, std::string());
+    if (!data || (!password && password_length) || (!layer && layer_length)) {
+        return fail(ALLOO_PDFEDIT_ARGUMENT, "No data.");
+    }
+    if (password_length > ALLOO_PDFEDIT_MAX_PASSWORD) {
+        return fail(ALLOO_PDFEDIT_WRONG_PASSWORD, "The password does not open this PDF.");
+    }
+    if (layer_length > ALLOO_PDFEDIT_MAX_LAYER) {
+        return fail(ALLOO_PDFEDIT_LIMIT, "The text layer is too large.");
+    }
+    std::string key;
+    int status = guarded([&]() {
+        key.assign(password ? password : "", password_length);
+        // A locked copy keeps its lock, which needs fresh random salts and starting blocks.
+        use_system_random();
+        auto pdf = std::make_unique<QPDF>();
+        pdf->setSuppressWarnings(true);
+        try {
+            pdf->processMemoryFile(
+                "input.pdf", reinterpret_cast<char const*>(data), length, key.c_str());
+        } catch (QPDFExc const& error) {
+            if (error.getErrorCode() == qpdf_e_password) {
+                return key.empty()
+                    ? fail(ALLOO_PDFEDIT_ENCRYPTED, "The PDF is protected with a password.")
+                    : fail(ALLOO_PDFEDIT_WRONG_PASSWORD, "The password does not open this PDF.");
+            }
+            throw;
+        }
+        int const pages = page_total(*pdf);
+        if (pages < 0) {
+            return pages;
+        }
+        pdf->pushInheritedAttributesToPage();
+        std::vector<QPDFObjectHandle> const all = pdf->getAllPages();
+        std::vector<bool> done(all.size(), false);
+        QPDFObjectHandle font;
+        size_t at = 0;
+        while (at < layer_length) {
+            if (layer_length - at < 16) {
+                return fail(ALLOO_PDFEDIT_ARGUMENT, "The text layer is cut short.");
+            }
+            uint32_t const page = read_u32(layer + at);
+            uint32_t const width = read_u32(layer + at + 4);
+            uint32_t const height = read_u32(layer + at + 8);
+            uint32_t const size = read_u32(layer + at + 12);
+            at += 16;
+            if (size > layer_length - at) {
+                return fail(ALLOO_PDFEDIT_ARGUMENT, "The text layer is cut short.");
+            }
+            if (page >= all.size() || done[page] || width == 0 || height == 0 || width > 1000000 ||
+                height > 1000000) {
+                return fail(ALLOO_PDFEDIT_ARGUMENT, "A page in the text layer is out of range.");
+            }
+            done[page] = true;
+            std::string const content(reinterpret_cast<char const*>(layer + at), size);
+            at += size;
+
+            QPDFObjectHandle handle = all[page];
+            QPDFPageObjectHelper helper(handle);
+            double llx = 0, lly = 0, urx = 612, ury = 792;
+            QPDFObjectHandle box = helper.getCropBox();
+            if (box.isRectangle()) {
+                auto const rectangle = box.getArrayAsRectangle();
+                llx = std::min(rectangle.llx, rectangle.urx);
+                urx = std::max(rectangle.llx, rectangle.urx);
+                lly = std::min(rectangle.lly, rectangle.ury);
+                ury = std::max(rectangle.lly, rectangle.ury);
+            }
+            int turn = 0;
+            QPDFObjectHandle rotate = handle.getKey("/Rotate");
+            if (rotate.isInteger()) {
+                turn = static_cast<int>(((rotate.getIntValue() % 360) + 360) % 360);
+            }
+            double const box_width = urx - llx, box_height = ury - lly;
+            if (box_width <= 0 || box_height <= 0) {
+                continue;
+            }
+            bool const sideways = turn == 90 || turn == 270;
+            double const sx = (sideways ? box_height : box_width) / width;
+            double const sy = (sideways ? box_width : box_height) / height;
+            // From the shown page (origin bottom left) to the page's own space.
+            double a = 1, b = 0, c = 0, d = 1, e = llx, f = lly;
+            if (turn == 90) {
+                a = 0, b = 1, c = -1, d = 0, e = urx, f = lly;
+            } else if (turn == 180) {
+                a = -1, b = 0, c = 0, d = -1, e = urx, f = ury;
+            } else if (turn == 270) {
+                a = 0, b = -1, c = 1, d = 0, e = llx, f = ury;
+            }
+            std::string const matrix = number(a * sx) + " " + number(b * sx) + " " +
+                number(c * sy) + " " + number(d * sy) + " " + number(e) + " " + number(f) + " cm\n";
+
+            if (!font.isInitialized()) {
+                font = text_layer_font(*pdf);
+            }
+            QPDFObjectHandle resources = handle.getKey("/Resources");
+            if (!resources.isDictionary()) {
+                resources = QPDFObjectHandle::newDictionary();
+                handle.replaceKey("/Resources", resources);
+            }
+            QPDFObjectHandle fonts = resources.getKey("/Font");
+            if (!fonts.isDictionary()) {
+                fonts = QPDFObjectHandle::newDictionary();
+                resources.replaceKey("/Font", fonts);
+            }
+            fonts.replaceKey("/AllooText", font);
+            helper.addPageContents(pdf->newStream(std::string("q\n")), true);
+            helper.addPageContents(pdf->newStream("Q\nq\n" + matrix + content + "\nQ\n"), false);
+        }
+        QPDFWriter writer(*pdf);
+        // An encrypted copy gets a random ID, as its lock needs.
+        if (!pdf->isEncrypted()) {
+            writer.setDeterministicID(true);
+        }
+        write_to_output(writer);
+        return pages;
+    });
+    status = scrub(status, key);
+    wipe(key);
+    return finish(status);
 }

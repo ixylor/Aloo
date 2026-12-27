@@ -288,6 +288,27 @@ int alloo_pdfedit_picture_info(uint32_t index, uint32_t *info);
 ALLOO_EXPORT(alloo_pdfedit_image_mask)
 int alloo_pdfedit_image_mask(uint32_t index);
 
+/* Largest text layer taken by alloo_pdfedit_text_layer, in bytes. */
+#define ALLOO_PDFEDIT_MAX_LAYER (256u * 1024u * 1024u)
+
+/*
+ * Writes a copy with invisible text over some pages, so the words in scanned pages can be
+ * found, selected and copied. The pages' own content is kept as it is (drawn first, in its own
+ * graphics state). `password` opens a locked PDF (NULL or empty for none); the copy keeps the
+ * original's lock.
+ *
+ * `layer` is a list of records, each made of four little-endian uint32 values: page (from 0),
+ * picture width and height in pixels, and content length; then that many bytes of PDF page
+ * content. The content is drawn in the page as it is shown (its crop box turned by its
+ * rotation), scaled so that the picture's width x height pixels cover it, with the origin at
+ * the bottom left corner. It may use the font /AllooText, a font whose glyphs are invisible,
+ * 500/1000 em wide, with 2-byte codes that are the text's UTF-16 code units (copying the text
+ * gives those letters back). Returns the number of pages or a negative status.
+ */
+ALLOO_EXPORT(alloo_pdfedit_text_layer)
+int alloo_pdfedit_text_layer(const uint8_t *data, size_t length, const char *password, size_t password_length,
+                             const uint8_t *layer, size_t layer_length);
+
 /* The last written file; valid until the next write or alloo_pdfedit_output_free. */
 ALLOO_EXPORT(alloo_pdfedit_output)
 const uint8_t *alloo_pdfedit_output(void);
