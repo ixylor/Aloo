@@ -23,7 +23,7 @@ export async function openImage(file: File, signal: AbortSignal, byteLimit?: num
 }
 
 export async function decodeImage(file: File, signal: AbortSignal, byteLimit = maxBytes) {
-  const { type } = await imageHeader(file, signal, byteLimit);
+  const header = await imageHeader(file, signal, byteLimit);
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
@@ -33,7 +33,7 @@ export async function decodeImage(file: File, signal: AbortSignal, byteLimit = m
   try {
     signal.throwIfAborted();
     checkPixelCount(bitmap.width, bitmap.height);
-    return { bitmap, type };
+    return { bitmap, type: header.type, header };
   } catch (error) {
     bitmap.close();
     throw error;

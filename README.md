@@ -21,6 +21,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Watermark image**: Add text or a logo to photos, preview the first photo, and save them individually or in a ZIP.
 - **Photo colour picker**: Pick a colour from a photo, see its main colours, and copy the colour codes.
 - **Photo for forms**: Size a passport photo or signature for an exam or job form.
+- **Check a photo for a form**: Check the file type, pixel dimensions and KB against a form’s rules or the limits you enter.
 - **Joint photo or signature**: Put two people side by side, place a signature below a photo, or add a name and date for a form.
 - **Signature and thumb print**: Clean ink from a paper photo and save a form-sized JPG or a see-through PNG.
 - **Passport photo sheet**: Print true-size photos on 4×6, 5×7, A4, or your own paper size.
@@ -80,6 +81,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 
 - **Name stickers and address labels**: Paste a list and print labels on A4 sticker sheets or plain paper.
 - **Visiting card maker**: Choose a design, add your details and an optional logo or contact code, and print ten cards per A4 sheet.
+- **Shop rate list**: Type your services and prices, choose a design, and print the list on A4 or save it as a PDF.
 - **Typing test**: Practise typing in English or Hindi and check your speed, accuracy and mistakes.
 - **UUID generator**: Make a random ID for a record or project.
 - **Percentage calculator**: Work out a percentage or see how much a number changed.

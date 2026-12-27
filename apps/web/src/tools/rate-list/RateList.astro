@@ -1,0 +1,111 @@
+---
+import "../../styles/print-only.css";
+import "../../styles/paper-form.css";
+---
+<div class="paper-form" id="rate-settings">
+  <fieldset>
+    <legend>Rate list details</legend>
+    <div class="paper-fields">
+      <label>Shop name <input id="rate-shop" type="text" autocomplete="off" /></label>
+      <label>Heading <input id="rate-heading" type="text" value="Rate list" list="rate-headings" autocomplete="off" /></label>
+      <datalist id="rate-headings"><option value="रेट लिस्ट"></option></datalist>
+      <div class="paper-wide">
+        <label for="rate-prices">Your prices</label>
+        <small id="rate-help">One on each line, such as: Photocopy A4 2. A line without a price becomes a heading.</small>
+        <textarea id="rate-prices" rows="7" aria-describedby="rate-help" autocomplete="off"></textarea>
+      </div>
+      <label class="paper-wide">Line at the bottom <input id="rate-footer" type="text" autocomplete="off" /></label>
+    </div>
+  </fieldset>
+  <fieldset class="paper-options">
+    <legend>Print options</legend>
+    <label>Design
+      <select id="rate-design">
+        <option value="simple">Simple</option>
+        <option value="lines">Lines</option>
+        <option value="border">Border</option>
+      </select>
+    </label>
+    <label>Text size
+      <select id="rate-size">
+        <option value="fit">Fit the page</option>
+        <option value="14">Medium</option>
+        <option value="20">Large</option>
+      </select>
+    </label>
+  </fieldset>
+  <div class="paper-print-actions">
+    <p id="rate-status" role="status"></p>
+    <button id="rate-print" type="button" disabled>Print or save as PDF</button>
+  </div>
+</div>
+<section id="rate-paper" data-paper aria-label="Print preview" hidden>
+  <div id="rate-pages"></div>
+  <div id="rate-probe" aria-hidden="true"></div>
+</section>
+
+<style is:global>
+  #rate-paper {
+    --paper-accent: #181818;
+    padding: 0;
+    border: 0;
+    aspect-ratio: auto;
+    background: transparent;
+    font-size: var(--rate-font, 14pt);
+    line-height: 1.25;
+    position: relative;
+  }
+  #rate-probe {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  #rate-paper .rate-sheet {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    inline-size: 210mm;
+    min-block-size: 296mm;
+    padding: 12mm;
+    background: white;
+    break-after: page;
+  }
+  #rate-paper .rate-sheet:last-child { break-after: auto }
+  #rate-probe .rate-sheet { block-size: 296mm }
+  #rate-paper .rate-header { text-align: center; padding-block-end: .7em }
+  #rate-paper .rate-shop { font-weight: 600 }
+  #rate-paper .rate-columns {
+    display: grid;
+    grid-template-columns: repeat(var(--rate-columns, 1), minmax(0, 1fr));
+    gap: 8mm;
+  }
+  #rate-paper .rate-group { padding-block-end: .35em; break-inside: avoid }
+  #rate-paper .rate-row {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(.65em, 1fr) fit-content(45%);
+    align-items: baseline;
+    gap: .3em;
+    padding-block: .12em;
+    break-inside: avoid;
+  }
+  #rate-paper .rate-leader { border-block-end: 1px dotted currentColor }
+  #rate-paper .rate-price { text-align: end }
+  #rate-paper .rate-footer { text-align: center; padding-block-start: .6em }
+  #rate-paper[data-rate-design="lines"] .rate-leader { border-block-end-style: solid }
+  #rate-paper[data-rate-design="lines"] .rate-header { border-block-end: 1px solid currentColor; margin-block-end: .5em }
+  #rate-paper[data-rate-design="border"] .rate-sheet { border: 1mm double currentColor }
+  @media screen {
+    #rate-paper { overflow: hidden }
+    #rate-pages { zoom: var(--rate-zoom, .35) }
+    #rate-paper .rate-sheet { outline: 1px solid #c8c8ce; outline-offset: -1px }
+    #rate-pages .rate-sheet + .rate-sheet { margin-block-start: 5mm }
+  }
+  @media print {
+    #rate-paper { margin: 0 }
+    #rate-probe { display: none }
+  }
+</style>
+<script>
+  import "./client";
+</script>

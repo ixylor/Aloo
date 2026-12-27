@@ -1,5 +1,11 @@
 # Changelog
 
+## Shop rate list and photo check
+
+- Type prices and optional group headings, choose a design, and print an A4 list or save it as a PDF. Fit the page adjusts the text size and can use two columns. The list stays in the tab.
+- Check a photo’s file type, pixel dimensions and KB against a form preset or your own limits. Open the same file in Photo for forms to make changes.
+- Not done: paper sizes other than A4, saved price lists, and checks for background, face or date.
+
 ## Visiting card maker
 
 - Print ten cards per A4 sheet in two sizes, with three designs, an optional logo, a contact code, and cutting marks in the margins.

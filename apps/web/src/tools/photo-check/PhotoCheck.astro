@@ -1,0 +1,43 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+import { formPresets } from "../../lib/form-presets";
+---
+<ImageDrop />
+<fieldset id="check-settings">
+  <legend>Photo rules</legend>
+  <label for="check-form">Which form?</label>
+  <select id="check-form">
+    {formPresets.map(({ id, name }) => <option value={id} selected={id === "generic-photo"}>{name}</option>)}
+    <option value="custom">Custom size</option>
+  </select>
+  <div class="options" id="check-custom" hidden>
+    <label>Width (px) <input id="check-width" type="number" min="1" value="350" required /></label>
+    <label>Height (px) <input id="check-height" type="number" min="1" value="450" required /></label>
+    <label>Smallest size (KB) <input id="check-min" type="number" min="0" step="any" value="20" required /></label>
+    <label>Largest size (KB) <input id="check-max" type="number" min="0.001" step="any" value="50" required /></label>
+  </div>
+</fieldset>
+<p id="check-status" role="status"></p>
+<section id="check-result" class="result" aria-label="Result" hidden>
+  <div aria-live="polite">
+    <p id="check-summary" hidden>This photo matches these rules.</p>
+    <ul id="check-list"></ul>
+  </div>
+  <button id="check-fix" type="button">Fix it in Photo for forms</button>
+  <p id="check-handoff" role="status" hidden></p>
+</section>
+<p class="quiet">This checks type, size and KB only. It can't judge the background, face or date. Check the official notice; sizes change.</p>
+
+<style>
+  #check-form { display: block; max-inline-size: 100% }
+  #check-custom { margin-block-start: .5rem }
+  #check-status { overflow-wrap: anywhere }
+  #check-status:empty { margin: 0 }
+  #check-list { padding-inline-start: 1.25rem }
+  #check-list li + li { margin-block-start: .45rem }
+  #check-list :global([data-ok="true"] strong) { color: light-dark(#0e6146, #b5eed8) }
+  #check-list :global([data-ok="false"] strong) { color: light-dark(#92211b, #ffc3be) }
+</style>
+<script>
+  import "./client";
+</script>
