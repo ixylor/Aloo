@@ -4,6 +4,14 @@
 
 - Put two photos side by side, place a signature below a photo, or add a name and date. Adjust the crop and save a 300 DPI JPG at the pixel dimensions and within the file size range you enter.
 - Not done: signatures on patterned or coloured paper, more than two people, and built-in official sizes (they change with each notice, so the page asks people to check it).
+## Unlock, protect, repair and clean PDFs
+
+- Unlock PDF: type the password of a PDF you own (for example an e-Aadhaar or e-PAN) and save a copy named "-unlocked" that opens without it. A wrong password gets a plain "That password doesn't open this PDF." Passwords are never guessed or tried in turn. PDFs that open without a password but limit printing or copying can have those limits removed, and the page says so.
+- Protect PDF: AES-256 (revision 6) with a password typed twice. Printing and copying text can be allowed. The owner password is random and thrown away. The page notes that readers follow these limits but cannot be forced to.
+- Repair PDF: reads damaged files with recovery and writes them again cleanly with object streams and a fixed index. It says in plain words what was fixed, checks that the new file opens without recovery, and refuses when no pages can be found.
+- Remove PDF details: shows the title, author, apps, dates, XMP metadata and private app data found first, then removes them (and page previews if chosen). Pages are unchanged.
+- The page engine (qpdf) gets six new calls. Random bytes come from the browser's crypto.getRandomValues. Passwords are never stored or logged and never appear in error text, and their copies in engine memory are overwritten. Tests check this. Added native tests, 13 unit tests through the wrapper, 4 browser round trips and a page budget test. Each page is 15.3–16.0 KB gzipped before a file is added. pdfedit.wasm is 263.6 KB gzipped.
+- Not done: PDFs encrypted with certificates (not passwords) are not supported, and pages lost in a damaged file cannot be brought back.
 
 ## ID card print
 
