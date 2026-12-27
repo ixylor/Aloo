@@ -1,6 +1,18 @@
 ---
 import ImageDrop from "../shared/ImageDrop.astro";
 ---
+<fieldset id="merge-mode" class="merge-mode">
+  <legend>Merge</legend>
+  <label><input type="radio" name="merge-mode" value="join" checked /> PDFs one after another</label>
+  <label><input type="radio" name="merge-mode" value="scans" /> Front and back scans</label>
+</fieldset>
+<section id="merge-scans" aria-label="Front and back scans" hidden>
+  <p>Scanned the fronts of a pile of pages, then turned it over and scanned the backs? Add both PDFs to get front 1, back 1, front 2, back 2…</p>
+  <p class="merge-side"><label>Fronts <input type="file" id="merge-fronts" accept="application/pdf,.pdf" /></label> <span id="merge-fronts-info"></span></p>
+  <p class="merge-side"><label>Backs <input type="file" id="merge-backs" accept="application/pdf,.pdf" /></label> <span id="merge-backs-info"></span></p>
+  <p><label><input type="checkbox" id="merge-reversed" checked /> Backs were scanned in reverse order (last page first, as happens when you turn the pile over)</label></p>
+  <p><button type="button" id="merge-scans-go" class="primary" disabled>Merge fronts and backs</button></p>
+</section>
 <ImageDrop multiple accept="application/pdf,.pdf" action="Choose PDFs" />
 <section id="merge-list" aria-label="PDFs" hidden>
   <p id="merge-count"></p>
@@ -21,7 +33,10 @@ import ImageDrop from "../shared/ImageDrop.astro";
   #merge-files :global(li[data-state=error] > span) { color: light-dark(#92211b, #ffc3be) }
   #merge-files :global(button) { padding-block: .2rem; font-size: .875rem }
   .merge-go { display: flex; flex-wrap: wrap; gap: .5rem }
+  .merge-mode { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem }
+  .merge-side { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; overflow-wrap: anywhere }
 </style>
 <script>
   import "./client";
+  import "./scans";
 </script>
