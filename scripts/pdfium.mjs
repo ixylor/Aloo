@@ -101,6 +101,15 @@ const quiet = ["-w"];
 export const ownSources = ["alloo_pdfrender.cpp", "platform.cpp", "no_font_subsetting.cpp", "no_table_sampling.cpp", "icu_pieces.cpp"].map((name) => join(pdfrenderDir, "src", name));
 export const ownWarnings = ["-Wall", "-Wextra", "-Werror"];
 
+// ALLOO_NATIVE_TARGET (a Zig target such as x86_64-linux-gnu) builds the native objects and the
+// page drawer's test for another system, with the objects cached in their own folder, so a
+// compile or link failure seen only in CI can be reproduced on any machine:
+//   ALLOO_NATIVE_TARGET=x86_64-linux-gnu node scripts/build-native.mjs
+// links that test without running it, and builds nothing else. (Building for another system
+// does not search that machine's /usr/include, so header clashes with installed libraries
+// only show on the system itself.)
+export const nativeTarget = process.env.ALLOO_NATIVE_TARGET || "";
+
 export const wasmTarget = ["-target", "wasm32-wasi", "-msimd128"];
 // PDFium's JPEG reader recovers from bad files with setjmp/longjmp, which WebAssembly runs on
 // its exception instructions.
@@ -171,15 +180,23 @@ export function pdfrenderJobs(extra, wasm) {
     : { source, driver: "c++", flags: [...extra, "-std=c++20", "-fno-exceptions", "-fno-rtti", ...jump, ...defines, ...own, ...paths] };
   // Our own files are held to our warnings; PDFium's headers are not.
   const systemIncludes = includes.map((flag) => flag === "-I" ? "-isystem" : flag);
+  // ICU, and src/icu_pieces.cpp which fills in for three of its files, built alike everywhere:
+  // without U_CHARSET_IS_UTF8 set, Linux and macOS turn it on, and unistr.cpp then brings its
+  // own UnicodeString(const char*) (clashing with ours) that needs stringpiece.cpp.
+  const icu = [...(wasm ? ["-include", join(configDir, "icu-single-thread.h")] : []),
+    "-DU_COMMON_IMPLEMENTATION", "-DU_CHARSET_IS_UTF8=0"];
   return [
-    ...pdfiumSources().map((source) => job(source, !wasm && process.platform === "win32" ? [...quiet, ...windowsHost(source)] : quiet)),
+    ...pdfiumSources().map((source) => job(source, !wasm && !nativeTarget && process.platform === "win32" ? [...quiet, ...windowsHost(source)] : quiet)),
     // OpenJPEG's file reading uses POSIX fseeko/ftello (never called: PDFium reads from memory).
     ...libraryCSources().map((source) => job(source,
       source.includes("libopenjpeg") ? [...quiet, "-D_POSIX_C_SOURCE=200809L"] : quiet)),
     ...libraryCppSources().map((source) => job(source, quiet)),
-    ...icuSources().map((source) => job(source, [...quiet, "-DU_COMMON_IMPLEMENTATION",
-      ...(wasm ? ["-include", join(configDir, "icu-single-thread.h")] : [])])),
-    ...ownSources.map((source) => job(source, ownWarnings, systemIncludes)),
+    ...icuSources().map((source) => job(source, [...quiet, ...icu])),
+    // ICU's headers include each other by "unicode/..." paths that a native Linux compiler also
+    // looks up in /usr/include, which Zig searches before any -isystem folder: an installed ICU
+    // replaces ours, as on CI's Ubuntu runners. So icu_pieces.cpp takes ICU's folder with -I.
+    ...ownSources.map((source) => source.endsWith("icu_pieces.cpp")
+      ? job(source, [...ownWarnings, ...icu]) : job(source, ownWarnings, systemIncludes)),
   ];
 }
 
@@ -229,7 +246,9 @@ export async function buildPdfrenderWasm(zig, output) {
 export async function pdfrenderNativeObjects(zig, options) {
   await fetchPdfium();
   await fetchMozjpeg();
-  return compileAll(zig, "native", pdfrenderJobs(["-O2"], false), options);
+  const target = nativeTarget ? ["-target", nativeTarget] : [];
+  return compileAll(zig, nativeTarget ? `native-${nativeTarget}` : "native",
+    pdfrenderJobs([...target, "-O2"], false), options);
 }
 
 // `node scripts/pdfium.mjs wasm|native` compiles (and caches) every object file without linking,
