@@ -1,0 +1,73 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop accept="video/*,.mp4,.m4v,.mov,.webm,.mkv,.avi,.gif" action="Choose a video" />
+<p id="gif-status" role="status"></p>
+<section id="gif-clip" aria-label="Video" hidden>
+  <p id="gif-file"></p>
+  <video id="gif-video" controls muted playsinline preload="metadata"></video>
+  <p class="quiet" id="gif-noplay" hidden>This browser can't play this video, but it can still turn it into a GIF. Type the start and end times.</p>
+  <fieldset id="gif-options">
+    <legend>Part of the video</legend>
+    <div class="row">
+      <label>Start (seconds) <input id="gif-start" type="number" min="0" step="0.1" value="0" inputmode="decimal" /></label>
+      <button type="button" id="gif-mark-start">Start here</button>
+      <label>End (seconds) <input id="gif-end" type="number" min="0" step="0.1" value="3" inputmode="decimal" /></label>
+      <button type="button" id="gif-mark-end">End here</button>
+    </div>
+    <p class="quiet" id="gif-length"></p>
+  </fieldset>
+  <fieldset id="gif-look">
+    <legend>GIF</legend>
+    <div class="row">
+      <label>Width
+        <select id="gif-width">
+          <option value="320">320 pixels</option>
+          <option value="480" selected>480 pixels</option>
+          <option value="640">640 pixels</option>
+          <option value="800">800 pixels</option>
+          <option value="1920">Same as the video</option>
+        </select>
+      </label>
+      <label>Frames a second
+        <select id="gif-fps">
+          <option value="5">5</option>
+          <option value="10">10</option>
+          <option value="15" selected>15</option>
+          <option value="20">20</option>
+          <option value="25">25</option>
+        </select>
+      </label>
+      <label>Colours
+        <select id="gif-colors">
+          <option value="256" selected>Best (256 colours)</option>
+          <option value="128">Good (128 colours)</option>
+          <option value="64">Smaller file (64 colours)</option>
+          <option value="32">Smallest file (32 colours)</option>
+        </select>
+      </label>
+      <label>Shading
+        <select id="gif-dither">
+          <option value="smooth" selected>Smooth</option>
+          <option value="pattern">Dotted pattern</option>
+          <option value="none">None (flat colours)</option>
+        </select>
+      </label>
+    </div>
+    <p id="gif-estimate" aria-live="polite"></p>
+  </fieldset>
+  <p><button type="button" id="gif-go" class="primary" disabled>Make GIF</button></p>
+</section>
+<section aria-label="Results" id="gif-results" hidden></section>
+<p class="quiet">The video stays on this device. The first time, the video tool (about 1.5 MB) loads once. It is made with <a href="https://ffmpeg.org/">FFmpeg</a> (LGPL 2.1 or later; how to rebuild it is in the source code).</p>
+<style>
+  #gif-video { display: block; inline-size: 100%; max-block-size: 50vh; background: #000; border-radius: .5rem }
+  #gif-clip .row { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem 1rem }
+  #gif-clip label { display: grid; gap: .25rem }
+  #gif-start, #gif-end { inline-size: 8rem }
+  #gif-clip fieldset { margin-block: .75rem }
+  #gif-results :global(img) { display: block; max-inline-size: 100%; block-size: auto; margin-block: .5rem }
+</style>
+<script>
+  import "./client";
+</script>
