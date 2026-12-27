@@ -1,0 +1,29 @@
+---
+import TextTool from "../shared/TextTool.astro";
+
+const options: [string, string, boolean][] = [
+  ["joinLines", "Join broken lines into paragraphs", true],
+  ["fixHyphens", "Mend words split with a hyphen at a line end", true],
+  ["collapseSpaces", "Turn extra spaces and tabs into one space", true],
+  ["removeInvisible", "Remove hidden characters (zero-width spaces, BOM, soft hyphens)", true],
+  ["normalSpaces", "Change non-breaking spaces to normal spaces", true],
+  ["trimLines", "Remove spaces at the start and end of lines", true],
+  ["straightQuotes", "Straighten curly quotes (“ ” ‘ ’ to \" ')", false],
+  ["removeEmptyLines", "Remove empty lines", false],
+];
+---
+<TextTool placeholder="Paste text from a PDF, WhatsApp or a website">
+  <fieldset id="clean-options" slot="options">
+    <legend>Clean up</legend>
+    {options.map(([name, label, checked]) => <label><input type="checkbox" name={name} checked={checked} /> {label}</label>)}
+  </fieldset>
+  <ul id="clean-counts" slot="before-result" aria-label="What changed" hidden></ul>
+  <p class="quiet">Lines are joined unless a blank line, a list item, a numbered point or a chat message with a date starts a new one. Joiners that Hindi letters and emoji need are kept.</p>
+</TextTool>
+<style>
+  #clean-options label { display: flex }
+  #clean-counts { margin-block: .25rem .75rem; padding-inline-start: 1.25rem }
+</style>
+<script>
+  import "./client";
+</script>
