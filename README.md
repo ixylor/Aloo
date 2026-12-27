@@ -2,28 +2,133 @@
 
 **All your tools. One place.**
 
-Alloo is a free, open-source collection of everyday file tools that run entirely in your
-browser: compress a photo to an exact size, resize it for a form, check a file's real type,
-verify a checksum, encrypt a file, format JSON, make a QR code, and more.
+Alloo is a collection of everyday tools for photos, PDFs, files, and text.
+You can also make QR codes, do quick calculations, and send files to another device.
 
-- **Private by design.** Files are processed on your device. Nothing is uploaded.
-- **Fast.** Static pages, no framework runtime, engines load only when a tool needs them.
-- **Low-level where it matters.** Binary processing engines are written in C17 and compiled
-  to WebAssembly; simple things use plain browser APIs.
+## Tools
+
+### Images
+
+- **Compress image**: Make a photo smaller so it fits an upload limit.
+- **Resize image**: Change the width and height of a photo.
+- **Convert image**: Change the file type of one or more pictures.
+- **Crop image**: Keep the part of the picture you want.
+- **Photo for forms**: Size a passport photo or signature for an exam or job form.
+- **Remove photo details**: Remove hidden details like the location where a photo was taken.
+- **Remove image background**: Remove the background from a photo.
+
+### PDFs
+
+- **Merge PDFs**: Combine several PDF documents into one.
+- **Split PDF**: Save PDF pages as separate documents.
+- **Images to PDF**: Put photos together into a PDF document.
+- **Rotate PDF**: Turn sideways PDF pages the right way up.
+
+### Files
+
+- **Find file type**: Find out what kind of file you have, even if its name looks wrong.
+- **File checksum**: Make a checksum to check whether a file has changed.
+- **Compare two files**: Check whether two files match and see where they differ.
+- **Look inside a file**: See the raw bytes inside a file, in hex and as text.
+- **Split file**: Break a large file into smaller parts that are easier to send or store.
+- **Zip files**: Pack files or a whole folder into one ZIP archive.
+- **Extract ZIP**: Open a ZIP archive and save the files inside.
+- **Join file parts**: Put the parts of a split file back together.
+- **Send files**: Send files from one device to another, directly, with a 6-digit code.
+
+### Security
+
+- **Lock a file**: Protect a file with a password before sharing it.
+- **Unlock a file**: Open a file locked with Alloo using its password.
+- **Password generator**: Make a random password using the characters you choose.
+
+### Text
+
+- **Word counter**: Count words, characters, lines, sentences, and paragraphs.
+- **Change text case**: Switch text to uppercase, lowercase, title case, and more.
+- **Format JSON**: Tidy up JSON so it’s easier to read, or make it smaller.
+- **CSV to JSON**: Turn spreadsheet rows from a CSV file into JSON.
+- **JSON to CSV**: Turn a JSON list into a CSV file you can open in a spreadsheet.
+- **Base64 encoder**: Turn text into Base64 or decode it back to readable text.
+- **URL encoder**: Make text safe to use in a link or turn it back into readable text.
+- **Remove duplicate lines**: Keep one copy of each line in a list.
+- **Sort text**: Put lines in alphabetical or number order.
+- **Compare text**: See which lines were added or removed between two versions.
+
+### Everyday
+
+- **UUID generator**: Make a random ID for a record or project.
+- **Percentage calculator**: Work out a percentage or see how much a number changed.
+- **Age calculator**: Find your age on any date in years, months, and days.
+- **Unit converter**: Convert lengths, weights, temperatures, and file sizes.
+- **QR code generator**: Make a QR code for a link or a piece of text.
+
+Planned tools are PDF to images, Video to GIF, and Trim audio.
+
+## Privacy
+
+Files are processed in the browser and are not uploaded to a server. There are no accounts, no
+analytics, and no third-party hosted scripts or fonts.
+
+Send files uses the network. A pairing server passes connection messages. It never receives
+file data. Public STUN servers help the two devices connect. Files go directly to the other
+device, which can see your public IP address.
+
+Remove image background downloads its model from the same site when you ask it to find
+the person in a photo.
+
+- Your browser keeps tool use counts in localStorage.
+- A file handed from the homepage to a tool stays in IndexedDB until the tool picks it up.
+- The background model and its WebAssembly runtime stay in the Cache API when caching is available.
+- Convert image keeps a list of the formats your browser can save in sessionStorage, until you
+  close the tab.
+
+Use **Clear saved data** in the footer to clear use counts and any pending file handoff.
+
+## How it works
+
+Astro builds static pages. The homepage loads without WebAssembly or processing engines.
+Tools use browser APIs and load WebAssembly as needed. Web Workers handle jobs such as
+comparing files and extracting ZIPs. [Architecture](docs/ARCHITECTURE.md)
 
 ## Development
 
-Requirements are Node 22+, pnpm 10, Zig 0.17.1, and `tar`. The first engine build downloads the pinned MozJPEG source. [Zig downloads](https://ziglang.org/download/)
+Use Node 22, pnpm 10, Zig 0.17.1, and `tar`. Put Zig on your PATH or set
+the `ZIG` environment variable to the compiler executable.
+
+The first WebAssembly build downloads pinned MozJPEG, qpdf, and zlib source archives and
+the pinned MODNet model. It copies the browser runtime files from the installed
+`onnxruntime-web` package.
 
 ```sh
-pnpm install
-pnpm build:wasm      # C engines -> WebAssembly
-pnpm dev             # http://localhost:4321
-pnpm test            # unit tests
-pnpm test:native     # C engine tests, compiled natively
-pnpm test:e2e        # browser tests (Playwright)
+pnpm install         # Install workspace dependencies
+pnpm build:wasm      # Build WebAssembly and prepare the model files
+pnpm dev             # Start the Astro development server
+pnpm build:native    # Compile native engine test programs
+pnpm build           # Build WebAssembly and the static site
+pnpm typecheck       # Check TypeScript
+pnpm test            # Run unit and performance tests
+pnpm test:native     # Compile and run native engine tests
+pnpm test:budget     # Run performance tests only
+pnpm test:e2e        # Run browser tests
+pnpm bench           # Run the benchmarks
+pnpm check           # Run the build, type checks, and test suites
+pnpm signal:dev      # Run the local Send files pairing server
 ```
+
+Run `pnpm build:wasm` before starting the development server for the first time. Run
+`pnpm build` before `pnpm test:budget`, `pnpm test:e2e`, or the full `pnpm test` suite.
+Install Chromium for Playwright once with `npx playwright install chromium`.
+
+## Project docs
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Contributing](CONTRIBUTING.md)
+- [Deployment](docs/DEPLOY.md)
+- [Dependencies](docs/DEPENDENCIES.md)
+- [Locked file format](docs/FILE-FORMAT.md)
+- [Changelog](docs/CHANGELOG.md)
 
 ## License
 
-MIT
+[MIT](LICENSE). Third-party licences are listed in [Dependencies](docs/DEPENDENCIES.md).
