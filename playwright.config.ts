@@ -25,8 +25,10 @@ export default defineConfig({
       env: { WRANGLER_SEND_METRICS: "false" },
     },
   ],
+  // Test browsers only: don't hide local addresses behind .local names, which resolve unreliably in
+  // CI containers and made Send files pairing flaky there. The site itself is unaffected.
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    { name: "chromium", use: { ...devices["Desktop Chrome"], launchOptions: { args: ["--disable-features=WebRtcHideLocalIpsWithMdns"] } } },
+    { name: "mobile", use: { ...devices["Pixel 7"], launchOptions: { args: ["--disable-features=WebRtcHideLocalIpsWithMdns"] } } },
   ],
 });

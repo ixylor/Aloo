@@ -115,7 +115,10 @@ export default {
     const code = /^\/codes\/([^/]+)$/.exec(url.pathname)?.[1];
     if (code !== undefined && request.method === "GET") {
       if (slowDown(request, env)) return reply({ error: "slow-down" }, 429, allowedOrigin);
-      const guard = env.GUARDS.get(env.GUARDS.idFromName(addressKey(request.headers.get("cf-connecting-ip"))));
+      // Local development: browser tests for several device types share one address, so keep their
+      // wrong-code counts apart by browser. Production always counts by address alone.
+      const guardKey = addressKey(request.headers.get("cf-connecting-ip")) + (devMode(env) ? "|" + (request.headers.get("user-agent") ?? "") : "");
+      const guard = env.GUARDS.get(env.GUARDS.idFromName(guardKey));
       if ((await guard.fetch("https://guard/check")).status === 429) return reply({ error: "slow-down" }, 429, allowedOrigin);
       const found = isCode(code) ? await env.CODES.get(env.CODES.idFromName(code)).fetch("https://code/resolve") : undefined;
       if (found?.ok) return reply(await found.json(), 200, allowedOrigin);
