@@ -1,0 +1,76 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop action="Choose a photo" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" />
+<p id="photo-color-status" role="status"></p>
+
+<fieldset id="photo-colors" hidden>
+  <legend>Choose a spot</legend>
+  <p id="photo-color-help" class="quiet">Click or drag on the photo. Arrow keys move 1 px, or 10 px with Shift.</p>
+  <button id="photo-color-preview" type="button" aria-label="Photo: choose a spot" aria-describedby="photo-color-help">
+    <img id="photo-color-image" alt="" draggable="false" />
+    <span id="photo-color-marker" aria-hidden="true"></span>
+  </button>
+  <div class="options">
+    <label>Across (px) <input id="photo-color-x" type="number" min="0" step="1" required /></label>
+    <label>Down (px) <input id="photo-color-y" type="number" min="0" step="1" required /></label>
+  </div>
+  <canvas id="photo-color-close-up" width="132" height="132" role="img" aria-label="Close-up of the chosen spot"></canvas>
+  <p id="photo-color-transparent" hidden>This spot is see-through.</p>
+  {["HEX", "RGB", "HSL"].map((format) => (
+    <div class="format">
+      <label for={`photo-color-${format}`}>{format}</label>
+      <input id={`photo-color-${format}`} type="text" readonly />
+      <button id={`photo-color-copy-${format}`} type="button" aria-label={`Copy ${format}`} disabled>Copy</button>
+    </div>
+  ))}
+</fieldset>
+
+<section id="photo-palette" aria-labelledby="photo-palette-heading" hidden>
+  <h2 id="photo-palette-heading">Main colours</h2>
+  <label for="photo-palette-count">How many colours</label>
+  <select id="photo-palette-count">
+    {[5, 6, 7, 8].map((count) => <option value={count}>{count}</option>)}
+  </select>
+  <p id="photo-palette-empty" hidden>No main colours found in the photo.</p>
+  <ul id="photo-palette-list"></ul>
+  <button id="photo-palette-copy" type="button" disabled>Copy all</button>
+</section>
+<p id="photo-color-copy-status" role="status"></p>
+
+<style>
+  [role=status]:empty { margin: 0 }
+  [role=status][data-error] { color: light-dark(#92211b, #ffc3be) }
+  #photo-color-help { margin-block-start: 0 }
+  #photo-color-preview {
+    position: relative; display: block; inline-size: fit-content; max-inline-size: 100%; min-block-size: 0;
+    border: 0; padding: 0; border-radius: 0; background: var(--quiet);
+    cursor: crosshair; touch-action: none;
+  }
+  #photo-color-image { display: block; max-inline-size: 100%; max-block-size: 360px; user-select: none }
+  #photo-color-marker {
+    position: absolute; width: 10px; height: 10px; border: 2px solid white; border-radius: 50%;
+    box-shadow: 0 0 0 1px black; transform: translate(-50%, -50%); pointer-events: none;
+  }
+  .options { margin-block: .75rem }
+  .options input { inline-size: 7rem; max-inline-size: 100% }
+  #photo-color-close-up { display: block; max-inline-size: 100%; height: auto }
+  input { min-inline-size: 0 }
+  .format { display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; align-items: center; gap: .5rem; margin-block-start: .5rem }
+  @media (width < 32rem) {
+    .format { grid-template-columns: 1fr auto; margin-block-start: .85rem }
+    .format input { grid-area: 2 / 1 / auto / -1 }
+  }
+  #photo-palette-list { padding: 0; list-style: none }
+  #photo-palette-list:empty { margin: .75rem 0 0 }
+  #photo-palette-list :global(li) {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding-block: .25rem;
+  }
+  #photo-palette-list :global(button) { margin-inline-start: auto }
+  #photo-palette-list :global(.swatch) {
+    inline-size: 1.5rem; block-size: 1.5rem; border: 1px solid var(--line); border-radius: .25rem;
+  }
+</style>
+<script>
+  import "./client";
+</script>

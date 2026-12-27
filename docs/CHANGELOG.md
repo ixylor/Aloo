@@ -298,3 +298,9 @@
 - Pick a colour or type HEX, RGB, HSL, OKLCH or CMYK. Copy any format. OKLCH colours outside the screen range are made less vivid and the page says when that happens.
 - Try text and background colours together, swap them, and see the contrast ratio and pass or fail ratings for normal and large text. All conversions and checks run on this device.
 - Not done: see-through colours, colour names such as "red", and picking a colour from a photo. CMYK is a simple estimate without print shop profiles, and its whole percentages can be one or two steps off when converted back.
+
+## Photo colour picker
+
+- Pick a spot in a photo with the pointer, arrow keys or pixel coordinates. See a close-up and copy the HEX, RGB or HSL value.
+- See the photo's main colours and their estimated shares. Copy individual codes or the whole list. Photo processing stays on this device.
+- Not done: picking from the screen outside the photo, OKLCH and CMYK values here (Colour converter has them), and saving the palette as a file. Shares are estimates from a smaller copy of the photo.

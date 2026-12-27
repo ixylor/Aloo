@@ -5,6 +5,7 @@ import CompressImage from "../tools/compress-image/CompressImage.astro";
 import PhotoForForms from "../tools/photo-for-forms/PhotoForForms.astro";
 import ResizeImage from "../tools/resize-image/ResizeImage.astro";
 import CropImage from "../tools/crop-image/CropImage.astro";
+import ImageColorPicker from "../tools/image-color-picker/ImageColorPicker.astro";
 import ConvertImage from "../tools/convert-image/ConvertImage.astro";
 import RemoveExif from "../tools/remove-exif/RemoveExif.astro";
 import Checksum from "../tools/checksum/Checksum.astro";
@@ -45,6 +46,7 @@ import { devSignalUrl, signalUrl } from "../lib/send-files";
 
 const views = {
   "compress-image": CompressImage, "photo-for-forms": PhotoForForms, "resize-image": ResizeImage, "crop-image": CropImage,
+  "image-color-picker": ImageColorPicker,
   "convert-image": ConvertImage, "remove-exif": RemoveExif, checksum: Checksum, "file-type-detector": FileTypeDetector,
   "compare-files": CompareFiles, "hex-viewer": HexViewer, "split-file": SplitFile, "join-files": JoinFiles,
   "encrypt-file": EncryptFile, "decrypt-file": DecryptFile, "word-counter": WordCounter, "case-converter": CaseConverter,
@@ -89,6 +91,7 @@ const limits: Record<string, string> = {
   "age-calculator": "Everything is worked out on this device. Nothing you type is sent anywhere.",
   "unit-converter": "Everything is worked out on this device. Nothing you type is sent anywhere.",
   "color-converter": "Solid colours only, not see-through ones.",
+  "image-color-picker": "One photo at a time, up to 25 MB and 32 megapixels.",
   "password-generator": "Passwords are made on this device and never saved. Length 8 to 128 characters.",
   "uuid-generator": "IDs are made on this device. Up to 1,000 at a time.",
   "send-files": "Files of any size, as many as you like. Keep this page open on both devices until the transfer finishes; received files are kept by your browser until you save them.",

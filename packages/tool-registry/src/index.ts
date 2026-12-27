@@ -45,6 +45,7 @@ const planned: ToolDetails[] = [
   ["resize-image", "Resize image", "Change the width and height of a photo.", "images", "pixels dimensions scale", "image", "image", "image", true, true, "compress-image photo-for-forms crop-image"],
   ["convert-image", "Convert image", "Change the file type of one or more pictures.", "images", "jpg jpeg png webp avif format", "image", "image", "image", true, false, "compress-image resize-image remove-exif"],
   ["crop-image", "Crop image", "Keep the part of the picture you want.", "images", "trim picture aspect ratio", "image", "image", "image", false, false, "resize-image photo-for-forms compress-image"],
+  ["image-color-picker", "Photo colour picker", "Pick a colour from a photo and see its main colours.", "images", "color colour picker eyedropper palette hex photo swatch", "image", "text", "none", false, false, "color-converter crop-image"],
   ["photo-for-forms", "Photo for forms", "Size a passport photo or signature for an exam or job form.", "images", "passport signature exam ssc upsc pan kb ibps", "image", "jpg", "image", false, true, "compress-image crop-image resize-image"],
   ["remove-exif", "Remove photo details", "Remove hidden details like the location where a photo was taken.", "images", "exif metadata gps location privacy", "image", "image", "binary", true, false, "convert-image compress-image"],
   ["file-type-detector", "Find file type", "Find out what kind of file you have, even if its name looks wrong.", "files", "extension signature identify mime what file is this wrong unknown format magic", "file", "file-type", "binary", true, true, "checksum hex-viewer"],
@@ -72,7 +73,7 @@ const planned: ToolDetails[] = [
   ["percentage-calculator", "Percentage calculator", "Work out a percentage or see how much a number changed.", "everyday", "percent discount increase decrease", "number", "number", "none", false, false, "unit-converter age-calculator"],
   ["age-calculator", "Age calculator", "Find your age on any date in years, months, and days.", "everyday", "birthday date days calendar", "date", "stats", "none", false, false, "percentage-calculator"],
   ["unit-converter", "Unit converter", "Convert lengths, weights, temperatures, and file sizes.", "everyday", "length weight mass temperature data", "number", "number", "none", false, false, "percentage-calculator"],
-  ["color-converter", "Colour converter", "Convert colour codes and check how easy text is to read.", "everyday", "color colour hex rgb hsl oklch cmyk contrast picker", "text", "text", "none", false, false, "unit-converter"],
+  ["color-converter", "Colour converter", "Convert colour codes and check how easy text is to read.", "everyday", "color colour hex rgb hsl oklch cmyk contrast picker", "text", "text", "none", false, false, "unit-converter image-color-picker"],
   ["send-files", "Send files", "Send files from one device to another, directly, with a 6-digit code.", "files", "share transfer phone computer pc laptop mobile receive wifi airdrop nearby", "file", "file", "binary", true, false, "zip-files checksum split-file"],
   ["qr-code-generator", "QR code generator", "Make a QR code for a link or a piece of text.", "everyday", "barcode scan url", "text", "image", "qr", false, true, "url-encode barcode-generator"],
   ["barcode-generator", "Barcode generator", "Make a barcode for text or a product number and save it as a picture.", "everyday", "barcode code128 ean upc product label isbn sku", "text", "image", "none", false, false, "qr-code-generator"],
@@ -103,7 +104,7 @@ function makeTool(details: ToolDetails, status: ToolMeta["status"]): ToolMeta {
 
 export const tools = [
   ...[...planned, ...soon].map((details) => makeTool(details,
-    ["compress-image", "photo-for-forms", "resize-image", "crop-image", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files", "hex-viewer", "split-file", "join-files", "encrypt-file", "decrypt-file",
+    ["compress-image", "photo-for-forms", "resize-image", "crop-image", "image-color-picker", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files", "hex-viewer", "split-file", "join-files", "encrypt-file", "decrypt-file",
       "word-counter", "case-converter", "json-formatter", "csv-to-json", "json-to-csv", "base64", "url-encode",
       "remove-duplicate-lines", "sort-text", "text-compare", "percentage-calculator", "age-calculator", "unit-converter", "color-converter",
       "password-generator", "uuid-generator", "qr-code-generator", "barcode-generator", "zip-files", "extract-zip", "images-to-pdf",
