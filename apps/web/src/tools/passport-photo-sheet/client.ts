@@ -34,8 +34,9 @@ const jpg = document.querySelector<HTMLButtonElement>("#sheet-jpg")!;
 const pdf = document.querySelector<HTMLButtonElement>("#sheet-pdf")!;
 const actionStatus = document.querySelector<HTMLElement>("#sheet-action-status")!;
 const printPages = document.querySelector<HTMLElement>("#sheet-print")!;
-const pageRule = document.createElement("style");
-document.head.append(pageRule);
+// The page's security policy blocks added <style> elements; a constructed style sheet is allowed.
+const pageRule = new CSSStyleSheet();
+document.adoptedStyleSheets.push(pageRule);
 
 interface Person {
   file: File;
@@ -97,7 +98,7 @@ function clearResult() {
   preview.hidden = progress.hidden = warning.hidden = actionStatus.hidden = true;
   preview.removeAttribute("src");
   printPages.replaceChildren();
-  pageRule.textContent = "";
+  pageRule.replaceSync("");
   for (const url of urls) URL.revokeObjectURL(url);
   urls = [];
 }
@@ -168,7 +169,7 @@ async function prepare(request: SheetRequest) {
     const { width, height } = output.paper;
     printPages.style.setProperty("--sheet-width", `${width}mm`);
     printPages.style.setProperty("--sheet-height", `${height}mm`);
-    pageRule.textContent = `@page { size: ${width}mm ${height}mm; margin: 0; }`;
+    pageRule.replaceSync(`@page { size: ${width}mm ${height}mm; margin: 0; }`);
     printPages.replaceChildren(...urls.map((src) => {
       const image = document.createElement("img");
       image.alt = "";

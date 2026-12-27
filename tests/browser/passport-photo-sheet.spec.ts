@@ -34,8 +34,8 @@ const places: [number, number][] = [0, 1].flatMap((row) => [0, 1, 2, 3].map((col
 test("one photo fills a 4x6 sheet with 8 true-size passport photos, as JPG and PDF", async ({ page }) => {
   await page.goto("/passport-photo-sheet");
   await input(page).setInputFiles(await flat(page, "#dc1e1e", "ravi.png"));
-  await expect(page.getByLabel("Photo size")).toHaveValue("passport");
-  await expect(page.getByLabel("Paper")).toHaveValue("4x6");
+  await expect(page.getByRole("combobox", { name: "Photo size" })).toHaveValue("passport");
+  await expect(page.getByRole("combobox", { name: "Paper" })).toHaveValue("4x6");
   await expect(page.getByText("8 photos on 1 sheet")).toBeVisible();
   const jpg = await save(page, /download jpg/i);
   expect(jpg.name).toBe("photo-sheet.jpg");
@@ -55,13 +55,13 @@ test("one photo fills a 4x6 sheet with 8 true-size passport photos, as JPG and P
 test("A4, the number of copies, and own sizes", async ({ page }) => {
   await page.goto("/passport-photo-sheet");
   await input(page).setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: await makeImage(page, 900, 1200) });
-  await page.getByLabel("Paper").selectOption("a4");
+  await page.getByRole("combobox", { name: "Paper" }).selectOption("a4");
   await expect(page.getByText("30 photos on 1 sheet")).toBeVisible();
   await page.getByLabel(/^Copies/).fill("12");
   await expect(page.getByText("12 photos on 1 sheet")).toBeVisible();
   await page.getByLabel(/^Copies/).fill("31");
   await expect(page.getByText("31 photos on 2 sheets")).toBeVisible();
-  await page.getByLabel("Photo size").selectOption("own");
+  await page.getByRole("combobox", { name: "Photo size" }).selectOption("own");
   await page.getByLabel("Photo width (mm)").fill("500");
   await expect(page.getByText(/does not fit on this paper/i)).toBeVisible();
   await expect(page.getByRole("button", { name: "Print" })).toBeDisabled();
@@ -106,8 +106,10 @@ test("printing uses only the sheet, at its true size, and says to print at 100%"
   expect(Math.round(box.width)).toBe(576);
   expect(Math.round(box.height)).toBe(384);
   await expect(page.getByRole("heading", { level: 1 })).toBeHidden();
-  const css = await page.evaluate(() => [...document.styleSheets].flatMap((s) => [...s.cssRules]).map((rule) => rule.cssText).join("\n"));
-  expect(css).toMatch(/@page\s*\{[^}]*size:\s*152\.4mm 101\.6mm/);
+  // What the printer gets: one page of exactly 6 x 4 inches (432 x 288 points).
+  const printout = (await page.pdf({ preferCSSPageSize: true })).toString("latin1");
+  const boxes = [...printout.matchAll(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)/g)].map((match) => [Math.round(Number(match[1])), Math.round(Number(match[2]))]);
+  expect(boxes).toEqual([[432, 288]]);
 });
 
 test("a broken file says so, and the page fits a narrow screen", async ({ page }) => {
