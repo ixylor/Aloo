@@ -1,0 +1,42 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+import PictureResult from "../shared/PictureResult.astro";
+---
+<ImageDrop action="Choose a picture" />
+<p id="picture-input-status" role="status"></p>
+<fieldset id="meme-settings">
+  <legend>Words on your picture</legend>
+  <label class="words">Top words<textarea id="meme-top" rows="2"></textarea></label>
+  <label class="words">Bottom words<textarea id="meme-bottom" rows="2"></textarea></label>
+  <div class="options">
+    <label>Where
+      <select id="meme-where">
+        <option value="picture">On the picture</option>
+        <option value="above">In a white strip above</option>
+      </select>
+    </label>
+    <label>Text size
+      <input id="meme-size" type="range" min="3" max="20" value="10" />
+    </label>
+    <label>Text colour
+      <select id="meme-colour">
+        <option value="#ffffff">White</option>
+        <option value="#000000">Black</option>
+        <option value="#ffeb00">Yellow</option>
+      </select>
+    </label>
+  </div>
+  <label class="capitals"><input id="meme-capitals" type="checkbox" /> Capital letters</label>
+</fieldset>
+<PictureResult alt="Picture with your words" />
+<style>
+  .words { display: grid; gap: .2rem; margin-block-end: .65rem }
+  textarea {
+    inline-size: 100%; border: 1px solid var(--line); border-radius: .65rem;
+    background: var(--paper); color: inherit; font: inherit; padding: .45rem .75rem; resize: vertical;
+  }
+  .capitals { display: flex; align-items: center; gap: .4rem }
+</style>
+<script>
+  import "./client";
+</script>

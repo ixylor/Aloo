@@ -1,9 +1,10 @@
 ---
 import { personDownloadNote } from "../../lib/person-download";
+const { announce = false } = Astro.props;
 ---
-<div data-person-finder hidden>
-  <p data-person-status role="status"></p>
-  <p data-person-note class="quiet" hidden>{personDownloadNote}</p>
-  <button type="button">Find the person</button>
+<div data-person-finder hidden={!announce}>
+  <p data-person-status role="status">{announce ? "Add a photo to find the person." : ""}</p>
+  <p data-person-note class="quiet" hidden={!announce}>{personDownloadNote}</p>
+  <button type="button" disabled={announce}>Find the person</button>
   <Fragment set:html={'<progress max="100" aria-label="Find the person" hidden></progress>'} />
 </div>

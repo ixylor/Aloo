@@ -1,0 +1,21 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+import PhotoPersonFinder from "../shared/PhotoPersonFinder.astro";
+import PictureResult from "../shared/PictureResult.astro";
+---
+<ImageDrop action="Choose a photo" />
+<p id="picture-input-status" role="status"></p>
+<fieldset>
+  <legend>Background settings</legend>
+  <div class="options">
+    <label>How soft
+      <input id="blur-softness" type="range" min="5" max="100" value="45" />
+    </label>
+  </div>
+  <PhotoPersonFinder announce />
+</fieldset>
+<PictureResult alt="Photo with a blurred background" />
+<p class="quiet">Hair edges may not be perfect. To take the background out, use <a href="/remove-background">Remove background</a>.</p>
+<script>
+  import "./client";
+</script>

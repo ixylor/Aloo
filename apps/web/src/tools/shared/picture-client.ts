@@ -6,6 +6,7 @@ import { latestPhotoResult } from "./latest-photo-result";
 import { photoWorker } from "./photo-worker";
 
 export const pictureWorker = photoWorker(() => new Worker(new URL("../../workers/picture-cuts.ts", import.meta.url), { type: "module" }));
+export const photoFunWorker = photoWorker(() => new Worker(new URL("../../workers/photo-fun.ts", import.meta.url), { type: "module" }));
 
 export function singlePicture(route: string, add: (file: File) => void) {
   const inputStatus = document.querySelector<HTMLElement>("#picture-input-status")!;

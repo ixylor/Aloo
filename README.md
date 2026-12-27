@@ -18,6 +18,9 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Split a picture**: Cut a picture into numbered parts and download them individually or in a ZIP.
 - **Join pictures**: Arrange two to twenty pictures side by side or one below the other, and save as JPG or PNG.
 - **Round and shaped photos**: Make circles, ovals, rounded corners, hearts or stars, and save as PNG.
+- **Meme maker**: Put words on your picture or in a white strip above it. Save as JPG or PNG.
+- **Fit a photo for social media**: Pick from seven sizes and add space around the photo or cut it to fill. Save as JPG.
+- **Blur the background**: Keep the person sharp, choose how soft the background should be, and save as JPG.
 - **Hide part of a picture**: Cover ID numbers, faces, addresses or number plates before sharing a picture.
 - **Rotate or flip image**: Turn or mirror photos, preview the changes, and save them individually or in a ZIP.
 - **Adjust image**: Change brightness, contrast, and colour, blur or sharpen photos, or make them black and white.
@@ -125,8 +128,8 @@ Send files uses the network. A pairing server passes connection messages. It nev
 file data. Public STUN servers help the two devices connect. Files go directly to the other
 device, which can see your public IP address.
 
-Remove image background downloads its model from the same site when you ask it to find
-the person in a photo.
+Remove image background and Blur the background download the person finder files from
+the same site when you ask them to find the person in a photo.
 
 - Your browser keeps tool use counts in localStorage.
 - Resume and marriage biodata drafts stay in your browser if you choose to keep them. Photos are left out of drafts.

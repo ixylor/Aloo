@@ -1,0 +1,44 @@
+---
+import { socialSizes } from "../../lib/photo-fun";
+import CropPreview from "../shared/CropPreview.astro";
+import ImageDrop from "../shared/ImageDrop.astro";
+import PictureResult from "../shared/PictureResult.astro";
+---
+<ImageDrop action="Choose a photo" />
+<p id="picture-input-status" role="status"></p>
+<fieldset id="social-settings">
+  <legend>Photo settings</legend>
+  <div class="options">
+    <label>Size
+      <select id="social-size" aria-describedby="social-size-note">
+        {socialSizes.map(({ id, name, width, height }) => (
+          <option value={id}>{name} ({width} × {height})</option>
+        ))}
+      </select>
+    </label>
+    <label>Space around
+      <select id="social-space">
+        <option value="blur">Blurred photo</option>
+        <option value="white">White</option>
+        <option value="black">Black</option>
+        <option value="own">Own colour</option>
+        <option value="crop">Cut to fill</option>
+      </select>
+    </label>
+    <label id="social-colour-label" hidden>Own colour
+      <input id="social-colour" type="color" value="#ffffff" />
+    </label>
+  </div>
+  <p class="quiet" id="social-size-note">Sites change their sizes; check theirs if it matters.</p>
+  <div id="social-crop" hidden>
+    <p class="quiet" id="social-crop-help">Drag the frame or use the arrow keys to choose which part of the photo to keep.</p>
+    <CropPreview alt="Original photo" label="Move crop frame" help="social-crop-help" />
+  </div>
+</fieldset>
+<PictureResult alt="Photo fitted to the chosen size" />
+<style>
+  .options > label { min-inline-size: 0; max-inline-size: 100% }
+</style>
+<script>
+  import "./client";
+</script>

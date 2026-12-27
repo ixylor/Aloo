@@ -31,7 +31,8 @@ export async function findPhotoPerson(photo: ImageBitmap, signal: AbortSignal, p
   if ("unavailable" in result) return result;
   let subject = 0;
   for (const alpha of result.mask) if (alpha >= 128) subject++;
-  if (subject < result.mask.length * 0.01 || subject > result.mask.length * 0.99) {
+  if (subject < result.mask.length * 0.01) throw new Error("No person was found. Try another photo.");
+  if (subject > result.mask.length * 0.99) {
     throw new Error("Could not separate the person from the background. Try another photo.");
   }
   return { person: { mask: result.mask, width: size.width, height: size.height } };

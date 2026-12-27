@@ -1,5 +1,13 @@
 # Changelog
 
+## Memes, social sizes and blurred backgrounds
+
+- Add words to a picture or a white strip above it. Long captions wrap and shrink to fit, including Hindi.
+- Fit a whole photo to one of seven social sizes with blurred or solid space around it, or choose a crop that fills the frame.
+- Find the person in a photo and soften the background while keeping the person sharp. The person finder downloads its files when you ask it to start.
+- Saved pictures leave out the original photo details, such as when and where it was taken.
+- Not done: ready-made meme pictures, custom social sizes, and manual touch-ups around hair.
+
 ## Signature maker, photo DPI and bigger files
 
 - Draw a signature with a finger, pen or mouse. Save it as a see-through PNG, a white JPG or a JPG sized for a form.

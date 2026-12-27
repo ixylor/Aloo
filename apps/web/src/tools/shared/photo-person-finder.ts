@@ -16,7 +16,7 @@ export function photoPersonFinder(startWorker: () => Worker) {
     resume() {
       panel.hidden = false;
     },
-    show(message: string, canFind: boolean) {
+    show(message: string, canFind: boolean, checkFiles = true) {
       const current = ++check;
       status.textContent = message;
       panel.hidden = false;
@@ -27,6 +27,10 @@ export function photoPersonFinder(startWorker: () => Worker) {
         return;
       }
       button.disabled = false;
+      if (!checkFiles) {
+        note.hidden = false;
+        return;
+      }
       void runTask<boolean>(startWorker(), "personFilesReady", undefined).then((ready) => {
         if (current === check) note.hidden = ready;
       }).catch(() => {
