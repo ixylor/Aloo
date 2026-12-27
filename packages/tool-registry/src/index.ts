@@ -79,6 +79,8 @@ const planned: ToolDetails[] = [
   ["remove-duplicate-lines", "Remove duplicate lines", "Keep one copy of each line in a list.", "text", "dedupe unique repeated", "text", "text", "none", false, false, "sort-text word-counter"],
   ["sort-text", "Sort text", "Put lines in alphabetical or number order.", "text", "alphabetize list natural reverse", "text", "text", "none", false, false, "remove-duplicate-lines"],
   ["text-compare", "Compare text", "See which lines were added or removed between two versions.", "text", "diff changes lines", "text", "comparison", "none", false, false, "compare-files sort-text"],
+  ["kruti-dev-to-unicode", "Kruti Dev to Unicode", "Change old Hindi typed in the Kruti Dev font to Unicode Hindi, or back.", "text", "kruti dev krutidev 010 unicode mangal hindi font convert remington typing csc", "text", "text", "none", false, false, "clean-text typing-test word-counter"],
+  ["clean-text", "Clean up text", "Fix text pasted from PDFs, WhatsApp or websites: join broken lines, remove extra spaces and hidden characters.", "text", "clean tidy fix broken lines line breaks extra spaces invisible characters zero width quotes paste pdf whatsapp format", "text", "text", "none", false, false, "pdf-to-text remove-duplicate-lines word-counter"],
   ["password-generator", "Password generator", "Make a random password using the characters you choose.", "security", "random strong secure", "options", "text", "crypto", false, true, "encrypt-file uuid-generator"],
   ["uuid-generator", "UUID generator", "Make a random ID for a record or project.", "everyday", "guid random identifier", "options", "text", "crypto", false, false, "password-generator"],
   ["percentage-calculator", "Percentage calculator", "Work out a percentage or see how much a number changed.", "everyday", "percent discount increase decrease", "number", "number", "none", false, false, "unit-converter age-calculator gst-calculator emi-calculator marks-percentage amount-in-words cash-counter"],
@@ -112,7 +114,8 @@ const soon: ToolDetails[] = [
   ["organize-pdf", "Organize PDF pages", "See every page, then reorder, delete or add pages.", "pdf", "organise arrange reorder sort move delete pages thumbnails", "pdf", "pdf", "pdf", false, false, "merge-pdf split-pdf rotate-pdf"],
   ["flatten-pdf", "Flatten PDF", "Make filled forms and comments part of the page, so they can't be changed.", "pdf", "flatten form fields fillable fill annotations comments final lock print merge layers", "pdf", "pdf", "pdf", false, false, "protect-pdf compress-pdf organize-pdf"],
   ["pdf-extract-images", "Save pictures from a PDF", "Save the photos and pictures inside a PDF as image files.", "pdf", "extract images pictures photos jpg png get pull out export embedded logo scan", "pdf", "image", "pdf", false, false, "pdf-to-images compress-pdf images-to-pdf"],
-  ["pdf-to-text", "PDF to text", "Copy the words out of a PDF as plain text.", "pdf", "txt extract copy words text convert", "pdf", "text", "pdf", false, false, "pdf-to-images split-pdf"],
+  ["pdf-to-text", "PDF to text", "Copy the words out of a PDF as plain text or Markdown.", "pdf", "txt extract copy words text from convert markdown md hindi unicode", "pdf", "txt md", "pdf", false, false, "pdf-to-images clean-text split-pdf"],
+  ["sign-pdf", "Sign PDF", "Draw, type or add your own signature to a PDF.", "pdf", "sign signature esign autograph hastakshar fill", "pdf", "pdf", "pdf", false, false, "flatten-pdf protect-pdf"],
   ["pdf-to-images", "PDF to images", "Save each page of a PDF as a picture.", "pdf", "jpg jpeg png webp convert pages pictures photo image dpi print", "pdf", "image", "pdf", true, false, "images-to-pdf split-pdf compress-pdf"],
   ["remove-background", "Remove image background", "Remove the background from a photo.", "images", "transparent cutout bg png erase white background change backdrop", "image", "image", "image", false, false, "photo-for-forms crop-image compress-image"],
   ["video-to-gif", "Video to GIF", "Turn a short video clip into an animated picture.", "files", "animation convert mp4 webm mov clip meme animated gif maker", "video", "gif", "media", false, false, "trim-audio compress-image"],
@@ -135,10 +138,10 @@ export const tools = [
   ...[...planned, ...soon].map((details) => makeTool(details,
     ["compress-image", "photo-for-forms", "joint-photo", "signature-cleaner", "passport-photo-sheet", "print-photos", "id-card-print", "resize-image", "crop-image", "rotate-flip-image", "adjust-image", "watermark-image", "image-color-picker", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files", "hex-viewer", "split-file", "join-files", "encrypt-file", "decrypt-file",
       "favicon-maker", "collage-maker", "hide-details", "word-counter", "case-converter", "json-formatter", "csv-to-json", "json-to-csv", "base64", "url-encode",
-      "remove-duplicate-lines", "sort-text", "text-compare", "percentage-calculator", "age-calculator", "unit-converter", "color-converter",
+      "remove-duplicate-lines", "sort-text", "text-compare", "kruti-dev-to-unicode", "clean-text", "percentage-calculator", "age-calculator", "unit-converter", "color-converter",
       "gst-calculator", "emi-calculator", "marks-percentage", "amount-in-words", "cash-counter", "resume-maker", "marriage-biodata", "typing-test",
       "password-generator", "uuid-generator", "qr-code-generator", "barcode-generator", "zip-files", "extract-zip", "images-to-pdf", "scan-to-pdf",
-      "merge-pdf", "split-pdf", "rotate-pdf", "unlock-pdf", "protect-pdf", "repair-pdf", "pdf-remove-details", "compress-pdf", "pdf-to-images", "organize-pdf", "flatten-pdf", "pdf-extract-images", "remove-background", "send-files", "video-to-gif", "trim-audio"].includes(details[0]) ? "available" : "soon")),
+      "merge-pdf", "split-pdf", "rotate-pdf", "unlock-pdf", "protect-pdf", "repair-pdf", "pdf-remove-details", "compress-pdf", "pdf-to-images", "pdf-to-text", "organize-pdf", "flatten-pdf", "pdf-extract-images", "remove-background", "send-files", "video-to-gif", "trim-audio"].includes(details[0]) ? "available" : "soon")),
 ];
 
 const byId = new Map(tools.map((tool) => [tool.id, tool]));
