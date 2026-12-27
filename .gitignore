@@ -9,6 +9,8 @@ engines/pdfrender/third_party/
 apps/web/public/wasm/
 apps/web/public/models/
 build/
+# Written by hand, not a build result: PDFium includes it by this path.
+!engines/pdfrender/config/build/
 test-results/
 playwright-report/
 *.log
