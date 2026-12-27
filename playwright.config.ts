@@ -7,7 +7,7 @@ export const origin = `http://localhost:${port}`;
 export default defineConfig({
   testDir: "tests/browser",
   timeout: 30000,
-  use: { baseURL: origin },
+  use: { baseURL: origin, screenshot: "only-on-failure", trace: "retain-on-failure" },
   webServer: [
     {
       command: `pnpm --filter @alloo/web preview --port ${port}`,
