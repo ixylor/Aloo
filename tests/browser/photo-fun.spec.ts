@@ -30,7 +30,7 @@ test("social sizes: the whole photo fits, with blurred or plain space around it"
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/social-size");
   await input(page).setInputFiles(await flat(page, "#dc1e1e", 1000, 500));
-  await page.getByLabel("Size", { exact: true }).selectOption("square");
+  await page.getByRole("combobox", { name: "Size" }).selectOption("square");
   let saved = await download(page);
   let seen = await look(page, saved.data, [[.5, .5], [.5, .05]]);
   expect(saved.name).toBe("photo-1080x1080.jpg");
