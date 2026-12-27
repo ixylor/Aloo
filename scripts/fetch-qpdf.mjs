@@ -1,3 +1,4 @@
+import { download } from "./download.mjs";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -33,7 +34,7 @@ async function fetchSource(name, { url, folder, sha256 }) {
   const target = join(parent, name);
   const stamp = join(target, ".source-sha256");
   if (matches(stamp, sha256)) return;
-  const response = await fetch(url, { signal: AbortSignal.timeout(300_000) });
+  const response = await download(url, { timeoutMs: 300_000 });
   if (!response.ok) throw new Error(`${name} download failed (HTTP ${response.status}).`);
   const archive = Buffer.from(await response.arrayBuffer());
   if (createHash("sha256").update(archive).digest("hex") !== sha256) {

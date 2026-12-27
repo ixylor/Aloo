@@ -2,6 +2,7 @@
 // apps/web/public/models/ under content-hashed names, then writes
 // apps/web/src/generated/model-manifest.json. Nothing here is loaded by a page until the
 // person asks for it (Remove image background → Automatic for people → Find the person).
+import { download as downloadWithRetry } from "./download.mjs";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -38,7 +39,7 @@ export function splitParts(bytes, size = maxPart) {
 async function download() {
   const cached = join(cacheDir, `${model.name}-${model.sha256.slice(0, 16)}.onnx`);
   if (existsSync(cached) && sha256(readFileSync(cached)) === model.sha256) return readFileSync(cached);
-  const response = await fetch(model.url, { signal: AbortSignal.timeout(300_000) });
+  const response = await downloadWithRetry(model.url, { timeoutMs: 300_000 });
   if (!response.ok) throw new Error(`MODNet download failed (HTTP ${response.status}).`);
   const bytes = Buffer.from(await response.arrayBuffer());
   if (bytes.length !== model.bytes || sha256(bytes) !== model.sha256) {

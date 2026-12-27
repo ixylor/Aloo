@@ -1,3 +1,4 @@
+import { download } from "./download.mjs";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -25,7 +26,7 @@ export async function fetchFfmpeg() {
   const { url, folder, sha256 } = ffmpegSource;
   const stamp = join(ffmpegDir, ".source-sha256");
   if (matches(stamp, sha256)) return;
-  const response = await fetch(url, { signal: AbortSignal.timeout(600_000) });
+  const response = await download(url, { timeoutMs: 600_000 });
   if (!response.ok) throw new Error(`FFmpeg download failed (HTTP ${response.status}).`);
   const archive = Buffer.from(await response.arrayBuffer());
   if (createHash("sha256").update(archive).digest("hex") !== sha256) {
