@@ -1,0 +1,71 @@
+---
+import "../shared/cover-boxes.css";
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop accept="application/pdf,.pdf" action="Choose a PDF" />
+<p id="sign-status" role="status"></p>
+<p id="sign-error" class="result" data-state="error" role="alert" hidden></p>
+<p id="sign-locked" class="result" data-state="error" role="alert" hidden>Unlock it first with <a href="/unlock-pdf">Unlock PDF</a>, then choose the unlocked copy here.</p>
+<fieldset id="sign-options" hidden>
+  <legend>Marks</legend>
+  <div class="sign-row">
+    <button id="sign-draw" type="button" data-add>Draw a signature</button>
+    <label>Add a signature picture <input id="sign-picture" type="file" accept="image/png,image/jpeg,image/webp" data-add /></label>
+    <button id="sign-text" type="button" data-add>Add text</button>
+    <button id="sign-date" type="button" data-add>Add the date</button>
+    <button id="sign-tick" type="button" data-add>Add a tick</button>
+    <button id="sign-cross" type="button" data-add>Add a cross</button>
+  </div>
+  <div id="sign-words-options" class="sign-row" hidden>
+    <label>Words <input id="sign-words" type="text" maxlength="100" autocomplete="off" spellcheck="false" /></label>
+    <label>Text size <input id="sign-size" type="number" value="18" min="6" max="200" /></label>
+    <label>Text colour <select id="sign-colour"><option value="#151515">Black</option><option value="#183b91">Blue</option></select></label>
+  </div>
+  <p id="box-help" class="quiet">Drag a mark to move it or drag its corner to resize it. Use the arrow keys to move, Shift and the arrow keys to resize, or Delete to remove the selected mark.</p>
+  <div class="sign-row">
+    <button id="sign-previous" type="button" disabled>Previous page</button>
+    <button id="sign-next" type="button" disabled>Next page</button>
+    <span id="sign-page" role="status"></span>
+  </div>
+  <div id="sign-stage" class="cover-stage" data-preview hidden>
+    <canvas id="sign-page-picture" role="img" aria-label="PDF page"></canvas>
+  </div>
+  <button id="sign-repeat" type="button" disabled>Put it on every page</button>
+  <p id="sign-limit" role="status" hidden></p>
+  <ul id="sign-boxes" class="cover-list" aria-label="Marks on this page" hidden></ul>
+  <p id="sign-count" role="status"></p>
+</fieldset>
+<dialog id="sign-dialog" aria-labelledby="sign-title">
+  <h2 id="sign-title">Draw a signature</h2>
+  <canvas id="sign-pad" width="900" height="420" role="img" aria-label="Draw your signature here"></canvas>
+  <div class="sign-row">
+    <label>Ink colour <select id="sign-ink"><option value="#151515">Black</option><option value="#183b91">Blue</option></select></label>
+    <button id="sign-undo" type="button" disabled>Undo</button>
+    <button id="sign-clear" type="button" disabled>Clear</button>
+    <button id="sign-put" type="button" class="primary" disabled>Put it on the page</button>
+    <form method="dialog"><button>Cancel</button></form>
+  </div>
+</dialog>
+<p><button id="sign-go" type="button" class="primary" disabled>Make the PDF</button></p>
+<section id="sign-results" aria-label="Results" aria-live="polite" hidden></section>
+<style>
+  #sign-options { min-inline-size: 0 }
+  #sign-status { overflow-wrap: anywhere }
+  .sign-row { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem }
+  .sign-row label, .sign-row input { max-inline-size: 100%; min-inline-size: 0; box-sizing: border-box }
+  #sign-words-options { margin-block-start: .5rem }
+  #sign-size { inline-size: 5rem }
+  #sign-stage { cursor: default; margin-block: .75rem; touch-action: auto }
+  #sign-page-picture {
+    display: block; inline-size: auto; block-size: auto; max-inline-size: 100%; max-block-size: 480px;
+    outline: 1px solid var(--line); outline-offset: -1px;
+  }
+  #sign-stage :global(.box-control) { top: var(--y); left: var(--x); width: var(--w); height: var(--h); touch-action: none }
+  #sign-stage :global(.box-fill) { overflow: hidden }
+  #sign-stage :global(.box-fill > *) { display: block; width: 100%; height: 100%; object-fit: contain }
+  #sign-dialog { max-inline-size: min(34rem, calc(100% - 2rem)); box-sizing: border-box }
+  #sign-pad { display: block; width: 100%; height: auto; background: white; border: 1px solid var(--line); touch-action: none; margin-block-end: .5rem; box-sizing: border-box }
+</style>
+<script>
+  import "./client";
+</script>

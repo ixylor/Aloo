@@ -10,6 +10,7 @@ import { interleave } from "../lib/pdf-scans";
 import { pictureFile, pictureNames, planPictures, skippedSummary } from "../lib/pdf-pictures";
 import { blankSizes, isBlank, maxOrganizePages, type OrganizePage } from "../lib/pdf-organize";
 import { choosePages } from "../lib/pdf-stamp";
+import type { SignPictureRequest, SignRequest } from "./pdf-sign";
 import { checkText, watermarkStamp, type Mark, type WatermarkOptions } from "../lib/pdf-watermark";
 import { pageNumberStamp, type PageNumberOptions } from "../lib/pdf-page-numbers";
 import { cropBoxes, type Margins } from "../lib/pdf-crop";
@@ -160,8 +161,24 @@ serveTasks<{
   details: FileRequest; removeDetails: RemoveDetailsRequest; compress: CompressPdfRequest;
   organize: OrganizeRequest; scans: ScansRequest; flatten: FileRequest; pictures: PicturesRequest;
   pageSizes: FileRequest; watermark: WatermarkRequest; pageNumbers: PageNumbersRequest; crop: CropRequest;
-  nUp: NUpRequest; redact: RedactRequest;
+  nUp: NUpRequest; redact: RedactRequest; sign: SignRequest; signPicture: SignPictureRequest;
 }>(worker, {
+  async sign(request, { signal, progress }): Promise<MarkedReply> {
+    const started = performance.now();
+    const { signPdf } = await import("./pdf-sign");
+    const { engine, data } = await bytesOf(request.file, signal);
+    const { bytes, pages } = await signPdf(data, engine.pageSizes(data), request,
+      (input, layer) => engine.stamp(input, layer), signal, progress);
+    return { blob: pdfBlob(bytes), pages, marked: new Set(request.marks.map(({ page }) => page)).size, milliseconds: performance.now() - started };
+  },
+
+  async signPicture(request, { signal }) {
+    const { signPicture } = await import("./pdf-sign");
+    const picture = await signPicture(request);
+    signal.throwIfAborted();
+    return picture;
+  },
+
   async redact(request, context) {
     const { redactPdf } = await import("./pdf-redact");
     return redactPdf(request, context, loadEngine);

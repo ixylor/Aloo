@@ -2,14 +2,14 @@ import { boxFrom, keepInside, maxBoxes, pixelBox } from "../../lib/hide-details"
 import { drawCropFrame, type CropRect } from "./crop-frame";
 
 type Dimensions = Pick<CropRect, "width" | "height">;
-type Entry = { box: CropRect; fill: HTMLElement; button: HTMLButtonElement; item: HTMLLIElement };
-type Drag = {
+type Entry<T> = { box: T; fill: HTMLElement; button: HTMLButtonElement; item: HTMLLIElement };
+type Drag<T> = {
   id: number; x: number; y: number; scaleX: number; scaleY: number;
-  start: CropRect; entry?: Entry; resize: boolean; changed: boolean;
+  start: CropRect; entry?: Entry<T>; resize: boolean; changed: boolean;
 };
 
 /** Shared pointer and keyboard editor for solid or patterned covers. */
-export function editCoverBoxes({ stage, surface, add, limit, list, change, begin }: {
+export function editCoverBoxes<T extends CropRect = CropRect>({ stage, surface, add, limit, list, change, begin, marks }: {
   stage: HTMLElement;
   surface: HTMLElement;
   add: HTMLButtonElement;
@@ -17,39 +17,49 @@ export function editCoverBoxes({ stage, surface, add, limit, list, change, begin
   list: HTMLUListElement;
   change: () => void;
   begin: () => void;
+  marks?: {
+    maximum: number;
+    label: (box: T, boxes: T[]) => string;
+    render: (fill: HTMLElement, box: T) => void;
+    select: (box?: T) => void;
+    move: () => void;
+  };
 }) {
-  const entries: Entry[] = [];
+  const entries: Entry<T>[] = [];
+  const maximum = marks?.maximum ?? maxBoxes;
   const draft = document.createElement("span");
   draft.className = "box-fill";
   draft.hidden = true;
   stage.append(draft);
   let picture: Dimensions | undefined;
-  let drag: Drag | undefined;
-  let selected: Entry | undefined;
+  let drag: Drag<T> | undefined;
+  let selected: Entry<T> | undefined;
 
-  function draw(entry: Entry, box: CropRect) {
+  function draw(entry: Entry<T>, box: CropRect) {
     if (!picture) return;
-    entry.box = box;
-    const area = pixelBox(box, picture.width, picture.height);
+    entry.box = { ...entry.box, ...box };
+    const area = marks ? box : pixelBox(box, picture.width, picture.height);
     drawCropFrame(entry.fill, area, picture);
     const { style } = entry.button;
     style.setProperty("--x", `${area.x / picture.width * 100}%`);
     style.setProperty("--y", `${area.y / picture.height * 100}%`);
     style.setProperty("--w", `${area.width / picture.width * 100}%`);
     style.setProperty("--h", `${area.height / picture.height * 100}%`);
+    marks?.render(entry.fill, entry.box);
   }
 
   function labelBoxes() {
     for (const [index, entry] of entries.entries()) {
-      entry.button.setAttribute("aria-label", `Box ${index + 1}`);
-      entry.item.firstElementChild!.textContent = `Remove box ${index + 1}`;
+      const label = marks?.label(entry.box, entries.map(({ box }) => box)) ?? `Box ${index + 1}`;
+      entry.button.setAttribute("aria-label", label);
+      entry.item.firstElementChild!.textContent = `Remove ${label.toLowerCase()}`;
     }
     list.hidden = entries.length === 0;
-    add.disabled = entries.length >= maxBoxes;
+    add.disabled = entries.length >= maximum;
     limit.hidden = !add.disabled;
   }
 
-  function remove(entry: Entry, fromList: boolean) {
+  function remove(entry: Entry<T>, fromList: boolean) {
     if (drag) return;
     const index = entries.indexOf(entry);
     entries.splice(index, 1);
@@ -59,7 +69,10 @@ export function editCoverBoxes({ stage, surface, add, limit, list, change, begin
     labelBoxes();
     const next = entries[index] ?? entries[index - 1];
     const focus = fromList ? next?.item.querySelector("button") : next?.button;
-    if (selected === entry) selected = next;
+    if (selected === entry) {
+      selected = next;
+      marks?.select(next?.box);
+    }
     (focus ?? add).focus({ preventScroll: true });
     change();
   }
@@ -80,8 +93,8 @@ export function editCoverBoxes({ stage, surface, add, limit, list, change, begin
     return keepInside({ ...box, x: box.x + dx, y: box.y + dy }, picture!.width, picture!.height);
   }
 
-  function addBox(box: CropRect, focus = true) {
-    if (entries.length >= maxBoxes) return;
+  function addBox(box: T, focus = true) {
+    if (entries.length >= maximum) return;
     const fill = document.createElement("span");
     fill.className = "box-fill";
     const button = document.createElement("button");
@@ -103,7 +116,11 @@ export function editCoverBoxes({ stage, surface, add, limit, list, change, begin
     draw(entry, box);
     labelBoxes();
     if (focus) select(entry);
-    button.addEventListener("focus", () => { selected = entry; });
+    button.addEventListener("focus", () => {
+      if (selected === entry) return;
+      selected = entry;
+      marks?.select(entry.box);
+    });
     removeButton.addEventListener("click", () => remove(entry, true));
     button.addEventListener("keydown", (event) => {
       if (drag || !picture) return;
@@ -123,11 +140,11 @@ export function editCoverBoxes({ stage, surface, add, limit, list, change, begin
   }
 
   add.addEventListener("click", () => {
-    if (!picture || drag) return;
+    if (marks || !picture || drag) return;
     const { width, height } = picture;
     const w = Math.max(1, width / 4);
     const h = Math.max(1, height / 5);
-    addBox({ x: (width - w) / 2, y: (height - h) / 2, width: w, height: h });
+    addBox({ x: (width - w) / 2, y: (height - h) / 2, width: w, height: h } as T);
   });
 
   stage.addEventListener("pointerdown", (event) => {
@@ -135,7 +152,7 @@ export function editCoverBoxes({ stage, surface, add, limit, list, change, begin
     const target = event.target as HTMLElement;
     const entry = entries.find(({ button }) => button.contains(target));
     const rect = surface.getBoundingClientRect();
-    if (!rect.width || !rect.height || (!entry && entries.length >= maxBoxes)) return;
+    if (!rect.width || !rect.height || (!entry && (marks || entries.length >= maximum))) return;
     const scaleX = picture.width / rect.width;
     const scaleY = picture.height / rect.height;
     const x = event.clientX;
@@ -157,6 +174,7 @@ export function editCoverBoxes({ stage, surface, add, limit, list, change, begin
     drag.changed = true;
     if (entry) {
       draw(entry, resize ? resized(start, dx * scaleX, dy * scaleY) : moved(start, dx * scaleX, dy * scaleY));
+      marks?.move();
     } else {
       const box = boxFrom(start, { x: start.x + dx * scaleX, y: start.y + dy * scaleY }, picture.width, picture.height);
       draft.hidden = Math.hypot(dx, dy) < 4 || !box.width || !box.height;
@@ -170,9 +188,11 @@ export function editCoverBoxes({ stage, surface, add, limit, list, change, begin
     if (drag?.id !== event.pointerId) return;
     const box = updateDrag(event);
     const commit = box && !draft.hidden;
+    const changed = drag.changed;
     drag = undefined;
     draft.hidden = true;
-    if (commit) addBox(box);
+    if (commit) addBox(box as T);
+    else if (marks && !changed) begin();
     else change();
   });
   stage.addEventListener("lostpointercapture", (event) => {
@@ -183,9 +203,11 @@ export function editCoverBoxes({ stage, surface, add, limit, list, change, begin
     change();
   });
 
-  function select(entry: Entry) {
+  function select(entry: Entry<T>) {
+    const different = selected !== entry;
     selected = entry;
     entry.button.focus({ preventScroll: true });
+    if (different) marks?.select(entry.box);
   }
 
   labelBoxes();
@@ -193,7 +215,13 @@ export function editCoverBoxes({ stage, surface, add, limit, list, change, begin
     get boxes() { return entries.map(({ box }) => box); },
     get selected() { return selected?.box; },
     get dragging() { return Boolean(drag); },
-    show(size?: Dimensions, boxes: CropRect[] = []) {
+    addBox,
+    updateSelected(box: T) {
+      if (!selected) return;
+      draw(selected, box);
+      change();
+    },
+    show(size?: Dimensions, boxes: T[] = []) {
       picture = size;
       drag = undefined;
       selected = undefined;

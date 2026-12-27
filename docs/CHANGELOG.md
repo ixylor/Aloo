@@ -8,6 +8,12 @@
 
 Not done: the site is not deployed yet, and neither is the pairing server for Send files.
 
+## Sign and write on a PDF
+
+- Add a drawn signature or a signature picture with the paper cleaned away. Place words, dates, ticks and crosses on a page, or copy a mark to every page.
+- Download a signed copy without changing the original. Locked files must be unlocked first.
+- Not done: digital signatures (DSC) or typing into a PDF's own form boxes.
+
 ## Hide parts of a PDF
 
 - Draw, move, resize or remove black boxes with a mouse, touch or keyboard. Copy a box to every page or choose to turn every page into a picture. Open one PDF up to 100 MB, including a locked PDF with its password. Choose the PDF on the tool page so it stays in memory.
