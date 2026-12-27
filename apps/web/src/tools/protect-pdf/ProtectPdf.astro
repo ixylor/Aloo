@@ -1,0 +1,24 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop accept="application/pdf,.pdf" action="Choose a PDF" />
+<p id="pdf-file" hidden></p>
+<form id="protect-form">
+  <p><label for="protect-password">Password</label><br />
+  <input id="protect-password" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" /></p>
+  <p><label for="protect-confirm">Type it again</label><br />
+  <input id="protect-confirm" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" /></p>
+  <p><label><input id="protect-show" type="checkbox" /> Show password</label></p>
+  <fieldset>
+    <legend>People who open it may</legend>
+    <label><input id="protect-print" type="checkbox" checked /> Print it</label>
+    <label><input id="protect-copy" type="checkbox" /> Copy text from it</label>
+  </fieldset>
+  <p><button type="submit" id="protect-go" class="primary" disabled>Protect PDF</button></p>
+</form>
+<p id="protect-status" role="status"></p>
+<section aria-label="Results" id="protect-results" hidden></section>
+<p class="quiet">The PDF is locked with AES-256: nobody can open it without the password, and Alloo cannot get it back if it is forgotten. Printing and copying limits are followed by PDF readers but cannot be fully enforced.</p>
+<script>
+  import "./client";
+</script>
