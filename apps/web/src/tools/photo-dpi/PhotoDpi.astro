@@ -1,0 +1,28 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+import PictureResult from "../shared/PictureResult.astro";
+---
+<ImageDrop accept="image/jpeg,image/png" action="Choose a JPG or PNG photo" />
+<p id="picture-input-status" class="quiet"></p>
+<p id="dpi-current" role="status"></p>
+<fieldset id="dpi-settings">
+  <legend>Print size</legend>
+  <div class="options">
+    <label>New DPI
+      <input type="number" min="1" max="2400" step="1" value="300" required />
+    </label>
+    {[200, 300, 600].map((dpi) => <button type="button" value={dpi}>{dpi}</button>)}
+  </div>
+</fieldset>
+<p id="dpi-print-size" role="status"></p>
+<p class="quiet">Changing DPI changes the printed size. The photo keeps the same pixels and looks just as sharp.</p>
+<PictureResult alt="" />
+
+<style>
+  #picture-input-status { overflow-wrap: anywhere }
+  p:empty { margin: 0 }
+</style>
+
+<script>
+  import "./client";
+</script>

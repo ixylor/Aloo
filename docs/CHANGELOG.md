@@ -1,5 +1,12 @@
 # Changelog
 
+## Signature maker, photo DPI and bigger files
+
+- Draw a signature with a finger, pen or mouse. Save it as a see-through PNG, a white JPG or a JPG sized for a form.
+- Check the DPI and printed size of a JPG or PNG. Change the DPI while keeping the picture data intact.
+- Make a photo meet a form’s minimum KB. Keep the picture data in JPGs, or save PNG and WebP photos as high-quality JPGs first.
+- Not done: saved signature drafts, DPI changes for formats other than JPG and PNG, and resizing several files at once.
+
 ## Split, join and shape pictures
 
 - Split a picture into numbered parts, choose square parts if needed, and save each part or the full set as a ZIP.

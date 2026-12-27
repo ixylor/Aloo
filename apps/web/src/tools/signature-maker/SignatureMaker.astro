@@ -1,0 +1,63 @@
+---
+import PictureResult from "../shared/PictureResult.astro";
+import { signaturePresets } from "../signature-cleaner/settings";
+import { padWidth, padHeight } from "./strokes";
+---
+<p>Use this only for your own signature.</p>
+<canvas id="signature-pad" width={padWidth} height={padHeight} role="img" aria-label="Draw your signature here"></canvas>
+<p class="quiet">If you can't draw here, sign on white paper and use <a href="/signature-cleaner">Signature cleaner</a>.</p>
+<fieldset>
+  <legend>Pen</legend>
+  <div class="options">
+    <label>Pen colour
+      <select id="signature-colour">
+        <option value="#151515">Black</option>
+        <option value="#143d9b">Blue</option>
+      </select>
+    </label>
+    <label>Pen width
+      <input id="signature-width" type="range" min="2" max="20" value="7" />
+    </label>
+    <button type="button" id="signature-undo" disabled>Undo</button>
+    <button type="button" id="signature-clear" disabled>Clear</button>
+  </div>
+</fieldset>
+<fieldset>
+  <legend>Save your signature</legend>
+  <div class="options">
+    <label>Save as
+      <select id="signature-format">
+        <option value="png">PNG (see-through)</option>
+        <option value="jpg">JPG (white)</option>
+      </select>
+    </label>
+    <label>Size for
+      <select id="signature-size">
+        <option value="">As drawn</option>
+        {signaturePresets.map(({ id, name }) => <option value={id}>{name}</option>)}
+      </select>
+    </label>
+  </div>
+  <small class="quiet">Form sizes save as JPG. Check the official notice; sizes change.</small>
+</fieldset>
+<PictureResult alt="Your signature" />
+
+<style>
+  canvas {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    border-radius: .5rem;
+    outline: 1px dashed var(--line);
+    outline-offset: -1px;
+    background: white;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .options > label { max-inline-size: 100%; min-inline-size: 0 }
+  small { display: block; margin-block-start: .5rem }
+</style>
+
+<script>
+  import "./client";
+</script>

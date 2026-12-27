@@ -27,6 +27,9 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Check a photo for a form**: Check the file type, pixel dimensions and KB against a form’s rules or the limits you enter.
 - **Joint photo or signature**: Put two people side by side, place a signature below a photo, or add a name and date for a form.
 - **Signature and thumb print**: Clean ink from a paper photo and save a form-sized JPG or a see-through PNG.
+- **Signature maker**: Draw your signature and save a see-through PNG, a white JPG, or a JPG sized for a form.
+- **Check and change photo DPI**: See how big a JPG or PNG will print and change its DPI without changing the picture.
+- **Make a photo file bigger**: Meet a form’s minimum KB. JPGs keep the same picture, and PNG and WebP files are saved as JPG.
 - **Passport photo sheet**: Print true-size photos on 4×6, 5×7, A4, or your own paper size.
 - **Print photos**: Print up to nine photos per page or choose an exact photo size. Save as JPG or PDF.
 - **ID card print**: Print the front and back at card size from photos or official PDFs, including PDFs that need a password.

@@ -27,7 +27,7 @@ export function singlePicture(route: string, add: (file: File) => void) {
   });
 }
 
-export function pictureResult(resetExtra?: () => void) {
+export function pictureResult(resetExtra?: () => void, worker = pictureWorker) {
   const panel = document.querySelector<HTMLElement>("#picture-result")!;
   const status = panel.querySelector<HTMLElement>("#picture-status")!;
   const downloads = panel.querySelector<HTMLElement>("#picture-downloads")!;
@@ -61,9 +61,12 @@ export function pictureResult(resetExtra?: () => void) {
     showError,
     status,
     get signal() { return active; },
-    show(summary: string, image: Blob, ...output: Node[]) {
-      preview.src = links.url(image);
-      preview.hidden = false;
+    show(summary: string, image: Blob | undefined, ...output: Node[]) {
+      panel.hidden = false;
+      if (image) {
+        preview.src = links.url(image);
+        preview.hidden = false;
+      }
       downloads.replaceChildren(...output);
       status.textContent = summary;
       panel.dataset.state = "done";
@@ -77,7 +80,7 @@ export function pictureResult(resetExtra?: () => void) {
       latest.schedule(async (signal) => {
         active = signal;
         try {
-          const value = await runTask<T>(pictureWorker.start(), task, payload, {
+          const value = await runTask<T>(worker.start(), task, payload, {
             signal, onProgress: (fraction) => { progress.value = fraction; },
           });
           if (!signal.aborted) show(value);

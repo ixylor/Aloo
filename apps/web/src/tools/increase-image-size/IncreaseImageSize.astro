@@ -1,0 +1,26 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+import PictureResult from "../shared/PictureResult.astro";
+---
+<ImageDrop accept="image/jpeg,image/png,image/webp" action="Choose a JPG, PNG or WebP photo" />
+<p id="picture-input-status" class="quiet"></p>
+<fieldset id="bigger-settings">
+  <legend>Minimum file size</legend>
+  <div class="options">
+    <label>Make it at least (KB)
+      <input type="number" min="1" max="25000" step="1" value="50" required />
+    </label>
+    {[20, 50, 100].map((kb) => <button type="button" value={kb}>{kb}</button>)}
+  </div>
+</fieldset>
+<p class="quiet">The file gets bigger, but the photo does not look any sharper. PNG and WebP photos are saved as high-quality JPGs.</p>
+<PictureResult alt="" />
+
+<style>
+  #picture-input-status { overflow-wrap: anywhere }
+  #picture-input-status:empty { margin: 0 }
+</style>
+
+<script>
+  import "./client";
+</script>
