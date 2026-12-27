@@ -88,8 +88,8 @@ test("Your tools recovers from bad saved data", async ({ page }) => {
 
 test("searching for a planned tool says it is coming, not just 'no match'", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("searchbox").fill("pdf pages to pictures");
-  await expect(page.getByText(/coming soon: .*pdf to images/i).first()).toBeVisible();
+  await page.getByRole("searchbox").fill("organize pdf pages");
+  await expect(page.getByText(/coming soon: .*organize pdf/i).first()).toBeVisible();
 });
 
 test("Clear saved data removes tool counts and downloaded models, and nothing else", async ({ page }) => {
