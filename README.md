@@ -29,6 +29,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **ID card print**: Print the front and back at card size from photos or official PDFs, including PDFs that need a password.
 - **Remove photo details**: Remove hidden details like the location where a photo was taken.
 - **Remove image background**: Remove the background from a photo.
+- **Image to text**: Copy the printed English or Hindi words from a photo, scan or screenshot.
 
 ### PDFs
 
@@ -40,6 +41,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Compress PDF**: Make a PDF smaller, down to a size you choose such as 200 KB.
 - **PDF to images**: Save each page of a PDF as a JPG, PNG, or WebP picture at 72, 150, or 300 DPI.
 - **PDF to text**: Copy the words out of a PDF as plain text or Markdown, including from a PDF with a password.
+- **OCR PDF**: Make a scanned PDF searchable in English, Hindi or both, or save just its text.
 - **Organize PDF pages**: See every page, then reorder, turn, delete, or add pages, including blank ones.
 - **Flatten PDF**: Make filled forms and comments part of the page, so they can't be changed.
 - **Save pictures from a PDF**: Save the photos and pictures inside a PDF as image files.

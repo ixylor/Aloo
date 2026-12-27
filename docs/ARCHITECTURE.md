@@ -84,14 +84,15 @@ disposes of the late result when possible.
 | `mask` | C | Make, refine, and apply background masks | None | Remove image background |
 | `media` | C | Read audio and video, make GIFs, trim and re-encode audio, draw waveforms | FFmpeg 9.1 (LGPL-only build: no GPL or non-free parts) | Video to GIF, Trim audio |
 | `pdf` | C | Read JPEG information and write PDFs from images | None | Images to PDF |
-| `pdfedit` | C++ | Read and edit PDFs | qpdf, zlib, Zig's C++ exception runtime | Merge PDFs, Split PDF, Rotate PDF, Compress PDF, Organize PDF pages, Flatten PDF, Save pictures from a PDF |
+| `ocr` | C++ | Read printed text in pictures (English, Hindi) | Tesseract (LSTM reader only), Leptonica, Zig's C++ exception runtime | OCR PDF, Image to text |
+| `pdfedit` | C++ | Read and edit PDFs | qpdf, zlib, Zig's C++ exception runtime | Merge PDFs, Split PDF, Rotate PDF, Compress PDF, Organize PDF pages, Flatten PDF, Save pictures from a PDF, OCR PDF (invisible text layer) |
 | `pdfrender` | C++ | Draw PDF pages as pictures and read their text | PDFium (with Anti-Grain Geometry, Little CMS, OpenJPEG), FreeType, Abseil, Highway, fast_float, Dragonbox, ICU (character tables only), zlib, MozJPEG | PDF to images, PDF to text; any tool through the page drawer API below |
 | `qr` | C | Encode QR codes | Nayuki QR Code generator | QR code generator, Send files |
 
 The QR engine loads on demand from the page in both tools. Send files uses a browser worker
 for checksums.
 
-`scripts/build-wasm.mjs` builds `image`, `pdfedit`, `pdfrender` and `media` for `wasm32-wasi` with Zig.
+`scripts/build-wasm.mjs` builds `image`, `pdfedit`, `pdfrender`, `ocr` and `media` for `wasm32-wasi` with Zig.
 The other engines use `wasm32-freestanding` without a C library. Wrappers use the
 `alloo_alloc` and `alloo_free` exports to manage buffers in WebAssembly memory.
 The QR wrapper uses fixed input and output buffers exposed by the engine.
@@ -135,6 +136,31 @@ PDFium's own copy is overwritten when the document closes, which happens before 
 It is never stored, cached, logged or put into an error message. Only a PDF opened without a
 password stays open between calls (so page previews do not read the file again).
 
+## Text reader
+
+`engines/ocr` is Tesseract 5.5.6 and Leptonica 1.87.0 compiled to WebAssembly by `scripts/tesseract.mjs`
+(sources fetched and checked by `scripts/fetch-tesseract.mjs`; one file at a time, cached in
+`engines/ocr/build/obj-*`). Only the LSTM line reader (OEM 1) is built. C++ exceptions use WebAssembly
+exception handling, as in `pdfedit`. Its C interface is `engines/ocr/src/alloo_ocr.h` and its wrapper
+`engines/ocr/js/ocr.ts`: `init(languages, files)` ("eng", "hin" or "eng+hin"), then
+`recognize({ width, height, channels, data }, { dpi, layout })` returns the words (text, box, confidence,
+line, baseline) and the plain text; `hocr` gives hOCR. Every entry point checks its arguments and
+catches exceptions; a failed internal check or a trap closes the reader, and the wrapper sets it up
+again on the next call.
+
+The language files (tessdata_fast `eng` and `hin`) are fetched by `scripts/fetch-ocr-models.mjs`,
+checked, and served gzipped from `apps/web/public/models/ocr/` with `apps/web/src/generated/ocr-manifest.json`.
+`apps/web/src/workers/ocr-engine.ts` loads the engine and the files a choice needs inside a worker,
+only when reading starts. Files are kept in the Cache API (`alloo-ocr-<version>`) and checked with
+SHA-256 before each use. Pages show the size first (`apps/web/src/lib/ocr-download.ts`).
+
+OCR PDF (`apps/web/src/tools/ocr-pdf/worker.ts`) draws each page at 300 DPI with the page drawer in
+the same worker, reads it, and builds invisible text for it (`textLayerContent` in `apps/web/src/lib/ocr.ts`:
+render mode 3, each word stretched to its box). The page editor's `alloo_pdfedit_text_layer` adds that
+text over the original pages without changing their content, using a Type0 font made from Tesseract's
+glyphless font whose codes are UTF-16 and whose ToUnicode map gives them back, so English and Hindi copy
+and search correctly. A locked PDF keeps its password.
+
 ## Person finder
 
 In Remove image background, choose **Automatic for people** and press **Find the person**
@@ -169,7 +195,7 @@ static imports. The limits use multiples of 1,024 bytes.
 - The following pages have a total limit of 25 KiB gzipped and checks for WASM references
   in their HTML and scripts. Find file type, File checksum, Compare two files, Look inside
   a file, Split file, Join file parts, Zip files, Extract ZIP, Send files, Lock a file,
-  Unlock a file, Images to PDF, Merge PDFs, Split PDF, Rotate PDF, Organize PDF pages, Flatten PDF, Save pictures from a PDF, PDF to images, PDF to text, Remove image background,
+  Unlock a file, Images to PDF, OCR PDF, Image to text, Merge PDFs, Split PDF, Rotate PDF, Organize PDF pages, Flatten PDF, Save pictures from a PDF, PDF to images, PDF to text, Remove image background,
   and all Text and Everyday tools.
 
 The homepage check looks for WASM references in the HTML and for WASM or worker references in
@@ -184,6 +210,7 @@ The site ships no font files.
 | `archive` WASM | Less than 96 KiB raw |
 | `pdf` WASM | Less than 32 KiB raw |
 | `pdfedit` WASM | Less than 400 KiB gzipped |
+| `ocr` WASM (Tesseract; loaded only when reading starts; checked in `tests/performance/ocr-budget.test.ts`) | Less than 1 MiB gzipped |
 | `mask` WASM | Less than 64 KiB gzipped |
 | `qr` WASM | At most 64 KiB raw |
 | `image` WASM (checked in `tests/unit/jpeg-engine.test.ts`) | Less than 300 KiB gzipped |

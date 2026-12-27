@@ -10,6 +10,13 @@
 
 - Print ten cards per A4 sheet in two sizes, with three designs, an optional logo, a contact code, and cutting marks in the margins.
 - Not done: two-sided cards, background pictures, and files for a printing press.
+## OCR PDF and Image to text
+
+- OCR PDF: read the text in scanned pages (English, Hindi, or both) and save a searchable PDF with the same pages and invisible text over them, so words can be found, selected and copied (PDF to text then reads them), or save just the text. Pages that already have text are left alone unless you say otherwise. Progress per page and a Stop button. A locked PDF opens with its password and stays locked.
+- Image to text: copy the words from a photo, scan or screenshot, or save them as .txt.
+- New engine `ocr`: Tesseract 5.5.6 (LSTM reader only) and Leptonica 1.87.0 built for WebAssembly with Zig, about 760 KB gzipped. The language files (about 2.0 MB for English, 0.9 MB for Hindi, gzipped) download only when reading starts, after a size notice, and are kept on the device. Measured: a sparse A4 page at 300 DPI in about 0.5 s and a full page of small text (690 words) in about 6 s, as WebAssembly in Node on the development machine.
+- The page editor can add an invisible text layer to pages (`alloo_pdfedit_text_layer`).
+- Not done: handwriting, pages turned sideways or upside down in the scan (no automatic turning), skewed scans are not straightened, other languages, and reading pages in parallel. Hindi was checked only by loading and running its language file in tests; no Hindi page was read in a test. The native test was run on Windows only.
 
 ## Name stickers and address labels
 
