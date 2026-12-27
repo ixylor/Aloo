@@ -1,0 +1,19 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop accept="application/pdf,.pdf" action="Choose a PDF" />
+<p id="pdf-file" hidden></p>
+<form id="unlock-form" hidden>
+  <div id="unlock-ask">
+    <p><label for="unlock-password">Password of this PDF</label><br />
+    <input id="unlock-password" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" /></p>
+    <label><input id="unlock-show" type="checkbox" /> Show password</label>
+  </div>
+  <p><button type="submit" id="unlock-go" class="primary">Open</button></p>
+</form>
+<p id="unlock-status" role="status"></p>
+<section aria-label="Results" id="unlock-results" hidden></section>
+<p class="quiet">Type the password you were given; capital and small letters must match. Alloo never guesses passwords and does not keep the one you type. The unlocked copy opens without a password; your original file is not changed.</p>
+<script>
+  import "./client";
+</script>
