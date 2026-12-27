@@ -14,6 +14,18 @@ export function formByteRange(minKB: number, maxKB: number) {
   return { minBytes: Math.ceil(minKB * 1024), maxBytes: Math.floor(maxKB * 1000) };
 }
 
+const unitsPerInch = { cm: 2.54, mm: 25.4, inch: 1 };
+export type PhysicalUnit = keyof typeof unitsPerInch;
+
+export function toPixels<Size extends readonly [length: number, unit: PhysicalUnit, dpi: number]>(...size: Size) {
+  const [length, unit, dpi] = size;
+  if (!Number.isFinite(length) || length <= 0) throw new RangeError("Enter a width and height greater than zero.");
+  if (!Number.isFinite(dpi) || dpi <= 0) throw new RangeError("Enter a DPI greater than zero.");
+  const pixels = Math.round(length * dpi / unitsPerInch[unit]);
+  if (!Number.isSafeInteger(pixels) || pixels < 1) throw new RangeError("Choose a size that makes at least one pixel.");
+  return pixels;
+}
+
 type PresetDimensions = [
   id: string, name: string, kind: FormPreset["kind"],
   widthPx: number, heightPx: number, minKB: number, maxKB: number,
