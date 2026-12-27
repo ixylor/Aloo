@@ -14,7 +14,7 @@ const go = search.querySelector<HTMLButtonElement>(".go")!;
 const status = document.querySelector<HTMLElement>("#search-status")!;
 const order: Record<string, string[]> = {
   image: ["photo-for-forms", "compress-image", "images-to-pdf", "resize-image", "convert-image", "remove-background"],
-  pdf: ["compress-pdf", "merge-pdf", "unlock-pdf", "pdf-to-word", "split-pdf", "protect-pdf"],
+  pdf: ["compress-pdf", "merge-pdf", "unlock-pdf", "pdf-to-word", "split-pdf", "sign-pdf"],
 };
 const opensEmpty = (id: string) => id === "id-card-print" || id === "redact-pdf";
 let file: File | undefined;

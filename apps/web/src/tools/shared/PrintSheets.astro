@@ -9,7 +9,7 @@ const { id } = Astro.props;
 <style is:global>
   @media print {
     [data-print-sheet] {
-      display: block; width: var(--sheet-width); height: var(--sheet-height);
+      display: block; width: var(--sheet-width); height: var(--sheet-height); max-width: none;
       break-inside: avoid; print-color-adjust: exact;
     }
     [data-print-sheet] + [data-print-sheet] { break-before: page }

@@ -27,7 +27,7 @@ import Calculator from "../shared/Calculator.astro";
   #cash-count .cash-print-count { display: none }
   #cash-count .cash-expected { margin-block-start: .75rem }
   @media print {
-    body:has(#cash-count) > :not(main),
+    body:has(#cash-count) .side,
     main:has(#cash-count) > :not(#cash-count),
     #cash-count :is(input, .cash-expected, .cash-actions, .cash-difference) { display: none }
     body:has(#cash-count) { color: #000; background: #fff }

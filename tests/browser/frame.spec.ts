@@ -162,6 +162,20 @@ test("arrow keys move between the search box and the tools found", async ({ page
   await page.keyboard.press("ArrowUp"); await expect(page.getByLabel("Search tools")).toBeFocused();
 });
 
+test("paper gets the tool, not the sidebar, footer or related tools", async ({ page }) => {
+  await page.setViewportSize(wide);
+  for (const path of ["/cash-counter", "/emi-calculator", "/word-counter"]) {
+    await page.goto(path);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.getByRole("complementary"), path).toBeHidden();
+    await expect(page.getByRole("link", { name: "Licences" }), path).toBeHidden();
+    await expect(page.getByRole("region", { name: "Related tools" }), path).toBeHidden();
+    await expect(page.locator("main fieldset, main textarea").first(), path).toBeVisible();
+    expect((await page.locator("main").boundingBox())!.x, path).toBeLessThan(20);
+    await page.emulateMedia({ media: "screen" });
+  }
+});
+
 test("dark mode and reduced motion hold up", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.setViewportSize(wide);

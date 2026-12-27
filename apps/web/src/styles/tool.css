@@ -46,6 +46,12 @@
   .download { display: inline-flex; align-items: center; min-block-size: 44px; padding: .35rem .8rem; border: 1px solid; border-radius: 99px }
 }
 
+/* Paper gets the tool, not the page around it. */
+@media print {
+  .app:has(.tool-page), .app:has(.tool-page) .shell { display: block; min-block-size: 0; container-type: normal; background: none }
+  .app:has(.tool-page) :is(.side, .sheet-footer, .note), .tool-page [aria-label="Related tools"] { display: none }
+}
+
 @container (min-width: 760px) {
   .tool-page .tool-list { columns: 2; column-gap: 1.5rem }
   .tool-page .tool-list li { break-inside: avoid }

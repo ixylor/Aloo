@@ -21,9 +21,11 @@ export function onePdf<T>(route: string, info: HTMLElement, options: {
 }) {
   let current: { file: File; found: T } | undefined;
   let attempt = 0;
+  let help: HTMLElement | undefined;
 
   async function choose(file: File) {
     const run = ++attempt;
+    help?.remove();
     current = undefined;
     options.onChange(undefined);
     info.hidden = false;
@@ -52,7 +54,9 @@ export function onePdf<T>(route: string, info: HTMLElement, options: {
         const note = document.createElement("span");
         note.setAttribute("role", "status");
         bringFile(link, () => file, note);
-        info.append(" ", link, note);
+        help = document.createElement("p");
+        help.append(link, note);
+        info.after(help);
       }
     }
   }

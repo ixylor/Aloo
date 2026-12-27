@@ -3,7 +3,11 @@
 @media print {
   html:has(main > :is([data-print-only], [data-paper]):not([hidden])),
   body:has(main > :is([data-print-only], [data-paper]):not([hidden])),
-  body:has(main > :is([data-print-only], [data-paper]):not([hidden])) > main {
+  body:has(main > :is([data-print-only], [data-paper]):not([hidden])) .shell,
+  body:has(main > :is([data-print-only], [data-paper]):not([hidden])) main {
+    display: block;
+    min-block-size: 0;
+    border-radius: 0;
     margin: 0;
     padding: 0;
     max-inline-size: none;
@@ -11,8 +15,11 @@
     color: black;
     color-scheme: light;
   }
+  /* Browsers don't break a container across sheets. */
+  body:has(main > :is([data-print-only], [data-paper]):not([hidden])) { container-type: normal }
 
-  body:has(main > :is([data-print-only], [data-paper]):not([hidden])) > :not(main),
+  body:has(main > :is([data-print-only], [data-paper]):not([hidden])) > :not(.shell),
+  body:has(main > :is([data-print-only], [data-paper]):not([hidden])) .shell > :not(main),
   main:has(> [data-print-only]:not([hidden])) > :not([data-print-only]),
   main:has(> [data-paper]:not([hidden])) > :not([data-paper]) {
     display: none !important;

@@ -40,6 +40,8 @@ export function showFinishedFile(work: HTMLElement, link: HTMLAnchorElement, blo
   was.hidden = !original || said.includes("→");
   name.hidden = said.includes(link.download);
   result.prepend(name, size, was);
+  // These lines push the button down, so keep it in view for someone who just pressed the action.
+  if (document.activeElement === link) link.scrollIntoView({ block: "nearest" });
   let resize: HTMLAnchorElement | undefined;
   let resizeStatus: HTMLElement | undefined;
   if (result.dataset.state === "missed" && original?.type.startsWith("image/")) {
