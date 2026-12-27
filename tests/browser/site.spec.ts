@@ -91,3 +91,17 @@ test("searching for a planned tool says it is coming, not just 'no match'", asyn
   await page.getByRole("searchbox").fill("video to gif");
   await expect(page.getByText(/coming soon: .*gif/i).first()).toBeVisible();
 });
+
+test("Clear saved data removes tool counts and downloaded models, and nothing else", async ({ page }) => {
+  await page.goto("/word-counter");
+  await page.evaluate(async () => {
+    for (const name of ["alloo-model-test", "alloo:test", "other-site-data"]) {
+      await (await caches.open(name)).put("/x", new Response("x"));
+    }
+  });
+  expect(await page.evaluate(() => localStorage.getItem("alloo:usage"))).not.toBeNull();
+  await page.getByRole("button", { name: "Clear saved data" }).click();
+  await expect(page.getByText("Saved data cleared.")).toBeVisible();
+  expect(await page.evaluate(() => caches.keys())).toEqual(["other-site-data"]);
+  expect(await page.evaluate(() => localStorage.getItem("alloo:usage"))).toBeNull();
+});

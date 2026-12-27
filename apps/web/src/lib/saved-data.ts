@@ -51,7 +51,7 @@ export async function clearSavedData() {
     })];
   });
   if ("caches" in window) {
-    for (const key of await caches.keys()) if (key.startsWith("alloo:")) deletions.push(caches.delete(key).then(() => {}));
+    for (const key of await caches.keys()) if (/^alloo[:-]/.test(key)) deletions.push(caches.delete(key).then(() => {}));
   }
   await Promise.all(deletions);
 }
