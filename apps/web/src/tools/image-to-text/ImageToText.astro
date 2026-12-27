@@ -1,0 +1,39 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop action="Choose a photo or screenshot" />
+<p id="image-file" hidden></p>
+<fieldset id="image-text-options">
+  <legend>Options</legend>
+  <label>Language of the text
+    <select id="image-text-language">
+      <option value="eng">English</option>
+      <option value="hin">Hindi</option>
+      <option value="eng+hin">English + Hindi</option>
+    </select>
+  </label>
+</fieldset>
+<p id="image-text-notice" class="quiet"></p>
+<p><button type="button" id="image-text-go" class="primary" disabled>Read the text</button></p>
+<p id="image-text-status" role="status"></p>
+<section aria-label="Text" id="image-text-result" hidden>
+  <label for="image-text-output">Text from the picture</label>
+  <textarea id="image-text-output" rows="12" spellcheck="false"></textarea>
+  <p class="image-text-actions">
+    <button type="button" id="image-text-copy">Copy text</button>
+    <a id="image-text-download" class="download" href="#" download>Download</a>
+  </p>
+</section>
+<p class="quiet">The picture is read on this device. Sharp, straight, well-lit pictures of printed text read best; handwriting is not read.</p>
+<style>
+  #image-text-options label { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; min-block-size: 2rem }
+  #image-text-output {
+    display: block; inline-size: 100%; box-sizing: border-box; min-block-size: 12rem; margin-block: .25rem .5rem;
+    padding: .6rem .75rem; font: inherit; color: inherit; background: var(--quiet); border: 1.5px solid var(--line);
+    border-radius: .75rem; resize: vertical;
+  }
+  .image-text-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center }
+</style>
+<script>
+  import "./client";
+</script>
