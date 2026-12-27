@@ -1,0 +1,17 @@
+.image-edit-sliders {
+  display: grid;
+  gap: .35rem 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--slider-width, 15rem)), 1fr));
+}
+.image-edit-slider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--slider-value-width, 4ch);
+  column-gap: .5rem;
+  align-items: center;
+}
+.image-edit-slider label { grid-column: 1 / -1 }
+.image-edit-slider input { inline-size: 100%; min-inline-size: 0; margin-inline: 0 }
+.image-edit-slider span { text-align: end; font-variant-numeric: tabular-nums }
+.image-edit-preview { margin-block-start: 1rem }
+.image-edit-preview img { display: block; max-inline-size: 100%; max-block-size: 24rem; object-fit: contain }
+#image-results .result, #image-status { overflow-wrap: anywhere }

@@ -12,6 +12,7 @@ import { inspectResize, resize } from "./resize-image";
 import { openCrop, saveCrop } from "./crop-image";
 import { openTurnPreview, saveTurn, type TurnRequest } from "./rotate-flip-image";
 import type { AdjustRequest } from "./adjust-image";
+import type { WatermarkRequest, WatermarkSettings } from "./watermark-image";
 import type { Adjustments } from "../lib/adjust";
 import type { CropRect } from "../tools/shared/crop-frame";
 import type { ResizeRequest } from "../tools/resize-image/settings";
@@ -36,6 +37,7 @@ serveTasks<{
   openCrop: File; saveCrop: CropRect;
   openTurnPreview: File; saveTurn: TurnRequest;
   openAdjustPreview: File; previewAdjustment: Adjustments; saveAdjustment: AdjustRequest;
+  openWatermarkPreview: File; previewWatermark: WatermarkSettings; saveWatermark: WatermarkRequest;
   convert: { file: File; type: ImageFormat | "image/avif" };
   removeDetails: File;
 }>(worker, {
@@ -55,6 +57,15 @@ serveTasks<{
   },
   async saveAdjustment(request, context) {
     return (await import("./adjust-image")).saveAdjustment(request, context);
+  },
+  async openWatermarkPreview(file, context) {
+    return (await import("./watermark-image")).openWatermarkPreview(file, context);
+  },
+  async previewWatermark(settings, context) {
+    return (await import("./watermark-image")).previewWatermark(settings, context);
+  },
+  async saveWatermark(request, context) {
+    return (await import("./watermark-image")).saveWatermark(request, context);
   },
 
   async convert({ file, type }, { signal }) {

@@ -1,5 +1,11 @@
 # Changelog
 
+## Watermark image
+
+- Add text or a picture to a batch of JPG, PNG, or WebP photos. Set the place, size, strength, and angle, or repeat the mark across each photo. Text uses the device's fonts and picture marks keep their see-through areas.
+- Preview the first photo as you work. Save the photos in their original file types individually or in a ZIP. Text and settings stay on the page.
+- Not done: GIF and BMP photos, several different marks on one photo, and saved presets.
+
 ## Adjust image
 
 - Change brightness, contrast, and colour, blur or sharpen a batch of photos, or make them black and white. Compare the first photo with its original as you work.

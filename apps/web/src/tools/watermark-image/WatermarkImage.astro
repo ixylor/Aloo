@@ -1,0 +1,74 @@
+---
+import { markSpots } from "../../lib/watermark";
+import { imageFormats } from "../compress-image/types";
+import ImageDrop from "../shared/ImageDrop.astro";
+import ImageBatchResults from "../shared/ImageBatchResults.astro";
+import "../shared/image-edit.css";
+
+const accept = imageFormats.join(",");
+const sliders = [
+  { id: "mark-size", label: "Size", min: 5, max: 100, value: 25, unit: "%" },
+  { id: "mark-strength", label: "Strength", min: 5, max: 100, value: 60, unit: "%" },
+  { id: "mark-angle", label: "Angle", min: -90, max: 90, value: 0, unit: "°" },
+];
+---
+<ImageDrop multiple {accept} />
+<fieldset id="watermark-settings" disabled>
+  <legend>Watermark settings</legend>
+  <div class="mark-fields">
+    <label for="mark-kind">Watermark</label>
+    <select id="mark-kind">
+      <option value="text">Text</option>
+      <option value="picture">Picture</option>
+    </select>
+    <div id="mark-text-fields" class="mark-fields">
+      <label for="mark-text">Text</label>
+      <input type="text" id="mark-text" maxlength="100" autocomplete="off" dir="auto" />
+      <label for="mark-colour">Text colour</label>
+      <select id="mark-colour">
+        <option value="#ffffff">White</option>
+        <option value="#000000">Black</option>
+        <option value="own">Own colour</option>
+      </select>
+      <div id="mark-own-colour-field" hidden>
+        <label for="mark-own-colour">Own colour</label>
+        <input type="color" id="mark-own-colour" value="#ffffff" />
+      </div>
+    </div>
+    <div id="mark-picture-field" class="mark-fields" hidden>
+      <label for="mark-picture">Choose a logo or picture</label>
+      <input type="file" id="mark-picture" {accept} />
+    </div>
+    <label for="mark-spot">Place</label>
+    <select id="mark-spot">
+      {markSpots.map((spot) => (
+        <option value={spot} selected={spot === "bottom-right"}>
+          {spot[0].toUpperCase() + spot.slice(1).replace("-", " ")}
+        </option>
+      ))}
+    </select>
+  </div>
+  <div class="image-edit-sliders">
+    {sliders.map(({ id, label, min, max, value, unit }) => (
+      <div class="image-edit-slider">
+        <label for={id}>{label}</label>
+        <input type="range" {id} {min} {max} {value} data-unit={unit} />
+        <span data-value={id} aria-hidden="true">{value}{unit}</span>
+      </div>
+    ))}
+  </div>
+  <label><input type="checkbox" id="mark-repeat" /> Repeat across the photo</label>
+</fieldset>
+<div id="watermark-preview" class="image-edit-preview" hidden>
+  <img alt="Preview" />
+</div>
+<ImageBatchResults />
+<script>
+  import "./client";
+</script>
+<style>
+  .mark-fields { display: grid; justify-items: start; gap: .3rem }
+  .mark-fields select, .mark-fields input { min-inline-size: 0; max-inline-size: 100% }
+  #mark-text { inline-size: min(100%, 28rem) }
+  .image-edit-sliders { --slider-width: 12rem; --slider-value-width: 5ch; margin-block: .75rem }
+</style>
