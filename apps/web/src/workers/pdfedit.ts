@@ -5,6 +5,7 @@ import { createEngineLoader } from "../../../../packages/engine-loader/src/index
 import manifest from "../generated/wasm-manifest.json";
 import { maxMergeFiles, maxParts, maxPdfTotalBytes } from "../lib/pdf-pages";
 import { loadArchive } from "./archive-engine";
+import { compressPdf, type PdfPreset } from "../lib/pdf-compress";
 import type { LockState, PageChoice, PdfDetails, PdfEditEngine, Turn } from "../../../../engines/pdfedit/js/pdfedit";
 
 export interface InspectRequest { file: File }
@@ -24,6 +25,12 @@ export interface ProtectRequest { file: File; password: string; print: boolean; 
 export interface RepairReply extends PdfReply { index: boolean; other: boolean }
 export type DetailsReply = PdfDetails;
 export interface RemoveDetailsRequest { file: File; thumbnails: boolean }
+/** Make a PDF smaller: to at most `targetBytes`, or with a preset when there is no target. */
+export interface CompressPdfRequest { file: File; targetBytes?: number; preset: PdfPreset }
+export interface CompressPdfReply extends PdfReply {
+  keptOriginal: boolean; hitTarget: boolean; alreadyUnder: boolean;
+  pictures: number; changed: number; quality: number | null; dpi: number | null;
+}
 export type SplitReply =
   | { zip: Blob; files: number; milliseconds: number }
   | { parts: { name: string; blob: Blob; pages: number }[]; milliseconds: number };
@@ -37,6 +44,15 @@ function loadEngine(signal: AbortSignal) {
     const response = await fetch(manifest.pdfedit, { signal });
     if (!response.ok) throw new Error("The PDF tool could not be loaded. Check your connection and try again.");
     return createPdfEditEngine(await response.arrayBuffer());
+  }, { signal });
+}
+
+function loadJpeg(signal: AbortSignal) {
+  return engines.load("image", async ({ signal }) => {
+    const { createJpegEngine } = await import("../../../../engines/image/js/jpeg");
+    const response = await fetch(manifest.image, { signal });
+    if (!response.ok) throw new Error("The PDF tool could not be loaded. Check your connection and try again.");
+    return createJpegEngine(await response.arrayBuffer());
   }, { signal });
 }
 
@@ -91,8 +107,18 @@ function choicesFor(document: number, pages: number[], total: number): PageChoic
 serveTasks<{
   inspect: InspectRequest; merge: MergeRequest; pages: PagesRequest; rotate: RotateRequest; split: SplitRequest;
   lockState: FileRequest; unlock: UnlockRequest; protect: ProtectRequest; repair: FileRequest;
-  details: FileRequest; removeDetails: RemoveDetailsRequest;
+  details: FileRequest; removeDetails: RemoveDetailsRequest; compress: CompressPdfRequest;
 }>(worker, {
+  async compress({ file, targetBytes, preset }, { signal, progress }): Promise<CompressPdfReply> {
+    const started = performance.now();
+    const { engine, data } = await bytesOf(file, signal);
+    const jpeg = await loadJpeg(signal);
+    const result = await compressPdf(engine, jpeg, data, { targetBytes, preset, signal, progress });
+    const { bytes, ...rest } = result;
+    return { ...rest, blob: pdfBlob(bytes), milliseconds: performance.now() - started };
+  },
+
+
   async lockState({ file }, { signal }): Promise<LockReply> {
     const { engine, data } = await bytesOf(file, signal);
     return { state: engine.lockState(data) };
