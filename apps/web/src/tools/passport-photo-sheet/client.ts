@@ -1,10 +1,10 @@
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import { maxCopies, maxPeople, maxSheets, papers, photoSheetLayout, photoSizes, type Size } from "../../lib/photo-sheet";
 import { takeFile } from "../../lib/saved-data";
-import { save } from "../../lib/save";
 import { cropRect, drawCropFrame, facePosition, listenForCropFrame, type Position } from "../shared/crop-frame";
 import { listenForImages } from "../shared/image-client";
-import type { PersonPhoto, SheetExport, SheetRequest, SheetResult } from "./types";
+import { sheetOutput, sheetWorker } from "../shared/sheet-output";
+import type { PersonPhoto, SheetRequest, SheetResult } from "./types";
 
 const settings = document.querySelector<HTMLFieldSetElement>("#sheet-settings")!;
 const photoSize = document.querySelector<HTMLSelectElement>("#sheet-photo-size")!;
@@ -33,10 +33,8 @@ const print = document.querySelector<HTMLButtonElement>("#sheet-print-button")!;
 const jpg = document.querySelector<HTMLButtonElement>("#sheet-jpg")!;
 const pdf = document.querySelector<HTMLButtonElement>("#sheet-pdf")!;
 const actionStatus = document.querySelector<HTMLElement>("#sheet-action-status")!;
-const printPages = document.querySelector<HTMLElement>("#sheet-print")!;
-// The page's security policy blocks added <style> elements; a constructed style sheet is allowed.
-const pageRule = new CSSStyleSheet();
-document.adoptedStyleSheets.push(pageRule);
+const worker = sheetWorker(() => new Worker(new URL("../../workers/passport-photo-sheet.ts", import.meta.url), { type: "module" }));
+const outputView = sheetOutput({ preview, print, jpg, pdf, actionStatus, startWorker: worker.start, filename: "photo-sheet" });
 
 interface Person {
   file: File;
@@ -52,29 +50,11 @@ interface Person {
 const people: Person[] = [];
 const queue: File[] = [];
 const lifetime = new AbortController();
-let worker: Worker | undefined;
 let loading = false;
 let pickedFiles = false;
 let adjusting: Person | undefined;
 let timer: ReturnType<typeof setTimeout>;
 let preparing: AbortController | undefined;
-let action: AbortController | undefined;
-let current: SheetResult | undefined;
-let urls: string[] = [];
-
-function startWorker() {
-  if (!worker) {
-    const port = new Worker(new URL("../../workers/passport-photo-sheet.ts", import.meta.url), { type: "module" });
-    const reset = () => {
-      port.terminate();
-      if (worker === port) worker = undefined;
-    };
-    port.addEventListener("error", reset, { once: true });
-    port.addEventListener("messageerror", reset, { once: true });
-    worker = port;
-  }
-  return worker;
-}
 
 function ownSize(group: HTMLElement): Size {
   const [width, height] = group.querySelectorAll<HTMLInputElement>("input");
@@ -85,22 +65,11 @@ function selectedPhoto(): Size {
   return photoSize.value === "own" ? ownSize(ownPhoto) : photoSizes[photoSize.value as keyof typeof photoSizes];
 }
 
-function lockActions(disabled: boolean) {
-  print.disabled = jpg.disabled = pdf.disabled = disabled;
-}
-
 function clearResult() {
   clearTimeout(timer);
   preparing?.abort();
-  action?.abort();
-  current = undefined;
-  lockActions(true);
-  preview.hidden = progress.hidden = warning.hidden = actionStatus.hidden = true;
-  preview.removeAttribute("src");
-  printPages.replaceChildren();
-  pageRule.replaceSync("");
-  for (const url of urls) URL.revokeObjectURL(url);
-  urls = [];
+  outputView.clear();
+  progress.hidden = warning.hidden = true;
 }
 
 function showError(message: string) {
@@ -159,24 +128,11 @@ async function prepare(request: SheetRequest) {
   progress.value = 0;
   progress.hidden = false;
   try {
-    const output = await runTask<SheetResult>(startWorker(), "render", request, {
+    const output = await runTask<SheetResult>(worker.start(), "render", request, {
       signal, onProgress: (value) => { progress.value = value; },
     });
     if (signal.aborted) return;
-    urls = output.sheets.map((blob) => URL.createObjectURL(blob));
-    preview.src = urls[0];
-    preview.hidden = false;
-    const { width, height } = output.paper;
-    printPages.style.setProperty("--sheet-width", `${width}mm`);
-    printPages.style.setProperty("--sheet-height", `${height}mm`);
-    pageRule.replaceSync(`@page { size: ${width}mm ${height}mm; margin: 0; }`);
-    printPages.replaceChildren(...urls.map((src) => {
-      const image = document.createElement("img");
-      image.alt = "";
-      image.dataset.printSheet = "";
-      image.src = src;
-      return image;
-    }));
+    outputView.show(output);
     if (output.unchangedBackdrops.length) {
       warning.textContent = `Could not change the background for ${output.unchangedBackdrops.join(", ")}. Use a photo with a plain backdrop.`;
       warning.hidden = false;
@@ -186,9 +142,7 @@ async function prepare(request: SheetRequest) {
         "Some people did not fit on the first sheet. Enter copies to include them."].filter(Boolean).join(" ");
       warning.hidden = false;
     }
-    current = output;
     result.dataset.state = "done";
-    lockActions(false);
   } catch (error) {
     if (!signal.aborted) showError((error as Error).message);
   } finally {
@@ -262,7 +216,7 @@ async function add(files: FileList | File[]) {
     const file = queue.shift()!;
     opening.textContent = `Opening ${file.name}…`;
     try {
-      const image = await runTask<Size & { blob: Blob }>(startWorker(), "preview", file, { signal });
+      const image = await runTask<Size & { blob: Blob }>(worker.start(), "preview", file, { signal });
       if (!signal.aborted) addPerson(file, image);
     } catch (error) {
       if (!signal.aborted) fileError(`${file.name}: ${(error as Error).message}`);
@@ -320,49 +274,6 @@ dialog.addEventListener("close", () => {
   cropImage.removeAttribute("src");
 });
 
-function actionMessage(message: string) {
-  actionStatus.textContent = message;
-  actionStatus.hidden = !message;
-}
-
-async function useSheets(use: (output: SheetResult, signal: AbortSignal) => void | Promise<void>) {
-  if (!current) return;
-  action?.abort();
-  const controller = new AbortController();
-  action = controller;
-  const { signal } = controller;
-  lockActions(true);
-  actionMessage("");
-  try {
-    await use(current, signal);
-  } catch (error) {
-    if (!signal.aborted) actionMessage((error as Error).message);
-  } finally {
-    if (!signal.aborted) lockActions(false);
-  }
-}
-
-print.addEventListener("click", () => void useSheets(async (_, signal) => {
-  const images = printPages.querySelectorAll("img");
-  await Promise.all(Array.from(images, (image) => image.decode()));
-  if (!signal.aborted) window.print();
-}));
-
-async function download(output: SheetResult, format: SheetExport["format"], signal: AbortSignal) {
-  actionMessage(format === "pdf" ? "Preparing PDF…" : "Packing JPGs…");
-  const request: SheetExport = { paper: output.paper, sheets: output.sheets, format };
-  const blob = await runTask<Blob>(startWorker(), "export", request, { signal });
-  if (!signal.aborted) {
-    save(blob, `photo-sheet.${format}`);
-    actionMessage("");
-  }
-}
-
-jpg.addEventListener("click", () => void useSheets((output, signal) => {
-  if (output.sheets.length === 1) save(output.sheets[0], "photo-sheet.jpg");
-  else return download(output, "zip", signal);
-}));
-pdf.addEventListener("click", () => void useSheets((output, signal) => download(output, "pdf", signal)));
 settings.addEventListener("input", () => {
   ownPhoto.hidden = photoSize.value !== "own";
   ownPaper.hidden = paperSize.value !== "own";
@@ -380,6 +291,6 @@ window.addEventListener("pagehide", (event) => {
   if (event.persisted) return;
   lifetime.abort();
   clearResult();
-  worker?.terminate();
+  worker.stop();
   for (const { url } of people) URL.revokeObjectURL(url);
 });

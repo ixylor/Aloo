@@ -1,0 +1,130 @@
+---
+import PrintSheets from "../shared/PrintSheets.astro";
+import PrintSizeNote from "../shared/PrintSizeNote.astro";
+---
+
+<p class="quiet">Choose, drop, or paste a photo into each side you want to print.</p>
+<div id="card-list"></div>
+<button id="card-add" type="button">Add another card</button>
+<template id="card-template">
+  <fieldset class="card">
+    <legend></legend>
+    <div class="card-sides">
+      {([["front", "Front of the card"], ["back", "Back of the card (if it has one)"]] as const).map(([side, title]) => (
+        <div data-side={side}>
+          <label class="drop card-drop">
+            {title}
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" />
+          </label>
+          <p data-file-status role="status" hidden></p>
+          <p data-file-error class="result" data-state="error" role="alert" hidden></p>
+          <div class="card-actions" data-edit hidden>
+            <button type="button" data-turn>Turn {side}</button>
+            <button type="button" data-adjust>Adjust {side}</button>
+          </div>
+        </div>
+      ))}
+    </div>
+    <p data-needs-front class="quiet" role="status" hidden>Add the front of this card to print it.</p>
+    <div class="card-actions options">
+      <label>Copies <input data-copies type="number" min="1" max="50" step="1" value="1" required /></label>
+      <button type="button" data-remove></button>
+    </div>
+  </fieldset>
+</template>
+
+<fieldset id="card-settings">
+  <legend>Sheet settings</legend>
+  <div class="options">
+    <label>Paper
+      <select id="card-paper">
+        <option value="a4">A4</option>
+        <option value="4x6">4 × 6 inches</option>
+        <option value="5x7">5 × 7 inches</option>
+        <option value="own">Own size</option>
+      </select>
+    </label>
+    <div id="card-own-paper" class="options" hidden>
+      <label>Paper width (mm) <input type="number" min="0.1" step="any" value="210" /></label>
+      <label>Paper height (mm) <input type="number" min="0.1" step="any" value="297" /></label>
+    </div>
+    <label>Layout
+      <select id="card-layout" aria-describedby="card-flip-help">
+        <option value="beside">Front and back together</option>
+        <option value="twoSided">Print on both sides</option>
+      </select>
+    </label>
+    <label class="card-check"><input id="card-bw" type="checkbox" /> Black and white</label>
+    <label class="card-check"><input id="card-brighten" type="checkbox" /> Brighten grey scans</label>
+    <label class="card-check"><input id="card-lines" type="checkbox" checked /> Cutting lines</label>
+  </div>
+  <p id="card-flip-help" class="quiet" hidden>Choose “Flip on the long edge” in the printer window.</p>
+</fieldset>
+
+<dialog id="card-adjust" aria-labelledby="card-adjust-title" aria-describedby="card-adjust-help">
+  <h2 id="card-adjust-title"></h2>
+  <p id="card-adjust-help">Move each corner to the edge of the card. Use the arrow keys to move it by a little. Hold Shift to move it farther.</p>
+  <div class="card-corner-area">
+    <div id="card-corner-photo">
+      <img alt="" draggable="false" />
+      <canvas aria-hidden="true"></canvas>
+      {["Top left corner", "Top right corner", "Bottom right corner", "Bottom left corner"].map((name) =>
+        <button type="button" class="card-corner" aria-label={name} />)}
+    </div>
+  </div>
+  <p id="card-corner-error" role="status"></p>
+  <div class="card-actions">
+    <button id="card-reset" type="button">Use the whole photo</button>
+    <button id="card-done" class="primary" type="button">Done</button>
+  </div>
+</dialog>
+
+<section id="card-result" class="result" aria-label="Result" hidden>
+  <p id="card-status" role="status"></p>
+  <progress id="card-progress" max="1" aria-label="Preparing pages" hidden></progress>
+  <img id="card-preview" alt="First page preview" hidden />
+  <div class="card-actions">
+    <button id="card-print" class="primary" type="button" aria-describedby="card-print-help" disabled>Print</button>
+    <button id="card-jpg" class="download" type="button" disabled>Download JPG</button>
+    <button id="card-pdf" class="download" type="button" disabled>Download PDF</button>
+  </div>
+  <PrintSizeNote id="card-print-help" />
+  <p id="card-action-status" role="status" hidden></p>
+</section>
+<PrintSheets />
+
+<p>Only print a card with its owner's permission. This makes a paper copy, not an official card.</p>
+<p>For Aadhaar: UIDAI has said plastic (PVC) cards made by shops are not valid. The holder can order the official PVC card on uidai.gov.in.</p>
+
+<style>
+  .card, #card-settings { margin-block: .75rem }
+  .card-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: .5rem }
+  .card-sides > div { min-inline-size: 0; overflow-wrap: anywhere }
+  .card-drop { gap: .3rem; min-block-size: 0; margin-block: .5rem; padding: .5rem }
+  .card-drop input { inline-size: 100%; min-inline-size: 0 }
+  .card-actions { display: flex; flex-wrap: wrap; gap: .5rem }
+  .card > .card-actions { margin-block-start: .75rem }
+  .options [data-copies] { inline-size: 5rem }
+  .options .card-check { display: inline-flex; align-items: center; gap: .4rem; min-block-size: 44px }
+  .card-check input { inline-size: auto; min-block-size: auto }
+  #card-preview { display: block; max-inline-size: 100%; max-block-size: 420px; margin-block: .75rem }
+  #card-adjust { inline-size: min(38rem, calc(100% - 1rem)); border: 1px solid var(--line); border-radius: 14px }
+  .card-corner-area { padding: 24px }
+  #card-corner-photo { position: relative; margin-inline: auto }
+  #card-corner-photo img { position: absolute; left: 50%; top: 50%; max-inline-size: none; user-select: none }
+  #card-corner-photo canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none }
+  .card-corner {
+    position: absolute; transform: translate(-50%, -50%); touch-action: none;
+    inline-size: 44px; block-size: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent;
+  }
+  .card-corner:hover { background: transparent }
+  .card-corner::after {
+    content: ""; display: block; margin: auto; inline-size: 14px; block-size: 14px;
+    border: 2px solid #1a1b4b; border-radius: 50%; background: var(--accent);
+  }
+  #card-corner-error { color: light-dark(#92211b, #ffc3be); min-block-size: 1.5em }
+</style>
+
+<script>
+  import "./client";
+</script>

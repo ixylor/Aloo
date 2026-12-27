@@ -48,7 +48,8 @@ const planned: ToolDetails[] = [
   ["rotate-flip-image", "Rotate or flip image", "Turn or mirror one or more photos.", "images", "rotate turn flip mirror sideways upside down straighten orientation", "image", "image", "none", true, false, "crop-image resize-image"],
   ["image-color-picker", "Photo colour picker", "Pick a colour from a photo and see its main colours.", "images", "color colour picker eyedropper palette hex photo swatch", "image", "text", "none", false, false, "color-converter crop-image"],
   ["photo-for-forms", "Photo for forms", "Size a passport photo or signature for an exam or job form.", "images", "passport signature exam ssc upsc pan kb ibps", "image", "jpg", "image", false, true, "passport-photo-sheet compress-image crop-image resize-image"],
-  ["passport-photo-sheet", "Passport photo sheet", "Print true-size passport photos on a sheet you can cut.", "images", "passport photo sheet print 4x6 a4 35x45 studio photoshop stamp visa size copies cyber cafe csc", "image", "jpg pdf zip", "pdf", true, true, "photo-for-forms remove-background images-to-pdf"],
+  ["passport-photo-sheet", "Passport photo sheet", "Print true-size passport photos on a sheet you can cut.", "images", "passport photo sheet print 4x6 a4 35x45 studio photoshop stamp visa size copies cyber cafe csc", "image", "jpg pdf zip", "pdf", true, true, "photo-for-forms remove-background images-to-pdf id-card-print"],
+  ["id-card-print", "ID card print", "Straighten and print photos of the front and back of an ID card at card size.", "images", "id card print aadhaar aadhar pan voter ayushman ration licence front back pvc a4 xerox photocopy csc cyber cafe", "image", "jpg pdf zip", "pdf", true, true, "passport-photo-sheet images-to-pdf photo-for-forms"],
   ["remove-exif", "Remove photo details", "Remove hidden details like the location where a photo was taken.", "images", "exif metadata gps location privacy", "image", "image", "binary", true, false, "convert-image compress-image"],
   ["file-type-detector", "Find file type", "Find out what kind of file you have, even if its name looks wrong.", "files", "extension signature identify mime what file is this wrong unknown format magic", "file", "file-type", "binary", true, true, "checksum hex-viewer"],
   ["checksum", "File checksum", "Make a checksum to check whether a file has changed.", "files", "sha256 sha-256 sha-1 sha-512 crc32 hash verify", "file", "text", "binary", true, false, "file-type-detector compare-files encrypt-file"],
@@ -106,7 +107,7 @@ function makeTool(details: ToolDetails, status: ToolMeta["status"]): ToolMeta {
 
 export const tools = [
   ...[...planned, ...soon].map((details) => makeTool(details,
-    ["compress-image", "photo-for-forms", "passport-photo-sheet", "resize-image", "crop-image", "rotate-flip-image", "image-color-picker", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files", "hex-viewer", "split-file", "join-files", "encrypt-file", "decrypt-file",
+    ["compress-image", "photo-for-forms", "passport-photo-sheet", "id-card-print", "resize-image", "crop-image", "rotate-flip-image", "image-color-picker", "convert-image", "remove-exif", "checksum", "file-type-detector", "compare-files", "hex-viewer", "split-file", "join-files", "encrypt-file", "decrypt-file",
       "word-counter", "case-converter", "json-formatter", "csv-to-json", "json-to-csv", "base64", "url-encode",
       "remove-duplicate-lines", "sort-text", "text-compare", "percentage-calculator", "age-calculator", "unit-converter", "color-converter",
       "password-generator", "uuid-generator", "qr-code-generator", "barcode-generator", "zip-files", "extract-zip", "images-to-pdf",

@@ -78,6 +78,8 @@ search.querySelector("form")!.addEventListener("submit", (event) => {
 matches.addEventListener("click", async (event) => {
   const link = (event.target as HTMLElement).closest("a");
   if (!link || !file) return;
+  // Card photos are opened in the tool so they never go through the stored handoff.
+  if (link.pathname === "/id-card-print") return;
   event.preventDefault();
   if (link.pathname === "/compress-image" && file.size > maxImageBytes) {
     say("This file is too large for Compress image (limit 25 MB).");

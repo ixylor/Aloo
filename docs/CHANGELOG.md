@@ -1,5 +1,11 @@
 # Changelog
 
+## ID card print
+
+- Arrange and straighten card photos at true size, together on one side or lined up for printing on both sides.
+- Share 300 DPI JPG, ZIP, PDF, and true-size printing with Passport photo sheet. Card photos stay on the device.
+- Not done: opening the official PDFs, finding the corners by itself, and rounded card corners. Sheets have not been measured on a real printer.
+
 ## Passport photo sheet
 
 - Added true-size photo sheets for printing and cutting, with per-person crops, copy counts, name and date strips, and plain backdrop changes.

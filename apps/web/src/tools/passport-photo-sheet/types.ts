@@ -1,5 +1,6 @@
 import type { Size } from "../../lib/photo-sheet";
 import type { Position } from "../shared/crop-frame";
+import type { SheetOutput } from "../shared/sheet-types";
 
 export interface PersonPhoto {
   file: File;
@@ -20,14 +21,6 @@ export interface SheetRequest {
   background: "keep" | "white" | "blue";
 }
 
-export interface SheetResult {
-  paper: Size;
-  sheets: Blob[];
+export interface SheetResult extends SheetOutput {
   unchangedBackdrops: string[];
-}
-
-export interface SheetExport {
-  paper: Size;
-  sheets: Blob[];
-  format: "pdf" | "zip";
 }

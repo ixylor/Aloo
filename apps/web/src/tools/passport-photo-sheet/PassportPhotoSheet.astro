@@ -1,6 +1,8 @@
 ---
 import ImageDrop from "../shared/ImageDrop.astro";
 import CropPreview from "../shared/CropPreview.astro";
+import PrintSheets from "../shared/PrintSheets.astro";
+import PrintSizeNote from "../shared/PrintSizeNote.astro";
 ---
 
 <ImageDrop multiple action="Choose photos" />
@@ -82,10 +84,10 @@ import CropPreview from "../shared/CropPreview.astro";
     <button id="sheet-jpg" class="download" type="button" disabled>Download JPG</button>
     <button id="sheet-pdf" class="download" type="button" disabled>Download PDF</button>
   </div>
-  <p id="sheet-print-help" class="quiet">Choose the same paper in the printer window and set the scale to Actual size or 100%. Turn off Fit to page.</p>
+  <PrintSizeNote id="sheet-print-help" />
   <p id="sheet-action-status" role="status" hidden></p>
 </section>
-<div id="sheet-print" aria-hidden="true"></div>
+<PrintSheets id="sheet-print" />
 
 <style>
   .options label.sheet-check { display: inline-flex; align-items: center; gap: .4rem; min-block-size: 44px }
@@ -99,26 +101,8 @@ import CropPreview from "../shared/CropPreview.astro";
   .sheet-actions { display: flex; flex-wrap: wrap; gap: .5rem }
   #sheet-preview { display: block; max-inline-size: 100%; max-block-size: 420px; margin-block: .75rem }
   #sheet-file-errors { white-space: pre-line }
-  #sheet-print { display: none }
   #sheet-crop { max-inline-size: min(34rem, calc(100% - 2rem)); border: 1px solid var(--line); border-radius: 14px }
   .sheet-zoom { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; margin-block: .65rem }
-</style>
-
-<style is:global>
-  @media print {
-    html:has(#sheet-print), body:has(#sheet-print), body:has(#sheet-print) > main {
-      margin: 0; padding: 0; max-inline-size: none; background: white;
-    }
-    body:has(#sheet-print) > :not(main), body:has(#sheet-print) > main > :not(#sheet-print) {
-      display: none !important;
-    }
-    body:has(#sheet-print) #sheet-print { display: block }
-    #sheet-print [data-print-sheet] {
-      display: block; width: var(--sheet-width); height: var(--sheet-height);
-      break-inside: avoid; print-color-adjust: exact;
-    }
-    #sheet-print [data-print-sheet] + [data-print-sheet] { break-before: page }
-  }
 </style>
 
 <script>
