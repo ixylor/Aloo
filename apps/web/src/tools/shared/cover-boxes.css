@@ -1,0 +1,20 @@
+.cover-stage {
+  position: relative; inline-size: fit-content; max-inline-size: 100%; overflow: clip;
+  touch-action: none; user-select: none; cursor: crosshair; margin-block-end: .75rem;
+}
+.cover-stage .box-fill { position: absolute; pointer-events: none; background: black }
+.cover-stage[data-style=white] .box-fill { background: white }
+.cover-stage[data-preview] .box-fill { background: transparent }
+.cover-stage .box-control {
+  position: absolute; z-index: 1; min-block-size: 0; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: grab;
+  width: max(24px, var(--w)); height: max(24px, var(--h));
+  left: clamp(0px, calc(var(--x) + min(0px, (var(--w) - 24px) / 2)), calc(100% - max(24px, var(--w))));
+  top: clamp(0px, calc(var(--y) + min(0px, (var(--h) - 24px) / 2)), calc(100% - max(24px, var(--h))));
+  box-shadow: inset 0 0 0 1px white, 0 0 0 1px black;
+}
+.cover-stage .box-control:focus { z-index: 2; outline-offset: -3px }
+.cover-stage .box-handle {
+  position: absolute; bottom: 0; right: 0; width: 14px; height: 14px;
+  background: white; border: 1px solid black; cursor: nwse-resize;
+}
+.cover-list { display: flex; flex-wrap: wrap; gap: .35rem; padding: 0; list-style: none; margin-block-end: 0 }
