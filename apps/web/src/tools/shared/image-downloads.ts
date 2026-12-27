@@ -36,8 +36,8 @@ export function imageDownloadLinks() {
   };
 }
 
-export function imageDownloads(worker: ReturnType<typeof imageWorker>, status: HTMLElement,
-  currentSignal: () => AbortSignal | undefined) {
+export function imageDownloads(worker: Pick<ReturnType<typeof imageWorker>, "start">, status: HTMLElement,
+  currentSignal: () => AbortSignal | undefined, filename = () => "alloo-images.zip") {
   const zip = document.querySelector<HTMLElement>("#image-zip")!;
   const zipButton = zip.querySelector("button")!;
   const links = imageDownloadLinks();
@@ -70,7 +70,7 @@ export function imageDownloads(worker: ReturnType<typeof imageWorker>, status: H
       zipUrl ??= URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = zipUrl;
-      link.download = "alloo-images.zip";
+      link.download = filename();
       link.click();
       clearTimeout(zipExpiry);
       zipExpiry = setTimeout(releaseZipUrl, 60_000);

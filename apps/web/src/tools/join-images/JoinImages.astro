@@ -1,0 +1,40 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+import PictureResult from "../shared/PictureResult.astro";
+import SheetPhotoList from "../shared/SheetPhotoList.astro";
+---
+<ImageDrop multiple action="Choose pictures" />
+<p id="join-opening" role="status"></p>
+<p id="join-file-errors" class="result" data-state="error" role="alert" hidden></p>
+<SheetPhotoList prefix="join">
+  <Fragment slot="actions">
+    <button type="button" data-up>Move up</button>
+    <button type="button" data-down>Move down</button>
+  </Fragment>
+</SheetPhotoList>
+<fieldset id="join-settings">
+  <legend>How to join</legend>
+  <div class="sizes">
+    <label><input type="radio" name="direction" value="across" checked /> Side by side</label>
+    <label><input id="join-down" type="radio" name="direction" value="down" /> One below the other</label>
+  </div>
+  <div class="options">
+    <label>Gap (px) <input id="join-gap" type="number" min="0" max="200" value="10" required /></label>
+    <label>Gap colour <input id="join-colour" type="color" value="#ffffff" /></label>
+    <label>Save as
+      <select id="join-format">
+        <option value="jpg">JPG</option>
+        <option value="png">PNG</option>
+      </select>
+    </label>
+  </div>
+</fieldset>
+<PictureResult alt="Joined picture" />
+<style>
+  .options { margin-block-start: .6rem }
+  .options input { inline-size: 6rem }
+  #join-file-errors { white-space: pre-line; overflow-wrap: anywhere }
+</style>
+<script>
+  import "./client";
+</script>

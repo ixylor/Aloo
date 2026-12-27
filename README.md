@@ -15,6 +15,9 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Resize image**: Change the width and height of a photo.
 - **Convert image**: Change the file type of one or more pictures.
 - **Crop image**: Keep the part of the picture you want.
+- **Split a picture**: Cut a picture into numbered parts and download them individually or in a ZIP.
+- **Join pictures**: Arrange two to twenty pictures side by side or one below the other, and save as JPG or PNG.
+- **Round and shaped photos**: Make circles, ovals, rounded corners, hearts or stars, and save as PNG.
 - **Hide part of a picture**: Cover ID numbers, faces, addresses or number plates before sharing a picture.
 - **Rotate or flip image**: Turn or mirror photos, preview the changes, and save them individually or in a ZIP.
 - **Adjust image**: Change brightness, contrast, and colour, blur or sharpen photos, or make them black and white.

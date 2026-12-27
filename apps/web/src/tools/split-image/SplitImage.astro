@@ -1,0 +1,30 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+import PictureResult from "../shared/PictureResult.astro";
+---
+<ImageDrop action="Choose a picture" accept="image/jpeg,image/png,image/webp" />
+<p id="picture-input-status" role="status"></p>
+<fieldset id="split-settings">
+  <legend>Grid</legend>
+  <div class="sizes" role="group" aria-label="Quick choices">
+    <button type="button" data-grid="3 1">3 across</button>
+    <button type="button" data-grid="3 3">3 x 3</button>
+    <button type="button" data-grid="2 1">2 across</button>
+  </div>
+  <div class="options">
+    <label>Across <input id="split-across" type="number" min="1" max="10" value="3" required /></label>
+    <label>Down <input id="split-down" type="number" min="1" max="10" value="1" required /></label>
+  </div>
+  <label><input id="split-square" type="checkbox" /> Square parts</label>
+</fieldset>
+<PictureResult alt="Picture with numbered cut lines">
+  <p id="image-zip" hidden><button class="download" type="button">Download all (ZIP)</button></p>
+  <p id="split-order" class="quiet" hidden></p>
+</PictureResult>
+<style>
+  .options { margin-block: .6rem }
+  .options input { inline-size: 6rem }
+</style>
+<script>
+  import "./client";
+</script>

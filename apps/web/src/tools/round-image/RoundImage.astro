@@ -1,0 +1,39 @@
+---
+import CropPreview from "../shared/CropPreview.astro";
+import ImageDrop from "../shared/ImageDrop.astro";
+import PictureResult from "../shared/PictureResult.astro";
+---
+<ImageDrop action="Choose a photo" />
+<p id="picture-input-status" role="status"></p>
+<fieldset id="shape-settings">
+  <legend>Photo settings</legend>
+  <div class="options">
+    <label>Shape
+      <select id="shape-choice">
+        <option value="circle">Circle</option>
+        <option value="oval">Oval</option>
+        <option value="rounded">Rounded corners</option>
+        <option value="heart">Heart</option>
+        <option value="star">Star</option>
+      </select>
+    </label>
+    <label>Corners
+      <select id="shape-corners">
+        <option value="clear">See-through (PNG)</option>
+        <option value="white">White</option>
+        <option value="black">Black</option>
+      </select>
+    </label>
+    <label id="shape-radius-label" hidden>How round
+      <input id="shape-radius" type="range" min="0" max="50" value="15" />
+    </label>
+  </div>
+  <div id="shape-crop" hidden>
+    <p class="quiet" id="shape-crop-help">Drag the square or use the arrow keys to choose which part of the photo to keep.</p>
+    <CropPreview alt="Original photo" label="Move crop square" help="shape-crop-help" />
+  </div>
+</fieldset>
+<PictureResult alt="Shaped photo" />
+<script>
+  import "./client";
+</script>

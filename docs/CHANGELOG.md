@@ -1,5 +1,12 @@
 # Changelog
 
+## Split, join and shape pictures
+
+- Split a picture into numbered parts, choose square parts if needed, and save each part or the full set as a ZIP.
+- Join up to 20 pictures across or down. Change their order, set the gap and its colour, and save as JPG or PNG.
+- Make a circle, oval, rounded rectangle, heart or star. Save as PNG with see-through, white or black corners.
+- Not done: drawing your own shape, and several pictures at once in Split and Round.
+
 ## Shop rate list and photo check
 
 - Type prices and optional group headings, choose a design, and print an A4 list or save it as a PDF. Fit the page adjusts the text size and can use two columns. The list stays in the tab.

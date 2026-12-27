@@ -1,0 +1,11 @@
+<section class="result" id="picture-result" aria-label="Result" hidden>
+  <p id="picture-status" role="status"></p>
+  <progress aria-label="Preparing picture" max="1" hidden></progress>
+  <img alt={Astro.props.alt} hidden />
+  <div id="picture-downloads"></div>
+  <slot />
+</section>
+<style>
+  img { display: block; max-inline-size: 100%; max-block-size: 360px; width: auto; height: auto; margin-block: .75rem }
+  #picture-downloads { display: flex; gap: .5rem; flex-wrap: wrap }
+</style>
