@@ -1,5 +1,11 @@
 # Changelog
 
+## GST, loan, marks, amount in words, and cash tools
+
+- Add or remove GST, work out loan payments and interest, and convert marks or CGPA with the working shown.
+- Write rupee amounts in English and Hindi, or count notes and coins and print the count. Everything updates as you type on this device.
+- Not done: GST on several items in one bill, extra loan payments and changing interest rates, and saving a cash count. CGPA formulas differ by board, so the page shows the one it used.
+
 ## Any background for passport and form photos
 
 - Photo for forms can put a white background behind a person. Passport photo sheet offers white or light blue and can find each person on the sheet after one press. Plain backdrops change without the extra download.

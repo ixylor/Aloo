@@ -73,6 +73,11 @@ You can also make QR codes, do quick calculations, and send files to another dev
 
 - **UUID generator**: Make a random ID for a record or project.
 - **Percentage calculator**: Work out a percentage or see how much a number changed.
+- **GST calculator**: Add GST, take it out of a price, or see the tax split.
+- **EMI and interest calculator**: Work out monthly loan payments, simple interest, or compound interest.
+- **Marks and CGPA to percentage**: Turn grades into a percentage or work out a score with negative marking.
+- **Amount in words**: Write and copy rupee amounts in English and Hindi.
+- **Cash counter**: Add up notes and coins, check the count against an expected amount, and print it.
 - **Age calculator**: Find your age on any date in years, months, and days.
 - **Unit converter**: Convert lengths, weights, temperatures, and file sizes.
 - **Colour converter**: Convert colour codes and check how easy text is to read.

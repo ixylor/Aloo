@@ -1,0 +1,33 @@
+---
+import Calculator from "../shared/Calculator.astro";
+---
+<Calculator id="gst" legend="Price and GST" hint="Enter an amount to work out GST.">
+  <div class="stack">
+    <div class="options">
+      <label>Amount (₹)<input id="gst-amount" type="text" inputmode="decimal" /></label>
+      <span class="field"><label for="gst-rate">GST rate</label><select id="gst-rate">
+        <option value="5">5%</option>
+        <option value="18" selected>18%</option>
+        <option value="40">40%</option>
+        <option value="3">3% (gold)</option>
+        <option value="0.25">0.25% (stones)</option>
+        <option value="12">12% (older bills)</option>
+        <option value="28">28% (older bills)</option>
+        <option value="own">Own rate</option>
+      </select></span>
+      <label id="gst-own-field" hidden>Own rate (%)<input id="gst-own" type="text" inputmode="decimal" /></label>
+    </div>
+    <div class="stack">
+      <label class="choice"><input type="radio" name="gst-way" value="add" checked /> Add GST to the price</label>
+      <label class="choice"><input type="radio" name="gst-way" value="remove" /> Price already includes GST</label>
+    </div>
+    <span class="field"><label for="gst-states">Sale</label><select id="gst-states">
+      <option value="same">Within the same state</option>
+      <option value="between">Between states</option>
+    </select></span>
+  </div>
+</Calculator>
+<p class="quiet">Most goods and services are at 5% or 18% since 22 September 2025, and some at 40%. Check the current rate for your item.</p>
+<script>
+  import "./client";
+</script>

@@ -1,0 +1,31 @@
+---
+import Calculator from "../shared/Calculator.astro";
+---
+<Calculator id="loan" legend="Amount, rate and time" hint="Enter an amount, rate and time.">
+  <div class="stack">
+    <span class="field"><label for="loan-mode">What to work out</label><select id="loan-mode">
+      <option value="emi">Loan EMI</option>
+      <option value="simple">Simple interest</option>
+      <option value="compound">Compound interest</option>
+    </select></span>
+    <div class="options">
+      <label><span id="loan-label">Loan amount (₹)</span><input id="loan-amount" type="text" inputmode="decimal" /></label>
+      <label>Interest rate (% a year)<input id="loan-rate" type="text" inputmode="decimal" /></label>
+      <label for="loan-time">Time<input id="loan-time" type="text" inputmode="decimal" /></label>
+      <select id="loan-unit" aria-label="Time unit">
+        <option value="years">Years</option>
+        <option value="months">Months</option>
+      </select>
+    </div>
+    <span class="field" id="loan-frequency-field" hidden><label for="loan-frequency">Compounding</label><select id="loan-frequency">
+      <option value="1">Every year</option>
+      <option value="2">Every half-year</option>
+      <option value="4">Every quarter</option>
+      <option value="12">Every month</option>
+    </select></span>
+  </div>
+</Calculator>
+<p class="quiet">Banks may round or add fees. Check with your bank.</p>
+<script>
+  import "./client";
+</script>

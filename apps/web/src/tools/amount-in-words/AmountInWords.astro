@@ -1,0 +1,19 @@
+---
+import Calculator from "../shared/Calculator.astro";
+---
+<Calculator id="word-amount" legend="Amount and letter case" hint="Enter an amount to see it in words.">
+  <div class="stack">
+    <div class="options"><label>Amount (₹)<input id="words-value" type="text" inputmode="decimal" /></label></div>
+    <label class="choice"><input id="words-upper" type="checkbox" /> Capital letters in English</label>
+  </div>
+  <div slot="actions" id="word-actions" hidden>
+    <div class="options">
+      <button type="button" data-copy="en">Copy English</button>
+      <button type="button" data-copy="hi">Copy Hindi</button>
+    </div>
+    <p data-copy-feedback class="quiet" role="status"></p>
+  </div>
+</Calculator>
+<script>
+  import "./client";
+</script>

@@ -1,0 +1,40 @@
+---
+import { denominations } from "../../lib/money";
+import Calculator from "../shared/Calculator.astro";
+---
+<Calculator id="cash-count" legend="Notes and coins" hint="Enter the number of notes and coins you counted." resultLabel="Total">
+  <table class="cash-table">
+    <thead><tr><th scope="col">Value</th><th scope="col">Count</th><th scope="col">Line total</th></tr></thead>
+    <tbody>
+      {denominations.map((value) => (
+        <tr data-value={value}>
+          <th scope="row"><label for={`cash-${value}`}>₹{value}</label></th>
+          <td><input id={`cash-${value}`} type="text" inputmode="numeric" /><span class="cash-print-count"></span></td>
+          <td data-line>—</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <div class="options cash-expected"><label>Expected amount (₹)<input id="cash-expected" type="text" inputmode="decimal" /></label></div>
+  <div slot="actions" class="options cash-actions">
+    <button type="reset">Start again</button>
+    <button type="button" id="cash-print" disabled>Print</button>
+  </div>
+</Calculator>
+<style is:global>
+  #cash-count .cash-table { max-inline-size: 26rem }
+  #cash-count .cash-table input { inline-size: min(22vw, 7rem); text-align: end; padding-inline: .4rem }
+  #cash-count .cash-print-count { display: none }
+  #cash-count .cash-expected { margin-block-start: .75rem }
+  @media print {
+    body:has(#cash-count) > :not(main),
+    main:has(#cash-count) > :not(#cash-count),
+    #cash-count :is(input, .cash-expected, .cash-actions, .cash-difference) { display: none }
+    body:has(#cash-count) { color: #000; background: #fff }
+    #cash-count .cash-print-count { display: inline }
+    #cash-count .result { color: inherit; background: transparent; border: 1px solid #aaa }
+  }
+</style>
+<script>
+  import "./client";
+</script>

@@ -1,0 +1,17 @@
+.calculator { margin-block: 1rem }
+.calculator .options > * { min-inline-size: 0; max-inline-size: 100% }
+.calculator .field { display: grid; gap: .2rem }
+.calculator .stack { display: grid; gap: .75rem }
+.calculator .choice { display: flex; align-items: center; gap: .5rem }
+.calculator .choice input { margin: 0; min-block-size: auto }
+.calculator .result strong { font-size: 1.35rem; font-variant-numeric: tabular-nums }
+.calculator dl { margin: 0; font-variant-numeric: tabular-nums }
+.calculator dl div { display: flex; justify-content: space-between; align-items: baseline; gap: .35rem .75rem; flex-wrap: wrap }
+.calculator dl div + div { border-block-start: 1px solid var(--line); padding-block-start: .25rem; margin-block-start: .25rem }
+.calculator dd { margin: 0; margin-inline-start: auto }
+.calculator .table-scroll { max-inline-size: 100%; overflow-x: auto }
+.calculator table { inline-size: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
+.calculator caption { text-align: start; font-weight: 650; margin-block: .6rem .35rem }
+.calculator :is(th, td) { text-align: end; padding: .25rem; border-block-end: 1px solid var(--line) }
+.calculator :is(th, td):first-child { text-align: start }
+.calculator td { white-space: nowrap }

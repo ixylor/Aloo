@@ -1,0 +1,16 @@
+---
+import "../../styles/calculator.css";
+
+interface Props { id: string; legend: string; hint: string; resultLabel?: string }
+const { id, legend, hint, resultLabel = "Result" } = Astro.props;
+---
+<form id={id} class="calculator" novalidate autocomplete="off">
+  <fieldset>
+    <legend>{legend}</legend>
+    <slot />
+  </fieldset>
+  <section class="result" aria-label={resultLabel}>
+    <div data-answer aria-live="polite">{hint}</div>
+  </section>
+  <slot name="actions" />
+</form>

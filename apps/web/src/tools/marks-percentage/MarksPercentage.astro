@@ -1,0 +1,48 @@
+---
+import Calculator from "../shared/Calculator.astro";
+---
+<Calculator id="marks" legend="Marks and grades" hint="Enter your marks and what each subject is out of.">
+  <div class="stack">
+    <span class="field"><label for="marks-mode">What do you have?</label><select id="marks-mode">
+      <option value="marks">Marks by subject</option>
+      <option value="cgpa">CGPA</option>
+      <option value="negative">Answers with negative marking</option>
+    </select></span>
+    <div data-mode="marks" class="stack">
+      <div id="subject-rows" class="stack"></div>
+      <template id="subject-row">
+        <div class="options">
+          <label>Marks you got<input data-got type="text" inputmode="decimal" /></label>
+          <label>Out of<input data-of type="text" inputmode="decimal" /></label>
+          <button type="button" data-remove>Remove subject</button>
+        </div>
+      </template>
+      <div><button type="button" id="add-subject">Add a subject</button></div>
+    </div>
+    <div data-mode="cgpa" class="options" hidden>
+      <label>CGPA<input id="cgpa" type="text" inputmode="decimal" /></label>
+      <span class="field"><label for="cgpa-formula">Formula</label><select id="cgpa-formula">
+        <option value="9.5">× 9.5</option>
+        <option value="10">× 10</option>
+        <option value="offset">(CGPA − 0.75) × 10</option>
+        <option value="own">Own multiplier</option>
+      </select></span>
+      <label id="cgpa-multiplier-field" hidden>Own multiplier<input id="cgpa-multiplier" type="text" inputmode="decimal" /></label>
+    </div>
+    <div data-mode="negative" class="stack" hidden>
+      <div class="options">
+        <label>Right answers<input id="marks-right" type="text" inputmode="numeric" /></label>
+        <label>Wrong answers<input id="marks-wrong" type="text" inputmode="numeric" /></label>
+        <label>Questions left (optional)<input id="marks-left" type="text" inputmode="numeric" /></label>
+      </div>
+      <div class="options">
+        <label>Marks for a right answer<input id="marks-gain" type="text" inputmode="decimal" /></label>
+        <label>Marks cut for a wrong answer<input id="marks-cut" type="text" inputmode="decimal" /></label>
+      </div>
+    </div>
+  </div>
+</Calculator>
+<p class="quiet">Check which formula your board or university uses before converting your CGPA.</p>
+<script>
+  import "./client";
+</script>
