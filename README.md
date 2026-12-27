@@ -36,6 +36,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Scan to PDF**: Straighten and clean phone photos of papers and save one PDF within an upload limit.
 - **Rotate PDF**: Turn sideways PDF pages the right way up.
 - **Compress PDF**: Make a PDF smaller, down to a size you choose such as 200 KB.
+- **PDF to images**: Save each page of a PDF as a JPG, PNG, or WebP picture at 72, 150, or 300 DPI.
 
 ### Files
 
@@ -83,7 +84,7 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Video to GIF**: Turn part of a video into a GIF, with the size and speed you choose.
 - **Trim audio**: Cut a song or recording, with fades, keeping the original format when possible.
 
-Planned next: PDF to images and more PDF tools.
+Planned next: more PDF tools.
 
 ## Privacy
 
@@ -117,7 +118,8 @@ comparing files and extracting ZIPs. [Architecture](docs/ARCHITECTURE.md)
 Use Node 22, pnpm 10, Zig 0.17.1, and `tar`. Put Zig on your PATH or set
 the `ZIG` environment variable to the compiler executable.
 
-The first WebAssembly build downloads pinned MozJPEG, qpdf, and zlib source archives and
+The first WebAssembly build downloads pinned MozJPEG, qpdf, zlib, PDFium (with FreeType, Abseil,
+Highway, fast_float, Dragonbox, and ICU), and FFmpeg sources and
 the pinned MODNet model. It copies the browser runtime files from the installed
 `onnxruntime-web` package.
 

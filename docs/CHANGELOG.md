@@ -28,6 +28,13 @@
 - Change brightness, contrast, and colour, blur or sharpen a batch of photos, or make them black and white. Compare the first photo with its original as you work.
 - Save JPG, PNG, and WebP photos in their original type. GIF and BMP save as a single PNG. Download photos separately or in a ZIP.
 - Not done: levels and curves, colour temperature, ready-made filters, and adjusting only part of a photo.
+## PDF to images
+
+- Save chosen pages of a PDF (all pages, or ranges like 1-3, 5) as JPG, PNG or WebP pictures at 72, 150 or 300 DPI, as one ZIP or separate files. Small page previews are drawn as they scroll into view. Pages are drawn one at a time in a worker, so only one page's pixels are held at once. PDFs with a password are asked to be unlocked first.
+- New engine `pdfrender`: PDFium (chromium/8242) compiled to WebAssembly with Zig, without JavaScript, XFA forms, Skia or system fonts (3.3 MB, 1.7 MB gzipped; loads only after a PDF is chosen). An A4 text page at 150 DPI draws in about 35-70 ms in Node.js on the development machine. Pictures are capped at 64 megapixels; damaged files are reported, never crash the page.
+- Reusable page drawer for other tools: `renderPage(file, pageIndex, { dpi | width, password? })` → ImageBitmap, `pageCount`, `isEncrypted` (`apps/web/src/lib/pdf-render-client.ts`, or `apps/web/src/workers/pdf-render-engine.ts` inside a worker). A password opens the PDF for that call only, with distinct "password-needed" and "wrong-password" errors; it is never kept or shown in errors, and no unlocked copy is made.
+- Tests: native C tests (colours, sizes, turns, limits, damaged and cut-short files, a 40-bit locked PDF), 8 unit tests through the wrapper (including passwords), 2 browser tests (Images to PDF → PDF to images round trip with sizes and colours; locked and damaged files) and a page budget test.
+- Not done: fonts a PDF does not include are drawn with PDFium's standard fonts (no Indian-language or CJK fallback fonts); XFA-only forms show PDFium's placeholder page; the whole PDF is held in memory (up to 500 MB).
 
 ## Print photos
 

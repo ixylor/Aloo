@@ -85,12 +85,13 @@ disposes of the late result when possible.
 | `media` | C | Read audio and video, make GIFs, trim and re-encode audio, draw waveforms | FFmpeg 9.1 (LGPL-only build: no GPL or non-free parts) | Video to GIF, Trim audio |
 | `pdf` | C | Read JPEG information and write PDFs from images | None | Images to PDF |
 | `pdfedit` | C++ | Read and edit PDFs | qpdf, zlib, Zig's C++ exception runtime | Merge PDFs, Split PDF, Rotate PDF, Compress PDF |
+| `pdfrender` | C++ | Draw PDF pages as pictures | PDFium (with Anti-Grain Geometry, Little CMS, OpenJPEG), FreeType, Abseil, Highway, fast_float, Dragonbox, ICU (character tables only), zlib, MozJPEG | PDF to images; any tool through the page drawer API below |
 | `qr` | C | Encode QR codes | Nayuki QR Code generator | QR code generator, Send files |
 
 The QR engine loads on demand from the page in both tools. Send files uses a browser worker
 for checksums.
 
-`scripts/build-wasm.mjs` builds `image`, `pdfedit` and `media` for `wasm32-wasi` with Zig.
+`scripts/build-wasm.mjs` builds `image`, `pdfedit`, `pdfrender` and `media` for `wasm32-wasi` with Zig.
 The other engines use `wasm32-freestanding` without a C library. Wrappers use the
 `alloo_alloc` and `alloo_free` exports to manage buffers in WebAssembly memory.
 The QR wrapper uses fixed input and output buffers exposed by the engine.
@@ -99,6 +100,37 @@ The build copies `engines/<name>/build/<name>.wasm` to
 `apps/web/public/wasm/<name>.<contenthash>.wasm`. The hash comes from the file contents.
 `apps/web/src/generated/wasm-manifest.json` is written by the build and maps engine
 names to their public URLs. [Dependencies](DEPENDENCIES.md)
+
+## PDF page drawer
+
+`engines/pdfrender` is PDFium compiled to WebAssembly by `scripts/pdfium.mjs` (sources fetched and
+checked by `scripts/fetch-pdfium.mjs`; no JavaScript, XFA forms, Skia or system fonts; Anti-Grain
+Geometry draws the pages). Its C interface is `engines/pdfrender/src/alloo_pdfrender.h` and its
+wrapper `engines/pdfrender/js/pdfrender.ts`. Pages are drawn on white as RGBA, at most 64
+megapixels and 32,768 pixels a side.
+
+Any tool can draw pages without the PDF to images page:
+
+- From a page: `apps/web/src/lib/pdf-render-client.ts` starts the shared worker
+  (`apps/web/src/workers/pdf-render.ts`) and offers
+  `renderPage(file: Blob, pageIndex, { dpi } | { width }, plus optional password, quarterTurns and
+  signal) → Promise<ImageBitmap>`, `pageCount(file, { password? })` and `isEncrypted(file)`.
+  `pageIndex` counts from 0. `stopPdfRenderWorker()` ends the worker.
+- From inside another worker: `apps/web/src/workers/pdf-render-engine.ts` has the same calls
+  (`renderPage`, `renderPixels`, `pageCount`, `isEncrypted`, each taking an AbortSignal), loading
+  the engine into that worker.
+
+Failures are `PdfRenderError` (`engines/pdfrender/js/errors.ts`) with a `code`:
+`"password-needed"` (locked and no password given), `"wrong-password"`, `"damaged"`,
+`"unsupported"` (a lock PDFium cannot open), `"too-large"`, `"no-memory"` or `"argument"`.
+A trap inside PDFium is reported as `"damaged"` and the engine starts afresh on the next call.
+
+Passwords (for example to print an e-Aadhaar or e-PAN without making an unlocked copy) are passed
+straight to PDFium's `FPDF_LoadMemDocument64` for one call: no decrypted file is ever made. The
+password is copied into engine memory only for that call and overwritten there before it is freed;
+PDFium's own copy is overwritten when the document closes, which happens before the call returns.
+It is never stored, cached, logged or put into an error message. Only a PDF opened without a
+password stays open between calls (so page previews do not read the file again).
 
 ## Person finder
 
@@ -134,7 +166,7 @@ static imports. The limits use multiples of 1,024 bytes.
 - The following pages have a total limit of 25 KiB gzipped and checks for WASM references
   in their HTML and scripts. Find file type, File checksum, Compare two files, Look inside
   a file, Split file, Join file parts, Zip files, Extract ZIP, Send files, Lock a file,
-  Unlock a file, Images to PDF, Merge PDFs, Split PDF, Rotate PDF, Remove image background,
+  Unlock a file, Images to PDF, Merge PDFs, Split PDF, Rotate PDF, PDF to images, Remove image background,
   and all Text and Everyday tools.
 
 The homepage check looks for WASM references in the HTML and for WASM or worker references in
@@ -152,6 +184,7 @@ The site ships no font files.
 | `mask` WASM | Less than 64 KiB gzipped |
 | `qr` WASM | At most 64 KiB raw |
 | `image` WASM (checked in `tests/unit/jpeg-engine.test.ts`) | Less than 300 KiB gzipped |
+| `pdfrender` WASM (PDFium; loaded only after a PDF is chosen; checked in `tests/unit/pdfrender-engine.test.ts`) | Less than 2.5 MiB gzipped |
 | `media` WASM (FFmpeg; loaded only on Video to GIF and Trim audio, after a file is chosen) | About 1.5 MB gzipped |
 | Each file in `apps/web/dist/models/` | At most 20 MiB as stored |
 
