@@ -66,6 +66,7 @@ test("a locked card PDF: asks for its password on the page, then both sides are 
   await page.getByLabel("Front of the card").setInputFiles(locked);
   const password = page.getByLabel("Password of this PDF");
   await expect(password).toBeFocused();
+  await expect(page.getByText("eaadhaar.pdf needs its password.")).toBeVisible();
   await expect(password).toHaveAttribute("type", "password");
   await password.fill("asha1990");
   await page.getByRole("button", { name: "Open PDF" }).click();

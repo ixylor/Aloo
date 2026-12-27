@@ -72,15 +72,18 @@ export async function drawCardPdf(slot: HTMLElement, file: File, signal: AbortSi
   stopWorker = stopPdfRenderWorker;
   let pages: number;
   let password: string | undefined;
+  const status = slot.querySelector("[data-file-status]")!;
   try {
     try {
       pages = await pageCount(file, { signal });
     } catch (error) {
       if (!(error instanceof PdfRenderError) || error.code !== "password-needed") throw error;
       for (;;) {
+        status.textContent = `${file.name} needs its password.`;
         password = await askPassword(slot, signal);
         if (password === undefined) return;
         signal.throwIfAborted();
+        status.textContent = `Opening ${file.name}…`;
         setError("");
         try {
           pages = await pageCount(file, { password, signal });
