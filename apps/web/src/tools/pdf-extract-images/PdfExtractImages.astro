@@ -1,0 +1,29 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop accept="application/pdf,.pdf" action="Choose a PDF" />
+<p id="pdf-file" hidden></p>
+<fieldset id="pictures-options">
+  <legend>Pictures</legend>
+  <label><input type="checkbox" id="pictures-tiny" /> Include tiny pictures (under 16 pixels, such as lines and dots)</label>
+  <label>Save as
+    <select id="pictures-zip">
+      <option value="zip" selected>One ZIP file</option>
+      <option value="files">Separate pictures</option>
+    </select>
+  </label>
+</fieldset>
+<p><button type="button" id="pictures-go" class="primary" disabled>Save pictures</button></p>
+<p id="pictures-status" role="status"></p>
+<section aria-label="Results" id="pictures-results" hidden></section>
+<p class="quiet">Pictures are saved at their own size and quality: JPEG photos byte for byte, others as PNG (with see-through parts kept). To save whole pages as pictures, use PDF to images.</p>
+<style>
+  #pictures-options { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem 1.25rem }
+  #pictures-options > label:last-child { display: grid; gap: .25rem }
+  #pictures-results :global(ol) { padding-inline-start: 1.25rem; margin: .5rem 0; max-block-size: 24rem; overflow-y: auto }
+  #pictures-results :global(li) { margin-block: .35rem; overflow-wrap: anywhere }
+  #pictures-results :global(li a) { margin-inline-end: .5rem }
+</style>
+<script>
+  import "./client";
+</script>
