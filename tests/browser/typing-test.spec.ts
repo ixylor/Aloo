@@ -30,7 +30,7 @@ test("English: the clock starts with the first key, mistakes are shown, and the 
 test("the test ends by itself when the time is up", async ({ page }) => {
   await page.clock.install();
   await page.goto("/typing-test");
-  await page.getByLabel("Time", { exact: true }).selectOption("1");
+  await page.getByRole("combobox", { name: "Time" }).selectOption("1");
   await box(page).focus();
   await page.keyboard.type("a");
   await page.clock.runFor(61_000);
@@ -71,7 +71,7 @@ test("your own text, no pasting into the answer, and nothing is kept or sent", a
   await page.goto("/typing-test");
   const sent: string[] = [];
   page.on("request", (request) => { if (/^http/.test(request.url()) && !request.url().includes("/_astro/")) sent.push(request.url()); });
-  await page.getByLabel("Passage").selectOption("own");
+  await page.getByRole("combobox", { name: "Passage" }).selectOption("own");
   await page.getByLabel("Your text").fill("My private <b>letter</b>\n\nto the office");
   await expect(passage(page)).toHaveText("My private <b>letter</b> to the office");
   await box(page).focus();
