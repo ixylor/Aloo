@@ -27,6 +27,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
 <p class="quiet">The picture is read on this device. Sharp, straight, well-lit pictures of printed text read best; handwriting is not read.</p>
 <style>
   #image-text-options label { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; min-block-size: 2rem }
+  #image-text-options label:has(> :is([type=checkbox], [type=radio])) { flex-wrap: nowrap }
   #image-text-output {
     display: block; inline-size: 100%; box-sizing: border-box; min-block-size: 12rem; margin-block: .25rem .5rem;
     padding: .6rem .75rem; font: inherit; color: inherit; background: var(--quiet); border: 1.5px solid var(--line);

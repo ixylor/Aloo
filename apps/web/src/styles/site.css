@@ -60,7 +60,10 @@
 }
 
 @layer controls {
-  button, .button, input:not([type=file]), select {
+  /* Tick boxes and radio buttons sit on the first line of their words; the whole label is the touch area. */
+  :is([type=checkbox], [type=radio]) { inline-size: 1.1rem; block-size: 1.1rem; margin: 0; flex: none; vertical-align: -.18rem }
+  label:has(> :is([type=checkbox], [type=radio])) { display: inline-block; padding-block: .6rem; margin-inline-end: .75rem }
+  button, .button, input:not([type=file], [type=checkbox], [type=radio]), select {
     border: 1px solid var(--line); border-radius: .65rem; background: var(--paper);
     min-block-size: 44px; padding: .45rem .75rem;
   }

@@ -1,5 +1,10 @@
 # Changelog
 
+## Tick boxes and homepage size
+
+- Tick boxes and radio buttons line up with their words on every page, and the whole label can be tapped.
+- The homepage loads its search words when someone first uses the search, so it stays small as tools are added.
+
 ## Age limit check, random picker, timer and exam countdown
 
 - Check your exact age on the date in an exam notice, apply extra years to the highest age, and see the birth dates that fit.
