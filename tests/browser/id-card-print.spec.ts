@@ -24,6 +24,9 @@ function sheet(page: Page, data: Buffer, spots: [number, number][]) {
     return { width: bitmap.width, height: bitmap.height, colors: spots.map(([x, y]) => name(context.getImageData(Math.round(x / 25.4 * 300), Math.round(y / 25.4 * 300), 1, 1).data)) };
   }, { b64: data.toString("base64"), spots });
 }
+/** The colour at a spot of a screenshot (CSS pixels). */
+const imageInfoAt = async (page: Page, shot: Buffer, x: number, y: number) =>
+  (await sheet(page, shot, [[x * await page.evaluate(() => devicePixelRatio) / 300 * 25.4, y * await page.evaluate(() => devicePixelRatio) / 300 * 25.4]])).colors[0];
 const pagesIn = (pdf: Buffer) => pdf.toString("latin1").match(/\/Type\s*\/Page\b(?!s)/g)?.length;
 /** Middle of the front and back of the first card on A4, side by side (block centred across the page). */
 const left = (210 - 85.6 * 2 - 4) / 2;
@@ -63,7 +66,12 @@ test("a photo taken at an angle or with the table around it is cut to the marked
   await page.goto("/id-card-print");
   await page.getByLabel("Front of the card").setInputFiles(await picture(page, "table.png", "#dc1e1e", 800, 600, [160, 150, 480, 300]));
   await page.getByRole("button", { name: "Adjust front" }).click();
-  const photo = (await page.getByRole("img", { name: "Front photo" }).boundingBox())!;
+  // The photo itself is on screen, not just the corner marks.
+  const shown = page.getByRole("img", { name: "Front photo" });
+  await expect.poll(() => shown.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth)).toBeGreaterThan(0);
+  const photo = (await shown.boundingBox())!;
+  const seen = await imageInfoAt(page, await page.screenshot(), photo.x + photo.width / 2, photo.y + photo.height / 2);
+  expect(seen).toBe("red");
   for (const [name, x, y] of [["Top left corner", 160, 150], ["Top right corner", 640, 150], ["Bottom right corner", 640, 450], ["Bottom left corner", 160, 450]] as const) {
     const handle = page.getByRole("button", { name });
     const box = (await handle.boundingBox())!;

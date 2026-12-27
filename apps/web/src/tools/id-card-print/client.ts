@@ -162,6 +162,7 @@ async function open(slot: Slot, file: File) {
     if (!signal.aborted) {
       slot.opening = undefined;
       message.hidden = edit.hidden = !slot.photo;
+      slot.element.querySelector("[data-prompt]")!.textContent = slot.photo ? "Choose a different photo" : "Choose a photo, or drop it here";
       refresh();
     }
   }
