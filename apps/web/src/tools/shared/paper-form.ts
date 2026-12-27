@@ -49,7 +49,8 @@ function renderResume(page: ReturnType<typeof resumePage>, photo?: HTMLImageElem
       const details = node("div");
       if (item.title) details.append(node("h5", item.title));
       if (item.place) details.append(node("p", item.place));
-      if (item.points.length) {
+      if (item.points.length === 1) details.append(node("p", item.points[0]));
+      else if (item.points.length) {
         const points = node("ul", "", "paper-points");
         points.append(...item.points.map((point) => node("li", point)));
         details.append(points);

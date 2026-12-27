@@ -70,7 +70,10 @@ for (const [path, field] of [["/marriage-biodata", "Name"], ["/resume-maker", "F
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto(path);
     const sent: string[] = [];
-    page.on("request", (request) => { if (/^http/.test(request.url()) && !request.url().includes("/_astro/")) sent.push(request.url()); });
+    page.on("request", (request) => { // Opening the page again is this test's own reload.
+      const reload = request.isNavigationRequest() && request.method() === "GET" && new URL(request.url()).pathname + new URL(request.url()).search === path;
+      if (/^http/.test(request.url()) && !request.url().includes("/_astro/") && !reload) sent.push(request.url());
+    });
     const name = page.getByLabel(field, { exact: true });
     await name.fill("Private Person");
     await expect(page.locator("[data-paper]")).toContainText("Private Person");

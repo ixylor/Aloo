@@ -13,8 +13,8 @@ const isResume = kind === "resume";
     <div class="paper-options">
       <fieldset class="paper-language">
         <legend>Language on the paper</legend>
-        <label><input type="radio" name="language" value="en" checked /> English</label>
-        <label><input type="radio" name="language" value="hi" /> <span lang="hi">हिन्दी</span></label>
+        <label class="paper-choice"><input type="radio" name="language" value="en" checked /> English</label>
+        <label class="paper-choice"><input type="radio" name="language" value="hi" /> <span lang="hi">हिन्दी</span></label>
       </fieldset>
       <label>Design
         <select name="design">
@@ -133,7 +133,7 @@ const isResume = kind === "resume";
     <p role="status" data-photo-status></p>
   </fieldset>
 
-  <label><input type="checkbox" data-keep-draft autocomplete="off" aria-describedby="paper-draft-hint" /> Keep a draft on this device</label>
+  <label class="paper-choice"><input type="checkbox" data-keep-draft autocomplete="off" aria-describedby="paper-draft-hint" /> Keep a draft on this device</label>
   <small id="paper-draft-hint">Leave this off on a shared computer. Your photo is never saved in the draft.</small>
   <p role="status" data-draft-status></p>
   <button type="button" data-start-again>Start again</button>

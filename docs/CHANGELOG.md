@@ -4,7 +4,7 @@
 
 - Fill in a resume or marriage biodata, choose one of three designs, and preview it in English or Hindi. Add an optional photo and print to A4 or save as PDF from the print window.
 - Choose to keep a text draft on this device. Start again clears the draft.
-- Not done: a Hindi form, draft photos, and Word export.
+- Not done: a Hindi form, draft photos, and Word export. Hindi text prints correctly, but copying or searching it in a saved PDF may not work well.
 
 ## UPI and contact QR codes
 

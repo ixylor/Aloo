@@ -20,6 +20,8 @@
 .paper-options { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem 1rem }
 .paper-options .paper-language { margin: 0; padding: 0; border: 0 }
 .paper-language legend { padding: 0; font-weight: normal }
+.paper-choice { display: inline-flex; align-items: center; gap: .4rem; min-block-size: 44px; margin-inline-end: 1rem }
+.paper-choice input { min-block-size: 0; margin: 0 }
 .paper-options select, .paper-photo-input input { display: block }
 .paper-photo-input input { margin: .25rem 0; max-inline-size: 100% }
 .paper-wide { grid-column: 1 / -1 }
@@ -92,6 +94,11 @@
     padding-inline: 14mm;
     font-size: 11pt;
   }
+  [data-kind="biodata"] { font-size: 12.5pt; line-height: 1.55 }
+  [data-kind="biodata"] .paper-section { margin-block-start: 7mm }
+  [data-kind="biodata"] .paper-photo { inline-size: 35mm; block-size: 45mm }
+  /* The border frames the whole sheet: A4 less the 14 mm above and below, and 2 mm to spare. */
+  [data-paper]:is([data-design="border"], [data-design="decorated"]) [data-paper-content] { box-sizing: border-box; min-block-size: 267mm }
   /* Repeated table groups supply the top and bottom space on every sheet. */
   .paper-sheet :is(thead, tfoot) { break-inside: avoid }
   .paper-sheet :is(thead, tfoot) td { height: 14mm }
