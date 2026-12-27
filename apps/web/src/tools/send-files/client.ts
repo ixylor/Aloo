@@ -227,7 +227,7 @@ function makePeer(current: Session, onChannel: (channel: RTCDataChannel, peer: R
   const ready = (channel: RTCDataChannel) => {
     channel.binaryType = "arraybuffer";
     current.channel = channel;
-    channel.addEventListener("open", () => {
+    const opened = () => {
       if (session !== current) return;
       clearTimeout(current.timer);
       // The devices are connected; the pairing server is no longer needed.
@@ -235,7 +235,10 @@ function makePeer(current: Session, onChannel: (channel: RTCDataChannel, peer: R
       pairing.hidden = true;
       void showRoute(current, peer);
       onChannel(channel, peer);
-    }, { once: true });
+    };
+    // A busy device may be handed the connection only after it has opened.
+    if (channel.readyState === "open") opened();
+    else channel.addEventListener("open", opened, { once: true });
     channel.addEventListener("close", () => {
       if (session === current && !current.finished) fail(messages.lost);
     });
@@ -407,6 +410,7 @@ async function startSending(files: File[], note = "") {
   show(`${note ? note + " " : ""}Waiting for the other device… ${count(files.length)}, ${formatBytes(list.reduce((sum, file) => sum + file.size, 0))}.`);
   void drawQr(link, current);
 
+  let answered = false;
   openSocket(current, created.room, "send", async (message) => {
     if (message.type === "peer-joined") {
       const made = makePeer(current, (channel, peer) => void sendAll(current, channel, peer, files, list));
@@ -416,14 +420,18 @@ async function startSending(files: File[], note = "") {
       await made.peer.setLocalDescription(offer);
       signal({ type: "offer", description: { type: "offer", sdp: made.peer.localDescription!.sdp } });
     } else if (message.type === "answer" && current.peer && !current.peer.remoteDescription) {
+      answered = true;
       await current.peer.setRemoteDescription(message.description as RTCSessionDescriptionInit).catch(() => fail(messages.noDirect));
       await flushIce(current);
     } else if (message.type === "ice") {
       await addIce(current, message.candidate as RTCIceCandidateInit);
     } else if (message.type === "peer-left" && current.channel?.readyState !== "open"
-      && (!current.peer || ["new", "failed", "closed"].includes(current.peer.connectionState))) {
-      // A code works for one device only, so a device that left before connecting needs a new
-      // code. (One that is still connecting is given until the connection timer runs out.)
+      && (!current.peer || !answered || ["failed", "closed"].includes(current.peer.connectionState))) {
+      // A code works for one device only, so a device that left before answering needs a new
+      // code. One that has answered is still connecting: it leaves the pairing server as soon
+      // as its side of the connection opens, which can be before this side's opens or before
+      // this page has been told the connection state changed. It is given until the connection
+      // timer runs out.
       void startSending(files, "The other device left. Here is a new code.");
     }
   });
@@ -597,7 +605,12 @@ function join(current: Session, room: string) {
       }
     } else if (message.type === "ice") {
       await addIce(current, message.candidate as RTCIceCandidateInit);
-    } else if (message.type === "peer-left" && current.channel?.readyState !== "open") {
+    } else if (message.type === "peer-left" && current.channel?.readyState !== "open"
+      && (!current.peer || ["failed", "closed"].includes(current.peer.connectionState))) {
+      // The sending device leaves the pairing server as soon as the direct connection opens, and
+      // this device may hear that before the browser hands it the connection. So once the
+      // devices are connecting they are given until the connection timer runs out, as on the
+      // sending side.
       fail(messages.expired);
     }
   });
