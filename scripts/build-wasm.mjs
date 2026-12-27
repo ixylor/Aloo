@@ -7,6 +7,7 @@ import { jpegIncludes, jpegSources, jpegWarnings } from "./mozjpeg.mjs";
 import { qrSources, qrWasmIncludes } from "./qrcodegen.mjs";
 import { archiveIncludes, archiveSources, archiveWasmIncludes } from "./miniz.mjs";
 import { buildPdfeditWasm, pdfeditDir } from "./qpdf.mjs";
+import { buildMediaWasm } from "./ffmpeg.mjs";
 import { fetchModel } from "./fetch-model.mjs";
 
 try {
@@ -24,6 +25,9 @@ try {
     const output = join(build, `${name}.wasm`);
     if (name === "pdfedit") {
       await buildPdfeditWasm(zig, output);
+    } else if (name === "media") {
+      // FFmpeg's libraries (LGPL build) and the C interface over them: scripts/ffmpeg.mjs.
+      await buildMediaWasm(zig, output);
     } else if (name === "image") {
       await fetchMozjpeg();
       const flags = ["-target", "wasm32-wasi", "-std=c17", "-O2", "-msimd128"];

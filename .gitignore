@@ -4,6 +4,7 @@ dist/
 engines/*/build/
 engines/image/third_party/
 engines/pdfedit/third_party/
+engines/media/third_party/
 apps/web/public/wasm/
 apps/web/public/models/
 build/

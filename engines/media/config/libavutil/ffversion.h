@@ -1,0 +1,5 @@
+/* Written by configure.sh; do not edit. */
+#ifndef AVUTIL_FFVERSION_H
+#define AVUTIL_FFVERSION_H
+#define FFMPEG_VERSION "9.1"
+#endif /* AVUTIL_FFVERSION_H */

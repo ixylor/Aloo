@@ -8,6 +8,7 @@ import { jpegIncludes, jpegSources, jpegWarnings } from "./mozjpeg.mjs";
 import { qrSources } from "./qrcodegen.mjs";
 import { archiveIncludes, archiveSources } from "./miniz.mjs";
 import { pdfeditDir, pdfeditNativeObjects } from "./qpdf.mjs";
+import { ffmpegNativeObjects, mediaDir, mediaSource, ownFlags, responseFile } from "./ffmpeg.mjs";
 
 try {
   const zig = findZig();
@@ -32,6 +33,7 @@ try {
   }
 
   for (const { name, dir, build, sources } of engines) {
+    if (name === "media") continue; // built below with FFmpeg's libraries
     mkdirSync(build, { recursive: true });
     const jpeg = name === "image";
     if (jpeg) await fetchMozjpeg();
@@ -61,6 +63,22 @@ try {
     const output = join(build, basename(testFile, ".c") + nativeSuffix);
     run(zig, [...cOnly, "-c", testFile, "-o", testObject]);
     run(zig, ["c++", "-O2", testObject, ...helpers, ...objects, "-o", output]);
+    if (test) run(output, []);
+  }
+
+  // The media engine: its C interface and test, linked with FFmpeg's libraries (compiled once
+  // and cached in engines/media/build).
+  const mediaBuild = join(mediaDir, "build");
+  mkdirSync(mediaBuild, { recursive: true });
+  const ffmpeg = responseFile(await ffmpegNativeObjects(zig), "native");
+  const own = ["cc", ...ownFlags, "-O2", ...flags.filter((flag) => flag.startsWith("-fsanitize") || flag.startsWith("-fno-sanitize"))];
+  const mediaObject = join(mediaBuild, "alloo_media-native.o");
+  run(zig, [...own, "-c", mediaSource, "-o", mediaObject]);
+  for (const testFile of cFiles(join(mediaDir, "tests"))) {
+    const testObject = join(mediaBuild, basename(testFile, ".c") + ".o");
+    const output = join(mediaBuild, basename(testFile, ".c") + nativeSuffix);
+    run(zig, [...own, "-c", testFile, "-o", testObject]);
+    run(zig, [...own, testObject, mediaObject, `@${ffmpeg}`, ...(process.platform === "win32" ? [] : ["-lm"]), "-o", output]);
     if (test) run(output, []);
   }
 } catch (error) {
