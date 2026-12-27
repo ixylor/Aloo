@@ -41,6 +41,7 @@ test("text goes where asked, as strong as asked, on the full-size photo", async 
   await page.getByRole("slider", { name: "Strength" }).fill("20");
   await expect.poll(async () => (await marks(page, (await download(page)).data, blue)).strongest).toBeLessThan(strong / 2);
   await page.getByLabel("Repeat across the photo").check();
+  await expect(page.getByRole("combobox", { name: "Place" })).toBeHidden();
   await expect.poll(async () => (await marks(page, (await download(page)).data, blue)).cells.every((share) => share > .005)).toBe(true);
 });
 

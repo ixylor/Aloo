@@ -39,6 +39,7 @@ const sliders = [
       <label for="mark-picture">Choose a logo or picture</label>
       <input type="file" id="mark-picture" {accept} />
     </div>
+    <div id="mark-spot-field" class="mark-fields">
     <label for="mark-spot">Place</label>
     <select id="mark-spot">
       {markSpots.map((spot) => (
@@ -47,6 +48,7 @@ const sliders = [
         </option>
       ))}
     </select>
+    </div>
   </div>
   <div class="image-edit-sliders">
     {sliders.map(({ id, label, min, max, value, unit }) => (
@@ -57,7 +59,7 @@ const sliders = [
       </div>
     ))}
   </div>
-  <label><input type="checkbox" id="mark-repeat" /> Repeat across the photo</label>
+  <label class="image-edit-check"><input type="checkbox" id="mark-repeat" /> Repeat across the photo</label>
 </fieldset>
 <div id="watermark-preview" class="image-edit-preview" hidden>
   <img alt="Preview" />

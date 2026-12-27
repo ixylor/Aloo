@@ -48,6 +48,8 @@ function refresh() {
   const usePicture = kind.value === "picture";
   textFields.hidden = usePicture;
   pictureField.hidden = !usePicture;
+  // Repeated marks cover the whole photo, so there is no place to choose.
+  document.querySelector<HTMLElement>("#mark-spot-field")!.hidden = repeat.checked;
   ownColourField.hidden = colour.value !== "own";
   for (const { input, output } of values) output.textContent = input.value + input.dataset.unit!;
   const placement = {
