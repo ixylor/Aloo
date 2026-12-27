@@ -6,7 +6,7 @@ import manifest from "../generated/wasm-manifest.json";
 import { compressToTarget } from "../lib/target-size";
 import { encodeCanvas, openImage, saveImage } from "./image";
 import { loadBinary } from "./binary";
-import { loadArchive } from "./archive-engine";
+import { zipImages } from "./archive-engine";
 import { openPhoto, preparePhoto } from "./photo-for-forms";
 import { inspectResize, resize } from "./resize-image";
 import { openCrop, saveCrop } from "./crop-image";
@@ -169,9 +169,6 @@ serveTasks<{
   },
 
   async zip(entries, { signal }) {
-    // Pictures are already compressed, so they are stored as they are. Names stay flat.
-    const engine = await loadArchive(signal);
-    const inputs = entries.map(({ name, blob }) => ({ path: name.replace(/[/\\]/g, "_"), file: blob }));
-    return (await engine.zip(inputs, "store", { signal })).blob;
+    return zipImages(entries, signal);
   },
 });

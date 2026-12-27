@@ -9,6 +9,8 @@ You can also make QR codes, do quick calculations, and send files to another dev
 
 ### Images
 
+- **Favicon maker**: Turn a picture into a browser tab icon and download the files for your site.
+- **Collage maker**: Put two to nine photos together, adjust each crop, and save the collage as JPG or PNG.
 - **Compress image**: Make a photo smaller so it fits an upload limit.
 - **Resize image**: Change the width and height of a photo.
 - **Convert image**: Change the file type of one or more pictures.

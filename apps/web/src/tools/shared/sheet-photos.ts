@@ -1,26 +1,34 @@
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
 import type { Size } from "../../lib/print-sheet";
+import { moveItem } from "../../lib/pdf-layout";
 import { takeFile } from "../../lib/saved-data";
 import { listenForImages } from "./image-client";
 
-export interface SheetPhoto {
+export interface PhotoListItem {
   file: File;
   size: Size;
   url: string;
+}
+
+export interface SheetPhoto extends PhotoListItem {
   copies: HTMLInputElement;
 }
 
-export function sheetPhotos<T extends SheetPhoto>({ prefix, route, limit, limitMessage, startWorker,
-  makePhoto, changed, listChanged }: {
+type PhotoListOptions<T extends PhotoListItem> = {
   prefix: string;
   route: string;
   limit: number;
   limitMessage: string;
   startWorker: () => Worker;
-  makePhoto: (photo: SheetPhoto, row: HTMLLIElement) => T;
   changed: () => void;
   listChanged?: () => void;
-}) {
+} & (
+  { copies?: true; makePhoto: (photo: SheetPhoto, row: HTMLLIElement) => T } |
+  { copies: false; makePhoto: (photo: PhotoListItem, row: HTMLLIElement) => T }
+);
+
+export function sheetPhotos<T extends PhotoListItem>(options: PhotoListOptions<T>) {
+  const { prefix, route, limit, limitMessage, startWorker, changed, listChanged } = options;
   const opening = document.querySelector<HTMLElement>(`#${prefix}-opening`)!;
   const errors = document.querySelector<HTMLElement>(`#${prefix}-file-errors`)!;
   const list = document.querySelector<HTMLUListElement>(`#${prefix}-people`)!;
@@ -30,16 +38,18 @@ export function sheetPhotos<T extends SheetPhoto>({ prefix, route, limit, limitM
   const lifetime = new AbortController();
   const { signal } = lifetime;
   let loading = false;
+  let openingPhoto = false;
   let pickedFiles = false;
 
   function appendPhoto(file: File, image: Size & { blob: Blob }) {
     const row = template.content.firstElementChild!.cloneNode(true) as HTMLLIElement;
     const url = URL.createObjectURL(image.blob);
-    const photo = makePhoto({
-      file, size: { width: image.width, height: image.height }, url, copies: row.querySelector("[data-count]")!,
-    }, row);
+    const item = { file, size: { width: image.width, height: image.height }, url };
+    const photo = options.copies === false ? options.makePhoto(item, row)
+      : options.makePhoto({ ...item, copies: row.querySelector("[data-count]")! }, row);
     row.querySelector("img")!.src = url;
-    row.querySelector("[data-copies]")!.textContent = `Copies of ${file.name}`;
+    if (options.copies === false) row.querySelector("[data-filename]")!.textContent = file.name;
+    else row.querySelector("[data-copies]")!.textContent = `Copies of ${file.name}`;
     const remove = row.querySelector<HTMLButtonElement>("[data-remove]")!;
     remove.setAttribute("aria-label", `Remove ${file.name}`);
     remove.addEventListener("click", () => {
@@ -74,12 +84,15 @@ export function sheetPhotos<T extends SheetPhoto>({ prefix, route, limit, limitM
     changed();
     while (queue.length && !signal.aborted) {
       const file = queue.shift()!;
+      openingPhoto = true;
       opening.textContent = `Opening ${file.name}…`;
       try {
         const image = await runTask<Size & { blob: Blob }>(startWorker(), "preview", file, { signal });
         if (!signal.aborted) appendPhoto(file, image);
       } catch (error) {
         if (!signal.aborted) fileError(`${file.name}: ${(error as Error).message}`);
+      } finally {
+        openingPhoto = false;
       }
     }
     loading = false;
@@ -98,6 +111,17 @@ export function sheetPhotos<T extends SheetPhoto>({ prefix, route, limit, limitM
   return {
     photos,
     get loading() { return loading; },
+    get expectedCount() { return photos.length + queue.length + Number(openingPhoto); },
+    move(photo: T, direction: -1 | 1) {
+      const from = photos.indexOf(photo);
+      const to = from + direction;
+      if (from < 0 || to < 0 || to >= photos.length) return;
+      const row = list.children[from];
+      list.insertBefore(row, list.children[direction < 0 ? to : to + 1] ?? null);
+      photos.splice(0, photos.length, ...moveItem(photos, from, to));
+      listChanged?.();
+      changed();
+    },
     stop() {
       lifetime.abort();
       queue.length = 0;

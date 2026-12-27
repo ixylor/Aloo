@@ -1,5 +1,8 @@
 ---
-interface Props { prefix: string; maxCopies: number; initialCopies?: number; copiesHelp?: string }
+type Props = { prefix: string } & (
+  { maxCopies: number; initialCopies?: number; copiesHelp?: string } |
+  { maxCopies?: never; initialCopies?: never; copiesHelp?: never }
+);
 const { prefix, maxCopies, initialCopies, copiesHelp } = Astro.props;
 ---
 <ul id={prefix + "-people"} class="plain"></ul>
@@ -7,8 +10,9 @@ const { prefix, maxCopies, initialCopies, copiesHelp } = Astro.props;
   <li class="sheet-person">
     <img alt="" width="64" height="64" />
     <div class="sheet-person-fields">
-      <label><span data-copies></span><input data-count type="number" min={initialCopies ?? 0} max={maxCopies}
-        step="1" inputmode="numeric" value={initialCopies} aria-describedby={copiesHelp} /></label>
+      {maxCopies === undefined ? <span data-filename></span> :
+        <label><span data-copies></span><input data-count type="number" min={initialCopies ?? 0} max={maxCopies}
+          step="1" inputmode="numeric" value={initialCopies} aria-describedby={copiesHelp} /></label>}
       <slot />
       <div class="sheet-actions">
         <slot name="actions" />
@@ -26,5 +30,6 @@ const { prefix, maxCopies, initialCopies, copiesHelp } = Astro.props;
   .sheet-person-fields :global(input) { inline-size: 10rem; min-inline-size: 0 }
   .sheet-person-fields [data-count] { inline-size: 6rem }
   .sheet-person-fields [data-copies] { overflow-wrap: anywhere }
+  [data-filename] { flex-basis: 100%; overflow-wrap: anywhere }
   .sheet-actions { display: flex; flex-wrap: wrap; gap: .5rem }
 </style>

@@ -1,0 +1,69 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+import { previewSizes } from "./types";
+const lines = [
+  '<link rel="icon" href="/favicon.ico" sizes="48x48">',
+  '<link rel="icon" type="image/png" href="/favicon-32.png" sizes="32x32">',
+  '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
+  '<link rel="manifest" href="/site.webmanifest">',
+].join("\n");
+---
+<ImageDrop action="Choose a picture" />
+<fieldset id="favicon-settings">
+  <legend>Icon settings</legend>
+  <div class="options">
+    <label>Fit
+      <select id="favicon-fit">
+        <option value="whole">Show the whole picture</option>
+        <option value="fill">Fill the square</option>
+      </select>
+    </label>
+    <label>Shape
+      <select id="favicon-shape">
+        <option value="square">Square</option>
+        <option value="rounded">Rounded</option>
+        <option value="circle">Circle</option>
+      </select>
+    </label>
+    <label>Background
+      <select id="favicon-background">
+        <option value="none">See-through</option>
+        <option value="own">Own colour</option>
+      </select>
+    </label>
+    <label id="favicon-colour-setting" hidden>Background colour
+      <input id="favicon-colour" type="color" value="#ffffff" />
+    </label>
+  </div>
+</fieldset>
+<section id="favicon-result" class="result" aria-label="Result" hidden>
+  <p id="favicon-status" role="status"></p>
+  <progress aria-label="Preparing icons" hidden></progress>
+  <div id="favicon-output" hidden>
+    <p id="favicon-warning" hidden>A larger picture, 512 px or more, will look sharper.</p>
+    <div class="previews">
+      {previewSizes.map((size) => (
+        <figure>
+          <img width={size} height={size} alt={`${size} pixel icon preview`} />
+          <figcaption>{size} px</figcaption>
+        </figure>
+      ))}
+    </div>
+    <div id="favicon-downloads" class="actions"></div>
+    <p id="favicon-zip-status" role="status" hidden></p>
+    <label for="favicon-lines">Lines for your page</label>
+    <textarea id="favicon-lines" readonly rows="4" wrap="off">{lines}</textarea>
+    <button id="favicon-copy" type="button">Copy</button>
+    <span id="favicon-copy-status" role="status"></span>
+  </div>
+</section>
+<style>
+  .previews, .actions { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem }
+  figure { margin: 0; text-align: center }
+  figure img { display: block }
+  #favicon-output > label { display: block; margin-top: 1rem }
+  textarea { display: block; inline-size: 100%; min-inline-size: 0; margin-block: .25rem .5rem }
+</style>
+<script>
+  import "./client";
+</script>

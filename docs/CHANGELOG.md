@@ -1,5 +1,16 @@
 # Changelog
 
+## Favicon maker
+
+- Turn one picture into square, rounded, or circular site icons. Preview them at their actual sizes, save the favicon or the full ZIP, and copy the lines to add to your site.
+- Not done: animated icons or moving the picture within the square.
+
+## Collage maker
+
+- Arrange two to nine photos in one picture. Reorder and crop them, choose the picture shape, and set the space and colour between photos.
+- Preview the collage and save it as JPG or PNG.
+- Not done: drag-to-reorder, text on the collage, or resizing individual spaces.
+
 ## Watermark image
 
 - Add text or a picture to a batch of JPG, PNG, or WebP photos. Set the place, size, strength, and angle, or repeat the mark across each photo. Text uses the device's fonts and picture marks keep their see-through areas.

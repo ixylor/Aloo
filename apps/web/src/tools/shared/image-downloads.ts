@@ -14,11 +14,16 @@ export function editedImageName(file: File, suffix: string, extension: string) {
 
 export function imageDownloadLinks() {
   const urls = new Set<string>();
+  function url(blob: Blob) {
+    const address = URL.createObjectURL(blob);
+    urls.add(address);
+    return address;
+  }
   return {
+    url,
     add(blob: Blob, name: string) {
       const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      urls.add(link.href);
+      link.href = url(blob);
       link.download = name;
       link.textContent = "Download";
       link.className = "download";

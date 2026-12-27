@@ -1,0 +1,58 @@
+---
+import FaceCropDialog from "../shared/FaceCropDialog.astro";
+import ImageDrop from "../shared/ImageDrop.astro";
+import SheetPhotoList from "../shared/SheetPhotoList.astro";
+import { pictureShapes } from "./types";
+---
+<ImageDrop multiple action="Choose photos" />
+<p id="collage-opening" role="status"></p>
+<p id="collage-file-errors" class="result" data-state="error" role="alert" hidden></p>
+<SheetPhotoList prefix="collage">
+  <Fragment slot="actions">
+    <button type="button" data-up>Move up</button>
+    <button type="button" data-down>Move down</button>
+    <button type="button" data-adjust>Adjust</button>
+  </Fragment>
+</SheetPhotoList>
+<fieldset id="collage-settings">
+  <legend>Collage settings</legend>
+  <div class="options">
+    <label>Layout
+      <select id="collage-layout" disabled></select>
+    </label>
+    <label>Picture shape
+      <select id="collage-shape">
+        {pictureShapes.map((shape) => <option value={shape}>{shape}</option>)}
+      </select>
+    </label>
+    <div class="gap">
+      <label for="collage-gap">Gap</label>
+      <output id="collage-gap-number" for="collage-gap">20 px</output>
+      <input id="collage-gap" type="range" min="0" max="100" value="20" />
+    </div>
+    <label>Gap colour <input id="collage-colour" type="color" value="#ffffff" /></label>
+    <label>Save as
+      <select id="collage-format">
+        <option value="jpg">JPG</option>
+        <option value="png">PNG</option>
+      </select>
+    </label>
+  </div>
+</fieldset>
+<section id="collage-result" class="result" aria-label="Result">
+  <p id="collage-status" role="status">Add at least 2 photos.</p>
+  <progress aria-label="Preparing collage" max="1" hidden></progress>
+  <img id="collage-preview" alt="Collage preview" hidden />
+  <div id="collage-download"></div>
+</section>
+<FaceCropDialog id="collage-crop" />
+<style>
+  .gap { display: grid; grid-template-columns: 1fr auto; gap: .2rem }
+  .gap label { display: inline }
+  .gap input { grid-column: 1 / -1 }
+  #collage-preview { display: block; max-inline-size: 100%; margin-block: .75rem }
+  #collage-file-errors { white-space: pre-line }
+</style>
+<script>
+  import "./client";
+</script>
