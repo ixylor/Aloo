@@ -16,7 +16,7 @@ export interface ToolMeta {
   keywords: string[];
   inputs: string[];
   outputs: string[];
-  engine: "none" | "binary" | "image" | "pdf" | "archive" | "crypto" | "qr" | "media";
+  engine: "none" | "binary" | "image" | "pdf" | "archive" | "crypto" | "qr" | "media" | "ocr";
   batch: boolean;
   offline: boolean;
   status: "available" | "soon";
@@ -119,6 +119,8 @@ const soon: ToolDetails[] = [
   ["flatten-pdf", "Flatten PDF", "Make filled forms and comments part of the page, so they can't be changed.", "pdf", "flatten form fields fillable fill annotations comments final lock print merge layers", "pdf", "pdf", "pdf", false, false, "protect-pdf compress-pdf organize-pdf"],
   ["pdf-extract-images", "Save pictures from a PDF", "Save the photos and pictures inside a PDF as image files.", "pdf", "extract images pictures photos jpg png get pull out export embedded logo scan", "pdf", "image", "pdf", false, false, "pdf-to-images compress-pdf images-to-pdf"],
   ["pdf-to-text", "PDF to text", "Copy the words out of a PDF as plain text or Markdown.", "pdf", "txt extract copy words text from convert markdown md hindi unicode", "pdf", "txt md", "pdf", false, false, "pdf-to-images clean-text split-pdf"],
+  ["ocr-pdf", "OCR PDF", "Make a scanned PDF searchable, so you can find and copy its words. Reads English and Hindi.", "pdf", "ocr scan scanned searchable search find copy select text read recognise recognize words hindi english picture image to text convert", "pdf", "pdf txt", "ocr", false, false, "pdf-to-text image-to-text compress-pdf"],
+  ["image-to-text", "Image to text", "Copy the words from a photo, scan or screenshot. Reads English and Hindi.", "images", "ocr photo picture screenshot scan text copy words read recognise recognize extract jpg jpeg png webp hindi english", "image", "txt", "ocr", false, false, "ocr-pdf pdf-to-text clean-text"],
   ["sign-pdf", "Sign PDF", "Draw, type or add your own signature to a PDF.", "pdf", "sign signature esign autograph hastakshar fill", "pdf", "pdf", "pdf", false, false, "flatten-pdf protect-pdf"],
   ["pdf-to-images", "PDF to images", "Save each page of a PDF as a picture.", "pdf", "jpg jpeg png webp convert pages pictures photo image dpi print", "pdf", "image", "pdf", true, false, "images-to-pdf split-pdf compress-pdf"],
   ["remove-background", "Remove image background", "Remove the background from a photo.", "images", "transparent cutout bg png erase white background change backdrop", "image", "image", "image", false, false, "photo-for-forms crop-image compress-image"],
@@ -145,7 +147,7 @@ export const tools = [
       "remove-duplicate-lines", "sort-text", "text-compare", "kruti-dev-to-unicode", "clean-text", "percentage-calculator", "age-calculator", "unit-converter", "color-converter",
       "gst-calculator", "emi-calculator", "marks-percentage", "amount-in-words", "cash-counter", "resume-maker", "marriage-biodata", "typing-test", "labels", "visiting-cards", "rate-list", "photo-check",
       "password-generator", "uuid-generator", "qr-code-generator", "barcode-generator", "zip-files", "extract-zip", "images-to-pdf", "scan-to-pdf",
-      "merge-pdf", "split-pdf", "rotate-pdf", "unlock-pdf", "protect-pdf", "repair-pdf", "pdf-remove-details", "compress-pdf", "pdf-to-images", "pdf-to-text", "organize-pdf", "flatten-pdf", "pdf-extract-images", "remove-background", "send-files", "video-to-gif", "trim-audio"].includes(details[0]) ? "available" : "soon")),
+      "merge-pdf", "split-pdf", "rotate-pdf", "unlock-pdf", "protect-pdf", "repair-pdf", "pdf-remove-details", "compress-pdf", "pdf-to-images", "pdf-to-text", "ocr-pdf", "image-to-text", "organize-pdf", "flatten-pdf", "pdf-extract-images", "remove-background", "send-files", "video-to-gif", "trim-audio"].includes(details[0]) ? "available" : "soon")),
 ];
 
 const byId = new Map(tools.map((tool) => [tool.id, tool]));
