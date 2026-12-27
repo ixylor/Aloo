@@ -69,7 +69,12 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **QR code generator**: Make a QR code for a link or a piece of text.
 - **Barcode generator**: Make a barcode for text or a product number and save it as a picture.
 
-Planned tools are PDF to images, Video to GIF, and Trim audio.
+### Video and audio
+
+- **Video to GIF**: Turn part of a video into a GIF, with the size and speed you choose.
+- **Trim audio**: Cut a song or recording, with fades, keeping the original format when possible.
+
+Planned next: PDF to images and more PDF tools (unlock, protect, compress to an exact size).
 
 ## Privacy
 

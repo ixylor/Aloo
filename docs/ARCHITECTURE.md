@@ -81,6 +81,7 @@ disposes of the late result when possible.
 | `binary` | C | File signatures, checksums, byte comparisons, and photo details | None | Find file type, Look inside a file, File checksum, Compare two files, Remove photo details, Join file parts (optional checksum), Send files (transfer checksums) |
 | `image` | C | Encode and decode JPEGs | MozJPEG | Compress image (optional encoder) |
 | `mask` | C | Make, refine, and apply background masks | None | Remove image background |
+| `media` | C | Read audio and video, make GIFs, trim and re-encode audio, draw waveforms | FFmpeg 9.1 (LGPL-only build: no GPL or non-free parts) | Video to GIF, Trim audio |
 | `pdf` | C | Read JPEG information and write PDFs from images | None | Images to PDF |
 | `pdfedit` | C++ | Read and edit PDFs | qpdf, zlib, Zig's C++ exception runtime | Merge PDFs, Split PDF, Rotate PDF |
 | `qr` | C | Encode QR codes | Nayuki QR Code generator | QR code generator, Send files |
@@ -88,7 +89,7 @@ disposes of the late result when possible.
 The QR engine loads on demand from the page in both tools. Send files uses a browser worker
 for checksums.
 
-`scripts/build-wasm.mjs` builds `image` and `pdfedit` for `wasm32-wasi` with Zig.
+`scripts/build-wasm.mjs` builds `image`, `pdfedit` and `media` for `wasm32-wasi` with Zig.
 The other engines use `wasm32-freestanding` without a C library. Wrappers use the
 `alloo_alloc` and `alloo_free` exports to manage buffers in WebAssembly memory.
 The QR wrapper uses fixed input and output buffers exposed by the engine.
@@ -150,6 +151,7 @@ The site ships no font files.
 | `mask` WASM | Less than 64 KiB gzipped |
 | `qr` WASM | At most 64 KiB raw |
 | `image` WASM (checked in `tests/unit/jpeg-engine.test.ts`) | Less than 300 KiB gzipped |
+| `media` WASM (FFmpeg; loaded only on Video to GIF and Trim audio, after a file is chosen) | About 1.5 MB gzipped |
 | Each file in `apps/web/dist/models/` | At most 20 MiB as stored |
 
 ## Security
