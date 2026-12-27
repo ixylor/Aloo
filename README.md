@@ -107,6 +107,10 @@ You can also make QR codes, do quick calculations, and send files to another dev
 - **Resume maker**: Fill in your work, education, and skills. Preview your resume in English or Hindi, then print it or save it as a PDF.
 - **Marriage biodata maker**: Fill in your details, add your own rows and an optional photo, and print or save your biodata in English or Hindi.
 - **Age calculator**: Find your age on any date in years, months, and days.
+- **Exam age limit check**: Enter the limits from a notice to check your age and see which birth dates fit.
+- **Random picker**: Draw names or items, make even teams, or pick a random whole number.
+- **Timer and stopwatch**: Set a countdown with an optional sound or use the stopwatch to mark laps.
+- **Exam countdown**: See the days left for up to 50 exams and choose whether to keep them on this device.
 - **Unit converter**: Convert lengths, weights, temperatures, and file sizes.
 - **Colour converter**: Convert colour codes and check how easy text is to read.
 - **QR code generator**: Make a QR code for text, a link, Wi-Fi, a phone number, email, a UPI payment, or a contact. Download the code or print it as a card.

@@ -1,0 +1,27 @@
+<form id="age-limit-form" novalidate>
+  <fieldset>
+    <legend>Dates and age limits</legend>
+    <div class="options">
+      <label>Date of birth<input id="birth" type="date" min="0001-01-01" max="9999-12-31" /></label>
+      <label>Age counted on<input id="cut-off" type="date" min="0001-01-01" max="9999-12-31" /></label>
+    </div>
+    <p>Enter a lowest age, a highest age, or both.</p>
+    <div class="options">
+      <label>Lowest age<input id="lowest" type="number" min="0" max="150" /></label>
+      <label>Highest age<input id="highest" type="number" min="0" max="150" /></label>
+      <label>Extra years allowed for your category (relaxation)<input id="relax" type="number" min="0" max="150" value="0" /></label>
+    </div>
+  </fieldset>
+</form>
+<section class="result" aria-label="Result" aria-live="polite" aria-atomic="true">
+  <strong id="verdict">Choose both dates.</strong>
+  <div id="exact-age"></div>
+  <div id="birth-range"></div>
+</section>
+<p class="quiet">Notices can count age differently. Compare these birth dates with the official notice.</p>
+<style>
+  .options input[type=date] { inline-size: 11rem; max-inline-size: 100% }
+</style>
+<script>
+  import "./client";
+</script>

@@ -1,5 +1,12 @@
 # Changelog
 
+## Age limit check, random picker, timer and exam countdown
+
+- Check your exact age on the date in an exam notice, apply extra years to the highest age, and see the birth dates that fit.
+- Pick entries from a list, make even teams, or draw a random whole number.
+- Set a timer with an optional sound or use a stopwatch with laps. Track up to 50 exam dates and choose whether to keep them on this device.
+- Not done: exam presets, category relaxation tables, saved draw records, and exam notifications.
+
 ## Memes, social sizes and blurred backgrounds
 
 - Add words to a picture or a white strip above it. Long captions wrap and shrink to fit, including Hindi.

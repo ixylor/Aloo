@@ -35,7 +35,7 @@ function pageLoad(id: string) {
   return { html, total, files: seen.size + 1, scripts };
 }
 
-const ids = ["rate-list", "visiting-cards", "labels", "typing-test", "percentage-calculator", "age-calculator", "unit-converter", "password-generator", "uuid-generator", "qr-code-generator", "barcode-generator", "color-converter", "gst-calculator", "emi-calculator", "marks-percentage", "amount-in-words", "cash-counter", "resume-maker", "marriage-biodata"];
+const ids = ["age-limit", "random-picker", "timer", "exam-countdown", "rate-list", "visiting-cards", "labels", "typing-test", "percentage-calculator", "age-calculator", "unit-converter", "password-generator", "uuid-generator", "qr-code-generator", "barcode-generator", "color-converter", "gst-calculator", "emi-calculator", "marks-percentage", "amount-in-words", "cash-counter", "resume-maker", "marriage-biodata"];
 
 describe("everyday tool page budgets (run after `pnpm build`)", () => {
   for (const id of ids) {

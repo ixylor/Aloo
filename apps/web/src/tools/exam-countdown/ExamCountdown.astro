@@ -1,0 +1,28 @@
+<form id="exam-form" novalidate>
+  <fieldset>
+    <legend>Add an exam</legend>
+    <div class="options">
+      <label>Exam name<input id="exam-name" type="text" maxlength="120" required /></label>
+      <label>Exam date<input id="exam-date" type="date" min="0001-01-01" max="9999-12-31" required /></label>
+      <button id="add-exam" type="submit">Add exam</button>
+    </div>
+  </fieldset>
+</form>
+<label class="keep"><input id="keep-exams" type="checkbox" /> Keep my exams on this device</label>
+<p id="exam-message" role="status"></p>
+<section aria-labelledby="exams-heading">
+  <h2 id="exams-heading">Your exams</h2>
+  <p id="no-exams">Add an exam to see how many days are left.</p>
+  <ul id="exams" aria-labelledby="exams-heading"></ul>
+</section>
+<style>
+  .keep { display: block; margin-block-start: .75rem }
+  .options input { inline-size: 11rem; max-inline-size: 100% }
+  #exam-message:empty { margin: 0 }
+  #exams { padding: 0; list-style: none; overflow-wrap: anywhere }
+  #exams :global(li) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding-block: .5rem; border-block-start: 1px solid var(--line) }
+  #exams :global(time) { display: block; color: var(--muted) }
+</style>
+<script>
+  import "./client";
+</script>

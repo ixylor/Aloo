@@ -1,0 +1,38 @@
+<fieldset id="timer-mode">
+  <legend>Clock</legend>
+  <label><input type="radio" name="mode" value="timer" checked /> Timer</label>
+  <label><input type="radio" name="mode" value="stopwatch" /> Stopwatch</label>
+</fieldset>
+<fieldset id="duration">
+  <legend>Set the timer</legend>
+  <div class="options">
+    <label>Hours<input id="hours" type="number" min="0" max="999" value="0" /></label>
+    <label>Minutes<input id="minutes" type="number" min="0" max="59" value="0" /></label>
+    <label>Seconds<input id="seconds" type="number" min="0" max="59" value="0" /></label>
+  </div>
+  <div class="sizes" aria-label="Quick choices">
+    {[5, 10, 25, 45].map((minutes) => <button type="button" data-minutes={minutes}>{minutes} minutes</button>)}
+  </div>
+</fieldset>
+<label id="sound-option"><input id="sound" type="checkbox" checked /> Sound</label>
+<div class="result">
+  <div id="clock" role="timer" aria-live="off">0:00</div>
+  <div id="clock-message" role="status"></div>
+</div>
+<div class="options">
+  <button id="start" type="button">Start</button>
+  <button id="pause" type="button" hidden>Pause</button>
+  <button id="lap" type="button" hidden disabled>Lap</button>
+  <button id="reset" type="button">Reset</button>
+</div>
+<ol id="laps" aria-label="Laps" hidden></ol>
+<style>
+  #timer-mode label { display: inline-block; margin-inline-end: .65rem }
+  #duration, #sound-option { margin-block-start: .75rem }
+  #sound-option { display: block }
+  #duration input { inline-size: 5.5rem }
+  #clock { font-size: clamp(2rem, 8vw, 3rem); font-weight: 700; font-variant-numeric: tabular-nums }
+</style>
+<script>
+  import "./client";
+</script>

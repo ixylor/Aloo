@@ -1,0 +1,41 @@
+<form id="picker" novalidate>
+  <fieldset>
+    <legend>What to pick</legend>
+    <label><input type="radio" name="mode" value="list" checked /> Pick from a list</label>
+    <label><input type="radio" name="mode" value="teams" /> Make teams</label>
+    <label><input type="radio" name="mode" value="number" /> Pick a number</label>
+  </fieldset>
+  <fieldset>
+    <legend>Entries</legend>
+    <div id="list-input">
+      <label for="entries">Names or items</label>
+      <p id="entries-help">One per line. Repeated entries each get a chance.</p>
+      <textarea id="entries" rows="5" aria-describedby="entries-help"></textarea>
+      <p id="entry-count">0 entries</p>
+    </div>
+    <div class="options">
+      <label id="count-field">How many<input id="pick-count" type="number" min="1" value="1" /></label>
+      <label id="teams-field" hidden>Number of teams<input id="team-count" type="number" min="2" value="2" /></label>
+      <div class="options" id="number-fields" hidden>
+        <label>From<input id="from" type="number" min="-1000000000" max="1000000000" value="1" /></label>
+        <label>To<input id="to" type="number" min="-1000000000" max="1000000000" value="100" /></label>
+      </div>
+    </div>
+    <button id="pick" type="submit">Pick</button>
+  </fieldset>
+</form>
+<section class="result" aria-label="Result" aria-live="polite" aria-atomic="true">
+  <div id="picks">Your picks will appear here.</div>
+</section>
+<p class="quiet">Every pick is random and fair. Nothing is recorded as proof.</p>
+<style>
+  fieldset + fieldset { margin-block-start: .75rem }
+  fieldset:first-child label { display: inline-block; margin-inline-end: .65rem }
+  textarea { display: block; inline-size: 100%; resize: vertical }
+  #entries-help, #entry-count { margin-block: .25rem .5rem }
+  #pick { margin-block-start: .75rem }
+  #picks { overflow-wrap: anywhere }
+</style>
+<script>
+  import "./client";
+</script>
