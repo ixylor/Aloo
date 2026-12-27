@@ -1,0 +1,185 @@
+# Architecture
+
+## Folder map
+
+| Path | Purpose |
+| --- | --- |
+| `apps/web/src/pages/` | Homepage, tool routes, and the 404 page |
+| `layouts/`, `components/`, and `styles/` under `apps/web/src/` | Shared layouts, UI, and CSS |
+| `apps/web/src/tools/<id>/` | Astro view, browser client, and tool-specific helpers |
+| `apps/web/src/workers/` and `apps/web/src/tools/<id>/worker.ts` | Browser workers |
+| `apps/web/src/lib/` | Shared browser and data helpers |
+| `apps/web/public/` | Static assets and hosting headers |
+| `packages/tool-registry/` | Tool and category metadata and search |
+| `packages/worker-runtime/` and `packages/engine-loader/` | Worker messages and on-demand engine loading |
+| `engines/<name>/` | Engine sources in `src/`, browser wrappers in `js/`, and native tests in `tests/` |
+| `scripts/` and `benchmarks/` | Builds, dependency fetches, and benchmarks |
+| `services/signaling/` | Send files pairing service |
+| `tests/` and `.github/workflows/` | Site test suites and CI |
+
+## One job through the browser
+
+1. The `/file-type-detector` route uses `apps/web/src/pages/[tool].astro` to render
+   `apps/web/src/tools/file-type-detector/FileTypeDetector.astro`, which imports `./client`.
+2. The tool's `client.ts` starts `apps/web/src/workers/file-type.ts` and sends the file to it
+   as a `detect` task with `runTask`.
+3. The worker's `serveTasks` handler reads the start of the file and calls `loadBinary` from
+   `apps/web/src/workers/binary.ts`.
+4. That loader uses `packages/engine-loader/src/index.ts` to share the load. It fetches the
+   binary engine by its manifest URL and instantiates it through `engines/binary/js/binary.ts`.
+5. The wrapper calls the WebAssembly file detector. The worker returns the type and a short
+   byte preview in a `result` message. The client shows the result.
+
+## Tool registry
+
+`packages/tool-registry/src/index.ts` holds category names and icons, and each tool's ID,
+route, name, description, search keywords, inputs, outputs, engine label, batch and
+offline flags, related tools, status, and popularity flag. The engine label is metadata.
+The client and worker imports determine which engines actually run.
+
+The homepage uses the registry for tool lists, search data, and file suggestions.
+The base layout uses it for navigation labels. The route uses it for static paths,
+category labels, and related tools. The registry has no engine imports.
+
+`availableTools()` supplies `getStaticPaths()` in `apps/web/src/pages/[tool].astro`. Each
+`available` ID gets a static page at `/<id>` using the matching component in `views`.
+A `soon` tool can appear as a planned entry and has no tool page.
+
+## Worker runtime
+
+`packages/worker-runtime/src/index.ts` runs tasks over `postMessage`. Each task has an ID.
+
+- The page sends `run` with the task type and payload, `cancel` to stop a task, and `ack` to
+  confirm a streamed event.
+- The worker sends `progress`, `event`, and a final `result` or `error`.
+- When a handler awaits `emit`, it waits for an `ack` after the page's `onEvent` handler
+  settles. A callback error rejects the matching `emit`. Extract ZIP uses this to hand
+  over one file at a time.
+- Aborting the page's `AbortSignal` rejects its promise and sends `cancel`. The worker
+  aborts the handler's signal. Handlers must check it or pass it on. A synchronous
+  WebAssembly call runs until it returns control to the worker.
+- A worker `error` or `messageerror` rejects pending page tasks and removes their
+  listeners. The runtime relies on these events and has no timeout for silent exits.
+  Clients can reset their worker and start a new one on the next request.
+
+## Engine loader
+
+`packages/engine-loader/src/index.ts` shares an in-flight load and caches its result by ID
+within each loader instance. Each caller can cancel its own wait. When the last caller
+cancels an unfinished load, the loader aborts the factory's signal and removes the entry.
+A failed load also drops its entry, so a later call can retry.
+
+`release(id)` removes the entry and aborts a pending load or calls `dispose()` on a loaded
+value that provides it. If a factory finishes after its signal was aborted, the loader
+disposes of the late result when possible.
+
+## Engines
+
+| Engine | Language | Job | Third-party code | Tools |
+| --- | --- | --- | --- | --- |
+| `archive` | C | Read and write ZIPs | miniz for deflate and inflate | Zip files, Extract ZIP. Batch ZIP downloads in Compress image, Resize image, Convert image, and Remove photo details. Split PDF, when saving one ZIP |
+| `binary` | C | File signatures, checksums, byte comparisons, and photo details | None | Find file type, Look inside a file, File checksum, Compare two files, Remove photo details, Join file parts (optional checksum), Send files (transfer checksums) |
+| `image` | C | Encode and decode JPEGs | MozJPEG | Compress image (optional encoder) |
+| `mask` | C | Make, refine, and apply background masks | None | Remove image background |
+| `pdf` | C | Read JPEG information and write PDFs from images | None | Images to PDF |
+| `pdfedit` | C++ | Read and edit PDFs | qpdf, zlib, Zig's C++ exception runtime | Merge PDFs, Split PDF, Rotate PDF |
+| `qr` | C | Encode QR codes | Nayuki QR Code generator | QR code generator, Send files |
+
+The QR engine loads on demand from the page in both tools. Send files uses a browser worker
+for checksums.
+
+`scripts/build-wasm.mjs` builds `image` and `pdfedit` for `wasm32-wasi` with Zig.
+The other engines use `wasm32-freestanding` without a C library. Wrappers use the
+`alloo_alloc` and `alloo_free` exports to manage buffers in WebAssembly memory.
+The QR wrapper uses fixed input and output buffers exposed by the engine.
+
+The build copies `engines/<name>/build/<name>.wasm` to
+`apps/web/public/wasm/<name>.<contenthash>.wasm`. The hash comes from the file contents.
+`apps/web/src/generated/wasm-manifest.json` is written by the build and maps engine
+names to their public URLs. [Dependencies](DEPENDENCIES.md)
+
+## Person finder
+
+In Remove image background, choose **Automatic for people** and press **Find the person**
+to start ONNX Runtime Web with MODNet. The remove-background worker loads the person
+finder from `apps/web/src/workers/person-finder.ts`. It imports the runtime module and
+fetches the model and runtime WebAssembly from the same site.
+
+When the Cache API is available, the worker keeps the model parts and runtime WebAssembly
+in a versioned cache. At startup it checks the SHA-256 of each part, the joined model, and
+the unpacked runtime WebAssembly. It discards a bad cache entry and tries the download.
+It reuses the running session for later jobs in the same worker.
+
+WebGPU needs half-precision shaders and WebAssembly's JavaScript promise integration.
+If those are unavailable or WebGPU setup fails, the worker uses the WASM provider.
+
+## Send files
+
+`apps/web/src/tools/send-files/SendFiles.astro` and its `client.ts` handle pairing and
+direct transfer in the browser. The pairing service is a Cloudflare Worker in
+`services/signaling/src/index.ts`. See the deployment guide for the pairing setup and
+security details.
+[Send files deployment](DEPLOY.md#pairing-server-for-send-files-cloudflare-worker)
+
+## Budgets
+
+The page totals in `tests/performance/` count gzipped HTML, CSS, and JavaScript, including
+static imports. The limits use multiples of 1,024 bytes.
+
+- The homepage total is at most 15 KiB gzipped. The separate checks for CSS and JavaScript
+  each allow at most 4 KiB gzipped, including inline code and directly linked assets.
+- Compress image has a total limit of 25 KiB gzipped.
+- The following pages have a total limit of 25 KiB gzipped and checks for WASM references
+  in their HTML and scripts. Find file type, File checksum, Compare two files, Look inside
+  a file, Split file, Join file parts, Zip files, Extract ZIP, Send files, Lock a file,
+  Unlock a file, Images to PDF, Merge PDFs, Split PDF, Rotate PDF, Remove image background,
+  and all Text and Everyday tools.
+
+The homepage check looks for WASM references in the HTML and for WASM or worker references in
+directly linked assets. The Everyday tests check for worker references and verify that the QR
+engine is in a lazy chunk. ZIP, PDF, and background page tests also check for specific engine
+symbols. The person finder test checks that the page has no initial model or runtime references.
+The site ships no font files.
+
+| Build asset | Limit |
+| --- | --- |
+| `binary` WASM | Less than 64 KiB raw |
+| `archive` WASM | Less than 96 KiB raw |
+| `pdf` WASM | Less than 32 KiB raw |
+| `pdfedit` WASM | Less than 400 KiB gzipped |
+| `mask` WASM | Less than 64 KiB gzipped |
+| `qr` WASM | At most 64 KiB raw |
+| `image` WASM (checked in `tests/unit/jpeg-engine.test.ts`) | Less than 300 KiB gzipped |
+| Each file in `apps/web/dist/models/` | At most 20 MiB as stored |
+
+## Security
+
+`apps/web/astro.config.mjs` sets the per-page Content Security Policy (CSP). Pages receive
+it in a meta tag. The default connection policy is same-origin. The Send files route
+adds its pairing endpoints in `apps/web/src/pages/[tool].astro`. The base layout
+adds hashes for its inline scripts.
+
+`apps/web/public/_headers` sets response headers for Cloudflare Pages. They include
+`nosniff`, a no-referrer policy, restricted browser permissions, an opener policy,
+and a ban on framing.
+
+Check lengths and offsets before reading from untrusted files. For example,
+`engines/binary/src/filetype.c` checks that each signature fits in the input before
+comparing it. The binary allocator caps memory growth, and the archive worker passes a
+budget to ZIP extraction.
+
+## Tests and CI
+
+- `tests/unit/` covers helpers, registry data, runtime and loader behavior, engine wrappers,
+  and pairing logic. Run `pnpm build:wasm` first for tests that use local WASM.
+  Run just this suite with `pnpm exec vitest run tests/unit`.
+- `engines/*/tests/` exercises native engine code. Run `pnpm test:native` to compile and run it.
+- `tests/performance/` checks the built site's budgets, page metadata, sitemap, and selected CSP
+  rules. Run `pnpm build` before `pnpm test:budget`. The full `pnpm test` runs unit and performance tests.
+- `tests/browser/` exercises the site and tools in desktop and mobile Chromium. Install Chromium
+  with `npx playwright install chromium`, then build the site and run `pnpm test:e2e`.
+  Playwright can start the site preview and local pairing service.
+
+`.github/workflows/check.yml` runs on pull requests and pushes to `main`. It builds WebAssembly,
+checks types, builds the static site, runs Vitest and native tests, and runs Playwright with two
+workers.
