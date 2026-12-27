@@ -3,7 +3,7 @@ import { formatBytes } from "../../lib/format";
 import { takeFile } from "../../lib/saved-data";
 import { qrPath } from "../../lib/qr";
 import {
-  checkTransfer, chunks, cleanCode, describeDevice, describeRoute, encodeControl, fingerprintsOf, iceServers, isFileReadError, listMessages,
+  checkTransfer, chunks, cleanCode, closeWhenDelivered, describeDevice, describeRoute, encodeControl, fingerprintsOf, iceServers, isFileReadError, listMessages,
   maxFiles, messages, parseControl, pieceSize, readSize, receiveWindow, roomFromHash, signalUrl, timeLeft, transferStats,
   uniqueNames, verificationWords, waitForRoom, type Control, type FileInfo,
 } from "../../lib/send-files";
@@ -120,19 +120,23 @@ function endSession() {
   clearTimeout(current.timer);
   current.socket?.close(1000);
   // Give a last message (cancel, turned away) time to arrive: it waits behind any data still on
-  // its way, and the other device closes the connection once it has read it. After 3 seconds the
-  // connection is closed anyway.
+  // its way. Closing earlier would throw it away, and the other device would only see the
+  // connection drop. The connection closes once the other device has answered, or after a time.
   const close = () => {
     current.channel?.close();
     current.peer?.close();
   };
-  const channel = current.channel;
-  if (channel?.readyState !== "open") return close();
-  const timer = setTimeout(close, 3000);
-  channel.addEventListener("close", () => {
-    clearTimeout(timer);
-    close();
-  }, { once: true });
+  if (current.channel) closeWhenDelivered(current.channel, close);
+  else close();
+}
+
+/** Sends a message if the connection is still open; a failure here only means it is closing. */
+function tell(channel: RTCDataChannel | undefined, message: Control) {
+  try {
+    if (channel?.readyState === "open") channel.send(encodeControl(message));
+  } catch {
+    // Closing anyway.
+  }
 }
 
 function fail(text: string) {
@@ -378,7 +382,11 @@ function inbox(current: Session, channel: RTCDataChannel, direct: (message: Cont
     if (session !== current || current.finished || typeof event.data !== "string") return;
     const message = parseControl(event.data);
     if (!message) return;
-    if (message.t === "cancel") return fail(messages.cancelledThere);
+    if (message.t === "cancel") {
+      // Saying it arrived lets the other device close the connection now.
+      tell(channel, { t: "cancel-ack" });
+      return fail(messages.cancelledThere);
+    }
     if (direct(message)) return;
     if (waiter) {
       const resolve = waiter;
@@ -829,6 +837,7 @@ async function receiveAll(current: Session, channel: RTCDataChannel, peer: RTCPe
       }
       case "cancel":
         incoming?.hash.drop();
+        tell(channel, { t: "cancel-ack" });
         return fail(messages.cancelledThere);
       default:
         return;
@@ -901,12 +910,7 @@ receiveSide.addEventListener("submit", (event) => {
 
 cancelButton.addEventListener("click", () => {
   if (!session) return;
-  const current = session;
-  try {
-    if (current.channel?.readyState === "open") current.channel.send(encodeControl({ t: "cancel" }));
-  } catch {
-    // Closing anyway.
-  }
+  tell(session.channel, { t: "cancel" });
   fail(messages.cancelledHere);
 });
 

@@ -164,7 +164,8 @@ export type Control =
   | { t: "end"; i: number; sha256: string }
   | { t: "checked"; i: number; ok: boolean }
   | { t: "done" }
-  | { t: "cancel" };
+  | { t: "cancel" }
+  | { t: "cancel-ack" };
 
 export const encodeControl = (message: Control) => JSON.stringify(message);
 
@@ -218,6 +219,7 @@ export function parseControl(text: string): Control | null {
       return isIndex(value.i) && typeof value.ok === "boolean" ? { t: "checked", i: value.i, ok: value.ok } : null;
     case "done":
     case "cancel":
+    case "cancel-ack":
       return { t: value.t };
     default:
       return null;
@@ -308,6 +310,57 @@ export function waitForRoom(channel: Drainable, signal?: AbortSignal, high = hig
     channel.addEventListener("close", onClose);
     signal?.addEventListener("abort", onAbort, { once: true });
   });
+}
+
+/** The part of a data channel that closing after a last message needs. */
+export interface Closable {
+  bufferedAmount: number;
+  bufferedAmountLowThreshold: number;
+  readyState: string;
+  addEventListener(type: "bufferedamountlow" | "close" | "message", listener: (event: { data?: unknown }) => void): void;
+  removeEventListener(type: "bufferedamountlow" | "close" | "message", listener: (event: { data?: unknown }) => void): void;
+}
+
+/** Longest wait for a last message to leave this device while data sent before it is still on its way. */
+export const flushTimeout = 20_000;
+/** Longest wait, once it has left, for the other device to say it got it or to close the connection. */
+export const answerTimeout = 3000;
+
+/** Closes the connection once a last message (cancel, turned away) has reached the other device:
+ * first everything queued must have left this device, then the other device says it got the
+ * cancel, sends its own, or closes the connection. Each wait is limited, so this never hangs. */
+export function closeWhenDelivered(channel: Closable, close: () => void, flushMs = flushTimeout, answerMs = answerTimeout) {
+  if (channel.readyState !== "open") return close();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let closed = false;
+  const done = () => {
+    if (closed) return;
+    closed = true;
+    clearTimeout(timer);
+    channel.removeEventListener("bufferedamountlow", onLow);
+    channel.removeEventListener("message", onMessage);
+    channel.removeEventListener("close", done);
+    close();
+  };
+  const sent = () => {
+    channel.removeEventListener("bufferedamountlow", onLow);
+    clearTimeout(timer);
+    timer = setTimeout(done, answerMs);
+  };
+  const onLow = () => {
+    if (channel.bufferedAmount === 0) sent();
+  };
+  const onMessage = (event: { data?: unknown }) => {
+    if (typeof event.data !== "string") return;
+    const message = parseControl(event.data);
+    if (message?.t === "cancel-ack" || message?.t === "cancel") done();
+  };
+  channel.addEventListener("message", onMessage);
+  channel.addEventListener("close", done);
+  if (channel.bufferedAmount === 0) return sent();
+  channel.bufferedAmountLowThreshold = 0;
+  channel.addEventListener("bufferedamountlow", onLow);
+  timer = setTimeout(done, flushMs);
 }
 
 /** Speed in MB/s (1 MB = 1024 × 1024 bytes) and seconds left, from bytes done so far. */
