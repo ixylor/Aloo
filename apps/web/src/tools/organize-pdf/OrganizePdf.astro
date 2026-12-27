@@ -1,0 +1,67 @@
+---
+import ImageDrop from "../shared/ImageDrop.astro";
+---
+<ImageDrop accept="application/pdf,.pdf" action="Choose a PDF" />
+<p id="pdf-file" hidden></p>
+<form id="organize-unlock" hidden>
+  <p><label for="organize-password" id="organize-password-label">Password of this PDF</label><br />
+  <input id="organize-password" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" />
+  <button type="submit" class="primary">Open</button>
+  <button type="button" id="organize-skip">Cancel</button></p>
+</form>
+<section id="organize-editor" aria-label="Pages" hidden>
+  <div id="organize-tools" role="toolbar" aria-label="Page actions" aria-controls="organize-pages">
+    <button type="button" data-act="start">Move to start</button>
+    <button type="button" data-act="left">Move left</button>
+    <button type="button" data-act="right">Move right</button>
+    <button type="button" data-act="end">Move to end</button>
+    <button type="button" data-act="turn-left">Turn left</button>
+    <button type="button" data-act="turn-right">Turn right</button>
+    <button type="button" data-act="delete">Delete</button>
+    <button type="button" data-act="undo" id="organize-undo" disabled>Undo</button>
+  </div>
+  <p id="organize-count"></p>
+  <ol id="organize-pages"></ol>
+  <p class="organize-add">
+    <button type="button" id="organize-more">Add pages from another PDF</button>
+    <label>Blank page
+      <select id="organize-blank">
+        <option value="same" selected>Same size as the page before</option>
+        <option value="a4">A4</option>
+        <option value="letter">Letter</option>
+      </select>
+    </label>
+    <button type="button" id="organize-insert">Insert blank page</button>
+  </p>
+  <small>Choose a page, then use the buttons, or drag pages to a new place. Ctrl-click or Shift-click to choose more than one. New and blank pages go after the chosen page.</small>
+</section>
+<p class="organize-go">
+  <button type="button" id="organize-go" class="primary" disabled>Save PDF</button>
+  <button type="button" id="organize-clear" hidden>Start over</button>
+</p>
+<p id="organize-status" role="status"></p>
+<section aria-label="Results" id="organize-results" hidden></section>
+<p class="quiet">Pages are copied as they are, so text stays sharp. Bookmarks and form fields come from the first PDF. A PDF opened with its password is saved without one.</p>
+<style>
+  #organize-tools { position: sticky; inset-block-start: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: .35rem; padding-block: .5rem; background: Canvas }
+  #organize-tools button, .organize-add button { padding-block: .25rem; font-size: .875rem }
+  #organize-pages { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .5rem; max-block-size: 70vh; overflow-y: auto }
+  #organize-pages :global(li) { content-visibility: auto; contain-intrinsic-size: 8.5rem 10.5rem; touch-action: pan-y }
+  #organize-pages :global(button) { inline-size: 100%; display: grid; gap: .25rem; justify-items: center; padding: .35rem; font-size: .8rem; overflow-wrap: anywhere; border: 2px solid transparent; background: none; cursor: grab; user-select: none }
+  #organize-pages :global(button[aria-pressed=true]) { border-color: currentColor; background: light-dark(#fff3d6, #3a2f12) }
+  #organize-pages :global(.frame) { inline-size: 7.5rem; block-size: 7.5rem; display: grid; place-items: center }
+  #organize-pages :global(canvas), #organize-pages :global(.paper) { max-inline-size: 7.5rem; max-block-size: 7.5rem; border: 1px solid #ccc; background: #fff }
+  #organize-pages :global(.paper) { inline-size: 5.3rem; block-size: 7.5rem }
+  #organize-pages :global(.paper[data-size=letter]) { block-size: 6.9rem }
+  #organize-pages :global([data-turn="90"] .frame > *) { rotate: 90deg }
+  #organize-pages :global([data-turn="180"] .frame > *) { rotate: 180deg }
+  #organize-pages :global([data-turn="270"] .frame > *) { rotate: 270deg }
+  #organize-pages :global(li[data-drop=before]) { box-shadow: -4px 0 0 0 currentColor }
+  #organize-pages :global(li[data-drop=after]) { box-shadow: 4px 0 0 0 currentColor }
+  #organize-pages :global(li[data-dragging]) { opacity: .4 }
+  .organize-add, .organize-go { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem }
+  .organize-add label { display: grid; gap: .25rem }
+</style>
+<script>
+  import "./client";
+</script>
