@@ -138,6 +138,7 @@ export function setupWorkArea() {
       outputFiles.has(link) && !link.closest("[hidden]"));
     const single = !running && all.length === 1 ? all[0] : undefined;
     const hasError = [...panel.querySelectorAll('[data-state="error"]')].some((error) => !error.closest("[hidden]"));
+    if (hasError) void import("./sorry").then(({ sorry }) => sorry(panel)).catch(() => {});
     const hideNote = Boolean(running || all.length || hasError);
     if (note && note.hidden !== hideNote) note.hidden = hideNote;
     for (const link of all) link.classList.toggle("main", link === single);

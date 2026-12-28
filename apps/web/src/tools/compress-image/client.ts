@@ -37,9 +37,7 @@ function photoError(row: HTMLElement, file: File, message: string) {
   choose.className = "btn main";
   choose.textContent = "Choose another photo";
   choose.addEventListener("click", () => document.querySelector<HTMLInputElement>("#images")?.click());
-  const photo = document.createElement("div");
-  photo.dataset.potatoPhotoSlot = "";
-  row.replaceChildren(line("This photo could not be opened"), line(file.name), line(message), choose, photo);
+  row.replaceChildren(line("This photo could not be opened"), line(file.name), line(message), choose);
 }
 
 function showResult(row: HTMLElement, file: File, result: CompressedImage, bytes: number) {

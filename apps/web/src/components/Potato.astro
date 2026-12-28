@@ -1,0 +1,58 @@
+---
+import potato from "./potato.svg?url&no-inline";
+---
+<!-- The potato of the page-not-found page. Its face is drawn here, so only the eyes are drawn again when it blinks. -->
+<span class="potato" aria-hidden="true"><span>
+  <img src={potato} alt="" width="356" height="306" />
+  <svg viewBox="30 -20 356 306" aria-hidden="true">
+    <filter id="e" x="-.5" y="-1" width="2" height="3"><feGaussianBlur stdDeviation="4" /></filter>
+    <g transform="translate(172 138)">
+    <ellipse cx="1" cy="1" rx="26" ry="24" fill="#6a3b12" opacity=".6" filter="url(#e)"/>
+    <clipPath id="u">
+    <circle r="19"/>
+    </clipPath>
+    <circle r="19" fill="#fbf6ea"/>
+    <g clip-path="url(#u)">
+    <circle class="p" cx="1" cy="3" r="10.64" fill="#23140a"/>
+    <circle class="p" cx="-2.85" cy="-0.38" r="3.2300000000000004" fill="#fff"/>
+    <path d="M-19 -19h38v4.75q-19 5.7 -38 0z" fill="#5a3210" opacity=".28"/>
+    <g transform="rotate(0)">
+    <path class="l" d="M-40-60h80V-5q-40-6-80 0z" fill="#cf9c50" stroke="#6b3f16" stroke-width="2.4"/>
+    </g>
+    </g>
+    <circle r="19" fill="none" stroke="#6b3f16" stroke-width="1.6" opacity=".8"/>
+    </g>
+    <g transform="translate(236 131)">
+    <ellipse cx="1" cy="1" rx="23" ry="21" fill="#6a3b12" opacity=".6" filter="url(#e)"/>
+    <clipPath id="v">
+    <circle r="16"/>
+    </clipPath>
+    <circle r="16" fill="#fbf6ea"/>
+    <g clip-path="url(#v)">
+    <circle class="p" cx="1" cy="3" r="8.96" fill="#23140a"/>
+    <circle class="p" cx="-2.4" cy="-0.32" r="2.72" fill="#fff"/>
+    <path d="M-16 -16h32v4q-16 4.8 -32 0z" fill="#5a3210" opacity=".28"/>
+    <g transform="rotate(0)">
+    <path class="l" d="M-40-60h80V-6q-40-6-80 0z" fill="#cf9c50" stroke="#6b3f16" stroke-width="2.4"/>
+    </g>
+    </g>
+    <circle r="16" fill="none" stroke="#6b3f16" stroke-width="1.6" opacity=".8"/>
+    </g>
+    <path d="M188 186q20 9 44-5" fill="none" stroke="#5a3010" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M190 190q20 9 42-4" fill="none" stroke="#ffe0a0" stroke-width="2" opacity=".6" stroke-linecap="round"/></svg>
+</span></span>
+<style>
+  .potato { position: relative; display: inline-block; width: 1.02em; margin-inline: -.02em -.05em }
+  .potato::after { content: ""; position: absolute; z-index: -1; inset: 86% 4% -7%; border-radius: 50%; background: radial-gradient(closest-side, rgb(40 20 0 / .5), #0000) }
+  .potato > span, img, svg { display: block; width: 100%; height: auto }
+  .potato > span { position: relative }
+  svg { position: absolute; inset: 0 }
+  @media (prefers-reduced-motion: no-preference) {
+    .potato > span { transition: rotate 1.1s cubic-bezier(.4, 0, .2, 1), translate 1.1s; }
+    .potato:is(:hover, :active) > span { rotate: 1turn }
+    .l { animation: blink 6s infinite }
+    .p { animation: glance 9s infinite }
+  }
+  @keyframes blink { 0%, 94%, 100% { translate: 0 } 97% { translate: 0 22px } }
+  @keyframes glance { 0%, 55%, 100% { translate: 0 } 60%, 72% { translate: 6px 0 } 77%, 90% { translate: -6px 1px } }
+</style>

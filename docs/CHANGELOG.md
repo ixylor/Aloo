@@ -1,5 +1,12 @@
 # Changelog
 
+## The potato
+
+- The page-not-found page has a potato for its zero: aloo is Hindi for potato. It blinks, and stays still for people who ask for less movement.
+- When a file cannot be opened or a tool stops, a sorry potato stands beside the reason. It loads only then, and never for a password, a field to correct or a size that could not be met.
+
+Not done: the potato in tools that show errors in their own way, such as Extract ZIP, ID card print and Merge PDFs, and error codes in tools, which do not know the cause as a code.
+
 ## Clearer pages: bigger buttons, an icon for every tool, and a new search box
 
 - Calmer colours. Photos sit on a neutral background, and each kind of tool has a colour of its own.
@@ -10,7 +17,7 @@
 - A switch for a dark look, kept in this browser.
 - The signature pad in Sign and write on a PDF loads when it is first opened.
 
-Not done: the error picture, and two columns on the pages that print a sheet of labels, prices, a resume or a biodata.
+Not done: two columns on the pages that print a sheet of labels, prices, a resume or a biodata.
 
 ## The same colours on every device
 

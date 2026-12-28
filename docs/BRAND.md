@@ -39,6 +39,8 @@ accent colour. Every byte must earn its place.
 - Photos and previews sit on a neutral surface, never on a colour.
 - Every tool has its own Lucide icon, named by the tool's id in `components/tool-icons.svg`. A new
   tool needs one there.
+- The potato is the site's own drawing (`components/potato.svg` and `Potato.astro`, one shape in two
+  moods). It is the zero in 404 and stands beside a real failure, after the reason and the button.
 - Every page has the same footer.
   Pins and tool counts stay in this browser and are removed by Clear saved data.
 

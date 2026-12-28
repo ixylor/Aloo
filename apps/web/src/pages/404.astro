@@ -1,13 +1,18 @@
 ---
+import Potato from "../components/Potato.astro";
 import Base from "../layouts/Base.astro";
 ---
 <Base title="Page not found – Alloo" description="Find an available tool on the Alloo homepage.">
   <section class="lost">
+    <p class="code" role="img" aria-label="404"><span aria-hidden="true">4</span><Potato /><span aria-hidden="true">4</span></p>
     <h1>This page is not here.</h1>
+    <p>All we found was this aloo.<small lang="hi">बस यह आलू मिला।</small></p>
     <p>It may have moved. Search for the tool, or start again.</p>
     <p><a class="btn main" href="/">Go to the homepage</a></p>
   </section>
 </Base>
 <style>
-  .lost { display: grid; gap: 16px; place-items: center; align-content: center; min-height: 60vh; text-align: center }
+  .lost { display: grid; gap: 14px; justify-items: center; align-content: center; min-height: 76vh; text-align: center }
+  .code { display: flex; align-items: center; isolation: isolate; margin-block-end: 12px; font: 700 clamp(8.5rem, 24cqi, 17rem)/.86 "Segoe UI Variable Display", system-ui, sans-serif; letter-spacing: -.04em; user-select: none }
+  small { display: block }
 </style>
