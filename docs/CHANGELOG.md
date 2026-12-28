@@ -1,5 +1,11 @@
 # Changelog
 
+## Crop PDF on a phone
+
+- The page you draw on now comes right after the file, so it is on the screen without scrolling.
+
+Not done: the same check for the other tools you draw on.
+
 ## New look: pinned tools and clearer file steps
 
 - Pin favourite tools, put them in your own order, and find them on every page. Your most-used tools sit just below.

@@ -114,3 +114,13 @@ test("crop: draw the box on the page, on one page of a turned PDF", async ({ pag
   expect(text.match(/\/CropBox/g)?.length).toBe(1);
   expect(text).toContain("/Rotate 90");
 });
+
+test("crop: the page to draw on is in view as soon as the PDF is added", async ({ page }) => {
+  await page.goto("/crop-pdf");
+  await page.locator("#images").setInputFiles({ name: "wide.pdf", mimeType: "application/pdf", buffer: pdfOf(["/MediaBox [0 0 400 300]"]) });
+  const canvas = page.locator("#crop-stage canvas");
+  await expect(canvas).toBeVisible();
+  const box = (await canvas.boundingBox())!;
+  // At least its top half, without scrolling, so it is clear where to draw.
+  expect(box.y + box.height / 2).toBeLessThan(page.viewportSize()!.height);
+});
