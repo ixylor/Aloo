@@ -43,13 +43,13 @@ test("age calculator: totals, next birthday and days between dates", async ({ pa
 
 test("unit converter: kinds of unit, swap and file sizes", async ({ page }) => {
   await page.goto("/unit-converter");
-  await expect(page.getByText(/1 Metres = 3\.28/)).toBeVisible();
+  await expect(page.getByText(/1 Metre = 3\.28/)).toBeVisible();
   await page.getByLabel("Measure").selectOption("data");
   await expect(page.getByLabel("From")).toHaveValue("mb");
   await expect(page.getByLabel("To", { exact: true })).toHaveValue("kb");
-  await expect(page.getByText("1 Megabytes (MB) = 1,024 Kilobytes (KB)")).toBeVisible();
+  await expect(page.getByText("1 Megabyte (MB) = 1,024 Kilobytes (KB)")).toBeVisible();
   await page.getByRole("button", { name: "Swap" }).click();
-  await expect(page.getByText(/1 Kilobytes \(KB\) = 0\.0009765625 Megabytes/)).toBeVisible();
+  await expect(page.getByText(/1 Kilobyte \(KB\) = 0\.0009765625 Megabytes/)).toBeVisible();
   await page.getByLabel("Value").fill("");
   await expect(page.getByText("Type a number to convert.")).toBeVisible();
   // Picking a unit of another kind switches the kind.
