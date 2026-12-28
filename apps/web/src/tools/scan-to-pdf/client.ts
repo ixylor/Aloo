@@ -229,7 +229,7 @@ function add(files: FileList | File[]) {
   }
   let tooMany = false;
   for (const file of files) {
-    if (file.size > maxBytes) report(`${file.name}: Choose a photo of 25 MB or less.`);
+    if (file.size > maxBytes) report(`${file.name}: Choose a photo of 50 MB or less.`);
     else if (pages.length + pending.length + Number(adding) >= maxScanPages) tooMany = true;
     else pending.push(file);
   }

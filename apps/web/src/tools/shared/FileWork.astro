@@ -4,10 +4,10 @@ import { workArea } from "./work-area-config";
 import "./file-steps.css";
 
 const { id } = Astro.props;
-const { action, editor, next } = workArea(id)!;
+const { action, editor, waits, next } = workArea(id)!;
 const choices = next.filter((route) => route !== id).map((route) => [getTool(route)!.route, getTool(route)!.name, getTool(route)!.category]);
 ---
-<div class="file-work" data-editor={editor} data-next={JSON.stringify(id === "redact-pdf" ? [] : choices)}>
+<div class="file-work" data-editor={editor} data-waits={waits} data-next={JSON.stringify(id === "redact-pdf" ? [] : choices)}>
   <section class="stage" aria-label="File and preview">
     <div data-selected hidden></div>
     <div data-finished-preview hidden></div>

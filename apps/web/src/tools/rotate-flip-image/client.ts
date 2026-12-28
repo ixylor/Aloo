@@ -45,6 +45,12 @@ function showPhoto(photo: Photo) {
   const shown = matches ? turn : noTurn;
   preview.dataset.quarters = String(shown.quarters);
   preview.toggleAttribute("data-flipped", shown.flipped);
+  // The large picture above turns too. On its side it is made smaller, to stay inside its place.
+  const large = document.querySelectorAll<HTMLElement>(".stage [data-selected] > div")[photos.indexOf(photo)]?.querySelector("canvas");
+  if (large) {
+    const side = source && shown.quarters % 2 ? Math.min(source.width / source.height, source.height / source.width) : 1;
+    large.style.transform = `rotate(${shown.quarters * 90}deg) scale(${shown.flipped ? -side : side}, ${side})`;
+  }
   resetImageResult(photo, file);
   if (error) {
     row.dataset.state = "error";

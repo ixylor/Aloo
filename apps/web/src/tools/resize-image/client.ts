@@ -5,7 +5,7 @@ import { maxFiles } from "../compress-image/types";
 import { imageWorker, listenForImages } from "../shared/image-client";
 import { imageResult, pendingImage, runImageBatch } from "../shared/image-batch";
 import { editedImageName, imageDownloads } from "../shared/image-downloads";
-import { maxSide, sizeProblem, type Dimensions, type ResizeSource } from "./settings";
+import { maxPixels, maxSide, sizeProblem, type Dimensions, type ResizeSource } from "./settings";
 
 const settings = document.querySelector<HTMLElement>("#resize-settings")!;
 const width = document.querySelector<HTMLInputElement>("#resize-width")!;
@@ -16,6 +16,8 @@ const lock = document.querySelector<HTMLInputElement>("#resize-lock")!;
 const results = document.querySelector<HTMLElement>("#image-results")!;
 const status = document.querySelector<HTMLElement>("#image-status")!;
 const warning = document.querySelector<HTMLElement>("#resize-warning")!;
+const help = document.querySelector<HTMLElement>("#resize-help")!;
+const noPhoto = help.textContent;
 const worker = imageWorker();
 const downloads = imageDownloads(worker, status, () => active?.signal);
 
@@ -93,6 +95,10 @@ function refresh() {
   stopResize();
   const source = files.find((item) => "source" in item);
   if (source && "source" in source) syncProportions(source.source);
+  // The reason stands beside the boxes too: on a phone the photo's own line may be off the screen.
+  const refused = !source && files.find((item) => "error" in item);
+  help.textContent = refused && "error" in refused ? refused.error : noPhoto;
+  help.hidden = Boolean(source || inspecting) || !(lock.checked || refused);
   results.replaceChildren();
   results.hidden = !files.length;
   warning.hidden = true;
@@ -170,7 +176,12 @@ async function add(selection: FileList | File[]) {
   files = batch;
   const first = files.find((item) => "source" in item);
   if (first && "source" in first) {
-    for (const [input, side] of [[width, first.source.width], [height, first.source.height]] as const) {
+    // A photo larger than the biggest size that can be made starts at that size.
+    const { width: fullWidth, height: fullHeight } = first.source;
+    const scale = Math.min(1, Math.sqrt(maxPixels / (fullWidth * fullHeight)));
+    const start = (side: number) => scale < 1 ? Math.floor(side * scale) - 1 : side;
+    if (scale < 1 && percent.valueAsNumber === 100) percent.value = String(Math.floor(scale * 100));
+    for (const [input, side] of [[width, start(fullWidth)], [height, start(fullHeight)]] as const) {
       if (edited.size && (edited.has(input) || input.value)) continue;
       input.value = String(inputUnits(side));
       // Someone already in the box is about to type: their number replaces this one.

@@ -21,7 +21,7 @@ const results = document.querySelector<HTMLElement>("#split-results")!;
 type Plan =
   | { kind: "parts"; parts: { name: string; pages: number[] }[] }
   | { kind: "one"; name: string; pages: number[] }
-  | { problem: string; quiet?: boolean };
+  | { problem: string };
 
 let links: string[] = [];
 let active: AbortController | undefined;
@@ -39,7 +39,7 @@ function reset() {
 
 function plan(): Plan {
   const chosen = pdf.current;
-  if (!chosen) return { problem: "", quiet: true };
+  if (!chosen) return { problem: "" };
   const { file, pages: total } = chosen;
   const chosenMode = mode();
   let groups: number[][];
@@ -49,7 +49,7 @@ function plan(): Plan {
     if (!Number.isInteger(size) || size < 1) return { problem: "Type how many pages go in each PDF." };
     groups = everyN(total, size);
   } else {
-    if (!rangesInput.value.trim()) return { problem: "Type the pages, like 1-3, 5, 8-.", quiet: true };
+    if (!rangesInput.value.trim()) return { problem: "Type the pages, like 1-3, 5, 8-." };
     const ranges = parseRanges(rangesInput.value, total);
     if ("problem" in ranges) return ranges;
     if (chosenMode === "keep") return { kind: "one", name: editedName(file.name, "pages"), pages: keepPages(ranges.groups) };
@@ -80,7 +80,7 @@ function update() {
   every.disabled = chosenMode !== "every";
   const planned = plan();
   zipLabel.hidden = !("kind" in planned && planned.kind === "parts" && planned.parts.length > 1);
-  status.textContent = "problem" in planned ? (planned.quiet ? "" : planned.problem)
+  status.textContent = "problem" in planned ? planned.problem
     : planned.kind === "one" ? `The new PDF will have ${pageCount(planned.pages.length)}.`
       : `This makes ${planned.parts.length} ${planned.parts.length === 1 ? "PDF" : "PDFs"}.`;
   go.disabled = "problem" in planned;

@@ -11,6 +11,13 @@ const actions: Record<string, string> = {
   "split-file": "Split the file", "split-image": "Split the picture", "watermark-image": "Add the watermark",
 };
 
+/** What to do before the action button wakes up, where adding a file is not enough. */
+const waits: Record<string, string> = {
+  "adjust-image": "Move a slider first.", "blur-background": "Press Find the person first.",
+  "meme-maker": "Write your words first.", "rotate-flip-image": "Choose how to turn the photo first.",
+  "watermark-image": "Write the text or choose a picture first.",
+};
+
 const existing = [
   "compress-pdf", "crop-pdf", "flatten-pdf", "images-to-pdf", "merge-pdf", "ocr-pdf",
   "organize-pdf", "page-numbers-pdf", "pdf-extract-images", "pdf-remove-details", "pdf-to-images",
@@ -46,7 +53,7 @@ const next: Record<string, string[]> = {
 export function workArea(id: string) {
   if (!actions[id] && !existing.includes(id)) return;
   return {
-    action: actions[id], editor: editors[id],
+    action: actions[id], editor: editors[id], waits: waits[id],
     next: next[id] ?? (["pdf-to-word", "pdf-to-excel", "pdf-to-powerpoint", "pdf-to-text", "image-to-text", "join-files", "split-file", "favicon-maker"].includes(id)
       ? ["zip-files", "split-file", "checksum"]
       : id.endsWith("-pdf") || id === "pages-per-sheet" || id === "pdf-remove-details"

@@ -31,7 +31,7 @@ export function photoLimits({ width, height, minKB, maxKB: upperKB }: PhotoSetti
   const { minBytes, maxBytes: targetBytes } = formByteRange(minKB, upperKB);
   if (!Number.isFinite(minBytes) || !Number.isFinite(targetBytes) || minKB < 0 ||
       targetBytes < 1 || upperKB > maxKB || minBytes > targetBytes) {
-    throw new Error("Enter a valid size range up to 25 MB. The maximum must be at least the minimum.");
+    throw new Error("Enter a valid size range up to 50 MB. The maximum must be at least the minimum.");
   }
   return { minBytes, targetBytes };
 }

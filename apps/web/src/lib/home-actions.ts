@@ -220,7 +220,7 @@ export async function openWithFile(link: HTMLAnchorElement, chosen: File) {
     return;
   }
   if (link.pathname === "/compress-image" && chosen.size > maxImageBytes) {
-    say("This file is too large for Compress image (limit 25 MB).");
+    say("This file is too large for Compress image (limit 50 MB).");
     return;
   }
   try {

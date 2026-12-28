@@ -27,6 +27,6 @@ const { tool, category, related, limits } = Astro.props;
     </ul>
   </section>
   <p class="quiet">{tool.offline ? "Your files stay on this device." : "Your files go only to the device you connect to, never to a server."} {limits ?? (tool.batch
-    ? "Up to 20 images at a time, 25 MB and 32 megapixels each."
-    : "One image at a time, up to 25 MB and 32 megapixels.")}</p>
+    ? "Up to 20 images at a time, 50 MB and 64 megapixels each."
+    : "One image at a time, up to 50 MB and 64 megapixels.")}</p>
 </Base>

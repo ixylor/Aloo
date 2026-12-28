@@ -45,7 +45,7 @@ function updateAction() {
   working.hidden = !busy;
   note.hidden = busy;
   note.textContent = run ? "Nothing has run yet. Press the button to start."
-    : selected.length ? "Nothing has run yet. Check the settings first." : "Choose a file first.";
+    : selected.length ? `Nothing has run yet. ${work!.dataset.waits ?? "Check the settings first."}` : "Choose a file first.";
 }
 
 export function setupWorkArea() {
@@ -88,6 +88,9 @@ export function setupWorkArea() {
       return item;
     }));
     files.hidden = !incoming.length;
+    // Only a heavy file can be a very large photo, so most pages never load this.
+    const heavy = incoming.filter((file) => file.size > 2_000_000 && file.type.startsWith("image/"));
+    if (heavy.length) void import("./large-photo").then(({ noteLargePhoto }) => noteLargePhoto(files, heavy, () => selected === incoming)).catch(() => {});
     carried.hidden = !from;
     carried.textContent = from ? `Brought along from ${from}. No need to add it again.` : "";
     updateAction();
@@ -132,6 +135,7 @@ export function setupWorkArea() {
   let before: File | undefined;
   let previousBlob: Blob | undefined;
   let version = 0;
+  let told = false;
   let dispose: (() => void) | undefined;
   syncResult = () => {
     const all = [...panel.querySelectorAll<HTMLAnchorElement>("a[download][href]")].filter((link) =>
@@ -139,6 +143,12 @@ export function setupWorkArea() {
     const single = !running && all.length === 1 ? all[0] : undefined;
     const hasError = [...panel.querySelectorAll('[data-state="error"]')].some((error) => !error.closest("[hidden]"));
     if (hasError) void import("./sorry").then(({ sorry }) => sorry(panel)).catch(() => {});
+    // What came of it may start off the screen, above the settings. Bring it in, but never while someone types.
+    const tell = !running && (hasError || all.length > 0);
+    if (tell && !told && !document.activeElement?.matches("input:not([type=file]), textarea, select")) {
+      [...panel.querySelectorAll<HTMLElement>('.result, [data-state="error"]')].find((node) => node.offsetWidth)?.scrollIntoView({ block: "nearest" });
+    }
+    told = tell;
     const hideNote = Boolean(running || all.length || hasError);
     if (note && note.hidden !== hideNote) note.hidden = hideNote;
     for (const link of all) link.classList.toggle("main", link === single);

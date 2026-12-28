@@ -1,7 +1,7 @@
 import { readImageSize } from "../lib/image-header";
 import { fitDimensions } from "../lib/target-size";
 import type { CropRect } from "../tools/shared/crop-frame";
-import { maxBytes, type ImageFormat } from "../tools/compress-image/types";
+import { maxBytes, maxPhotoPixels, workPixels, type ImageFormat } from "../tools/compress-image/types";
 
 async function imageHeader(file: File, signal: AbortSignal, byteLimit: number) {
   if (file.size > byteLimit) throw new Error(`Choose an image of ${byteLimit / 1024 ** 2} MB or less.`);
@@ -13,9 +13,31 @@ async function imageHeader(file: File, signal: AbortSignal, byteLimit: number) {
     header = readImageSize(new Uint8Array(await file.arrayBuffer()));
     signal.throwIfAborted();
   }
+  if (!header && isHeic(bytes)) {
+    throw new Error("This is an HEIC photo, which this browser cannot open. On an iPhone choose Settings, Camera, Formats, Most Compatible. On other phones turn off High efficiency pictures in the camera settings. New photos will then be JPG. To use this one, take a screenshot of it.");
+  }
   if (!header) throw new Error("This image could not be opened. Try a JPG, PNG, WebP, GIF, or BMP image.");
   checkPixelCount(header.width, header.height);
   return header;
+}
+
+/** HEIC and HEIF start with a file type box naming one of these. */
+function isHeic(bytes: Uint8Array) {
+  const name = (at: number) => String.fromCharCode(...bytes.subarray(at, at + 4));
+  return name(4) === "ftyp" && ["heic", "heix", "hevc", "heim", "heis", "mif1", "msf1"].includes(name(8));
+}
+
+/** A very large photo made smaller, so the work after it fits in a phone's memory. */
+function workSize(bitmap: ImageBitmap) {
+  const scale = Math.sqrt(workPixels / (bitmap.width * bitmap.height));
+  if (scale >= 1) return bitmap;
+  const canvas = new OffscreenCanvas(Math.floor(bitmap.width * scale), Math.floor(bitmap.height * scale));
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("This browser cannot prepare an image of this size.");
+  context.imageSmoothingQuality = "high";
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.transferToImageBitmap();
 }
 
 export async function openImage(file: File, signal: AbortSignal, byteLimit?: number) {
@@ -33,7 +55,9 @@ export async function decodeImage(file: File, signal: AbortSignal, byteLimit = m
   try {
     signal.throwIfAborted();
     checkPixelCount(bitmap.width, bitmap.height);
-    return { bitmap, type: header.type, header };
+    // The photo's own size, as it looks when turned the right way up.
+    const full = { width: bitmap.width, height: bitmap.height };
+    return { bitmap: workSize(bitmap), type: header.type, header, full };
   } catch (error) {
     bitmap.close();
     throw error;
@@ -41,12 +65,12 @@ export async function decodeImage(file: File, signal: AbortSignal, byteLimit = m
 }
 
 export async function openEditableImage(file: File, signal: AbortSignal) {
-  const { bitmap, type } = await decodeImage(file, signal);
+  const { bitmap, type, full } = await decodeImage(file, signal);
   if (type === "bmp" || type === "gif") {
     bitmap.close();
     throw new Error("Choose a JPG, PNG, or WebP image.");
   }
-  return { bitmap, type };
+  return { bitmap, type, full };
 }
 
 export function drawImagePreview(bitmap: ImageBitmap | OffscreenCanvas, type: ImageFormat,
@@ -149,8 +173,8 @@ export function resizeCanvas(
 
 function checkPixelCount(width: number, height: number) {
   const pixels = width * height;
-  if (pixels > 32_000_000) {
-    throw new Error(`This photo is too large (${Math.ceil(pixels / 1_000_000)} megapixels). The limit is 32 megapixels.`);
+  if (pixels > maxPhotoPixels) {
+    throw new Error(`This photo is too large (${Math.ceil(pixels / 1_000_000)} megapixels). The limit is 64 megapixels.`);
   }
 }
 

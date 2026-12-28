@@ -40,8 +40,8 @@
   .options :is(select, input:where(:not([type=checkbox], [type=radio], [type=color]))) { inline-size: 100% }
   .options label:has(> :is([type=checkbox], [type=radio])) { display: inline-block; align-self: center }
   .options > :is(.options, div) { grid-column: 1 / -1 }
-  .sizes { display: flex; gap: 6px; margin-block-start: 14px }
-  .sizes button { flex: 1 1 0; min-inline-size: 0; padding-inline: 2px; font-size: .9375rem; font-weight: 600; white-space: nowrap }
+  .sizes { display: flex; flex-wrap: wrap; gap: 4px; margin-block-start: 14px }
+  .sizes button { flex: 1 1 auto; padding-inline: 2px; font-size: .9375rem; font-weight: 600; white-space: nowrap }
   .button { display: inline-flex; align-items: center }
   :is(button:where(:not(.text, .icon, .btn)), .button) { min-block-size: 48px; padding: 8px 14px; border: 0; border-radius: 14px; background: var(--soft); cursor: pointer; &:hover { background: var(--hover) } }
   fieldset :is(button:where(:not(.text, .icon, .btn)), .button), ::file-selector-button { background: var(--paper) }

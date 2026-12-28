@@ -1,5 +1,18 @@
 # Changelog
 
+## Fixes from trying every tool
+
+- Photos up to 64 megapixels and 50 MB open, so the full-size setting on many phones works. Above 32 megapixels they are made smaller first, and the page says so.
+- An HEIC photo gets a clear answer: how to make the phone save JPG.
+- Resize says what is needed before a photo is added, and why a photo was refused, beside the width and height.
+- A result or a reason that starts off the screen is brought into view.
+- Rotate or flip turns the large picture, not only the small one.
+- Tools say what is missing before their button works, and Split PDF and Rotate PDF ask for the pages.
+- Several photos show as small pictures side by side. No button is cut off on a small phone.
+- UUIDs follow the number as it is typed, percentages have two decimals, "1 Mile", and code names without apostrophes.
+
+Not done: opening HEIC photos in browsers that cannot read them.
+
 ## The potato
 
 - The page-not-found page has a potato for its zero: aloo is Hindi for potato. It blinks, and stays still for people who ask for less movement.

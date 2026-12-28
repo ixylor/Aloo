@@ -12,7 +12,7 @@ export interface PhotoDpiInfo {
 
 serveTasks<{ inspect: File; save: { file: File; dpi: number; type: PhotoDpiInfo["type"] } }>(self, {
   async inspect(file, { signal }): Promise<PhotoDpiInfo> {
-    if (file.size > maxBytes) throw new Error("Choose an image of 25 MB or less.");
+    if (file.size > maxBytes) throw new Error("Choose an image of 50 MB or less.");
     const bytes = new Uint8Array(await file.arrayBuffer());
     signal.throwIfAborted();
     const size = readImageSize(bytes);

@@ -74,7 +74,7 @@ serveTasks<{
   },
 
   async removeDetails(file, { signal }) {
-    if (file.size > maxBytes) throw new Error("Choose a photo of 25 MB or less.");
+    if (file.size > maxBytes) throw new Error("Choose a photo of 50 MB or less.");
     const [engine, input] = await Promise.all([loadBinary(signal), file.arrayBuffer()]);
     signal.throwIfAborted();
     const result = engine.photoDetails(new Uint8Array(input), true);

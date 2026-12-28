@@ -41,7 +41,7 @@ function update() {
   reset();
   pagesInput.disabled = which() !== "some";
   const planned = plan();
-  status.textContent = typeof planned === "string" && pagesInput.value.trim() ? planned : "";
+  status.textContent = typeof planned !== "string" ? "" : pagesInput.value.trim() ? planned : "Type the pages to turn, like 1-3, 5.";
   go.disabled = !Array.isArray(planned);
 }
 

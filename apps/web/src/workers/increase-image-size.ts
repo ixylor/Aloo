@@ -2,7 +2,7 @@ import { serveTasks } from "../../../../packages/worker-runtime/src/index";
 import { formByteRange } from "../lib/form-presets";
 import { readImageSize } from "../lib/image-header";
 import { padJpegToMinBytes } from "../lib/jpeg-pad";
-import { maxBytes } from "../tools/compress-image/types";
+import { maxBytes, maxPhotoPixels } from "../tools/compress-image/types";
 import { openEditableImage, saveImage } from "./image";
 
 export interface BiggerPhoto {
@@ -12,7 +12,7 @@ export interface BiggerPhoto {
 
 serveTasks<{ enlarge: { file: File; kb: number } }>(self, {
   async enlarge({ file, kb }, { signal }): Promise<BiggerPhoto> {
-    if (file.size > maxBytes) throw new Error("Choose an image of 25 MB or less.");
+    if (file.size > maxBytes) throw new Error("Choose an image of 50 MB or less.");
     const { minBytes } = formByteRange(kb, kb);
     const bytes = new Uint8Array(await file.arrayBuffer());
     signal.throwIfAborted();
@@ -20,7 +20,7 @@ serveTasks<{ enlarge: { file: File; kb: number } }>(self, {
     if (!header || !["jpeg", "png", "webp"].includes(header.type)) {
       throw new Error("Choose a JPG, PNG or WebP image.");
     }
-    if (header.width * header.height > 32_000_000) throw new Error("Choose a photo up to 32 megapixels.");
+    if (header.width * header.height > maxPhotoPixels) throw new Error("Choose a photo up to 64 megapixels.");
     if (bytes.length >= minBytes) return {};
     if (header.type === "jpeg") {
       return { blob: new Blob([padJpegToMinBytes(bytes, minBytes)], { type: "image/jpeg" }) };

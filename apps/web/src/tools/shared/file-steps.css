@@ -15,6 +15,8 @@
   .tool-page .file-work fieldset :is(select, input:where(:not([type=checkbox], [type=radio], [type=color], [type=range]))) { inline-size: 100% }
   .tool-page .file-work [aria-label=Results] { display: grid; gap: 12px; & .result { margin: 0 } }
   .tool-page .file-work .stage :is([data-selected], [data-carried]) { margin: 0; text-align: center }
+  /* Several files: small pictures side by side, so what comes after them is not far away. */
+  .tool-page .file-work .stage [data-selected]:has(> div + div) { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 12px; align-items: end; & canvas { max-block-size: 140px } & > p { grid-column: 1 / -1 } }
   .tool-page .file-work .stage .file-label { display: inline-block; margin-block-start: 10px; font-size: 1.0625rem }
   .tool-page .file-work .stage .file-label::before { content: "●"; color: var(--accent); margin-inline-end: .5rem }
   .tool-page .file-work .file-action p { color: var(--muted); font-size: .9375rem }

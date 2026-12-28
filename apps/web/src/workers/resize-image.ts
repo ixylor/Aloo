@@ -3,8 +3,7 @@ import { sizeMessage, validPixels, type ResizeRequest, type ResizeSource } from 
 import { openEditableImage, saveEditedImage } from "./image";
 
 export async function inspectResize(file: File, { signal }: TaskContext): Promise<ResizeSource> {
-  const { bitmap, type } = await openEditableImage(file, signal);
-  const { width, height } = bitmap;
+  const { bitmap, type, full: { width, height } } = await openEditableImage(file, signal);
   bitmap.close();
   return { width, height, extension: type === "jpeg" ? "jpg" : type };
 }
