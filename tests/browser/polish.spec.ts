@@ -153,6 +153,22 @@ test("the list is never empty between letters", async ({ page }) => {
   expect(await page.evaluate(() => (window as unknown as { empty: number }).empty)).toBe(0);
 });
 
+for (const first of ["straight away", "after pressing the search field"]) {
+  test(`on a phone, a choice for the added photo opens when it is pressed ${first}`, async ({ page }) => {
+    await page.setViewportSize(phone);
+    await page.goto("/");
+    await page.getByLabel("Add a file").setInputFiles(await photo(page));
+    const choice = page.locator('#matches a[href="/compress-image"]');
+    await expect(choice).toBeVisible();
+    if (first !== "straight away") await page.getByLabel("Search tools").click();
+    const before = await choice.boundingBox();
+    // A slow press, as with a finger: the choice stays under it.
+    await choice.click({ delay: 150 });
+    await expect(page, JSON.stringify(before)).toHaveURL(/compress-image/);
+    await expect(page.locator("main").getByText(/IMG_2041\.jpg/).first()).toBeVisible();
+  });
+}
+
 test("a broken photo still offers what to do", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Add a file").setInputFiles({ name: "broken.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff]) });

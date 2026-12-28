@@ -83,7 +83,7 @@ h1 { margin-bottom: 8px; font-size: clamp(2.125rem, 5cqi, 4rem); text-align: cen
   .go:not(.ready), #matches li:not(:first-child) small { display: none }
   .tile { padding: 10px; font-size: .9375rem; letter-spacing: -.015em }
   .tile small { font-size: .875rem }
-  .hero:has(#query:is(:focus, :not(:placeholder-shown))) {
+  .hero:has([data-used]) {
     position: fixed; z-index: 5; inset: 0; display: block; padding: 8px; border-radius: 0; background: var(--hero); overflow-y: auto;
     > :not(form), .add { display: none }
     .composer { border-radius: 28px; animation: up .18s ease }

@@ -1,6 +1,7 @@
 const search = document.querySelector<HTMLElement>("#tool-search")!;
 const query = document.querySelector<HTMLInputElement>("#query")!;
 const picker = document.querySelector<HTMLInputElement>("#home-file")!;
+const box = search.querySelector("form")!;
 let file: File | undefined;
 
 type Actions = typeof import("./home-actions");
@@ -26,12 +27,16 @@ function select(chosen: File) {
 
 query.addEventListener("input", () => use((actions) => actions.searchTools()));
 // The words to search are ready by the time the first letter is typed.
-query.addEventListener("focus", () => use((actions) => actions.getReady(), () => {}));
+query.addEventListener("focus", () => {
+  // On a phone the box now takes the screen, until Close. It must not depend on where the focus is:
+  // pressing a tool moves the focus, and the tool would slip away from under the finger.
+  box.dataset.used = "";
+  use((actions) => actions.getReady(), () => {});
+});
 picker.addEventListener("change", () => {
   if (picker.files?.[0]) select(picker.files[0]);
   picker.value = "";
 });
-const box = search.querySelector("form")!;
 search.addEventListener("dragover", (event) => {
   if (!event.dataTransfer?.types.includes("Files")) return;
   event.preventDefault();
@@ -47,6 +52,7 @@ search.addEventListener("drop", (event) => {
 });
 box.addEventListener("reset", () => {
   query.blur();
+  delete box.dataset.used;
   // The field is emptied just after this event.
   setTimeout(() => use((actions) => actions.searchTools()));
 });
