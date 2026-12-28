@@ -99,6 +99,7 @@ const modes = [["text", "Text or link"], ["wifi", "Wi-Fi"], ["phone", "Phone"], 
 <style>
   #qr-fields, .options > * { min-inline-size: 0; max-inline-size: 100% }
   textarea { display: block; inline-size: 100%; resize: vertical }
+  .panel[data-mode=wifi] { --field: 14rem }
   .qr-wide { grid-column: 1 / -1 }
   .panel[data-mode=wifi]:has(#qr-security [value=nopass]:checked) .wifi-password { display: none }
   #qr-status { margin: 0 }

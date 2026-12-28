@@ -61,7 +61,10 @@ function draw() {
     const titles = document.createElement("tr");
     for (const title of ["Line", "Original", "Line", "Changed"]) titles.append(cell("th", "", title));
     head.append(titles);
-    table.append(head, body);
+    // The line numbers take little room; the words share the rest.
+    const widths = document.createElement("colgroup");
+    for (const name of ["num", "", "num", ""]) widths.append(cell("col", name));
+    table.append(widths, head, body);
     diff.replaceChildren(table);
   }
   note.textContent = changes.length > maxRows ? `Showing the first ${maxRows.toLocaleString()} lines. Download the result to see every change.` : "";

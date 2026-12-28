@@ -4,7 +4,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
 <ImageDrop multiple accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" action="Choose images" />
 <section id="pdf-list" aria-label="Pages" hidden>
   <p id="pdf-count"></p>
-  <ol id="pdf-pages"></ol>
+  <ol id="pdf-pages" class="file-rows"></ol>
   <small>Each picture is one page, in this order. Drag a row, or use Up and Down, to change it.</small>
 </section>
 <fieldset id="pdf-options" class="options">
@@ -39,9 +39,8 @@ import ImageDrop from "../shared/ImageDrop.astro";
 <section aria-label="Results" id="pdf-results" hidden></section>
 <p class="quiet">JPG photos go into the PDF as they are, so they keep their full quality. Other pictures are saved as JPG first, with see-through parts made white.</p>
 <style>
-  #pdf-pages { padding-inline-start: 1.75rem; max-block-size: 24rem; overflow-y: auto }
+  #pdf-pages { max-block-size: 24rem; overflow-y: auto }
   #pdf-pages :global(li) { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; padding-block: .2rem; overflow-wrap: anywhere }
-  #pdf-pages :global(li > span) { flex: 1 1 12rem }
   #pdf-pages :global(li[draggable]) { cursor: grab }
   #pdf-pages :global(li[data-over]) { outline: 2px dashed currentColor; outline-offset: 2px }
   #pdf-pages :global(button) { padding-block: .2rem; font-size: .875rem }

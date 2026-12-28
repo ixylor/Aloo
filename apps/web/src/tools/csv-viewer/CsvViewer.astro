@@ -45,13 +45,13 @@ import ImageDrop from "../shared/ImageDrop.astro";
   }
   table { table-layout: fixed; min-inline-size: 100%; border-spacing: 0; text-align: start }
   thead { position: sticky; inset-block-start: 0; background: var(--quiet) }
-  :is(th, td) { text-align: start; padding: 0 }
-  thead th { padding: .2rem }
-  thead button { inline-size: 100%; text-align: start }
-  thead button, tbody span {
+  table :global(:is(th, td)) { text-align: start; padding: 0 }
+  thead :global(th) { padding: .2rem }
+  thead :global(button) { inline-size: 100%; text-align: start }
+  thead :global(button), tbody :global(span) {
     display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  tbody span { block-size: 36px; line-height: 35px; padding-inline: .55rem; border-block-end: 1px solid var(--line) }
+  tbody :global(span) { block-size: 36px; line-height: 35px; padding-inline: .55rem; border-block-end: 1px solid var(--line) }
 </style>
 <script>
   import "./client";

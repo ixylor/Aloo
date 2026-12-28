@@ -30,13 +30,16 @@ import PictureResult from "../shared/PictureResult.astro";
   </div>
   <div id="shape-crop" hidden>
     <p class="quiet" id="shape-crop-help">Drag the square or use the arrow keys to choose which part of the photo to keep.</p>
-    <label>Zoom in
+    <label class="zoom">Zoom in
       <input id="shape-zoom" type="range" min="100" max="400" step="5" value="100" />
     </label>
     <CropPreview alt="Original photo" label="Move crop square" help="shape-crop-help" />
   </div>
 </fieldset>
 <PictureResult alt="Shaped photo" />
+<style>
+  .zoom { display: grid; & input { inline-size: 100% } }
+</style>
 <script>
   import "./client";
 </script>

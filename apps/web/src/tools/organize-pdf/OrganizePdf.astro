@@ -43,7 +43,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
 <section aria-label="Results" id="organize-results" hidden></section>
 <p class="quiet">Pages are copied as they are, so text stays sharp. Bookmarks and form fields come from the first PDF. A PDF opened with its password is saved without one.</p>
 <style>
-  #organize-tools { position: sticky; inset-block-start: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: .35rem; padding-block: .5rem; background: Canvas }
+  #organize-tools { position: sticky; inset-block-start: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: .35rem; padding-block: .5rem; background: var(--soft) }
   #organize-tools button, .organize-add button { padding-block: .25rem; font-size: .875rem }
   #organize-pages { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .5rem; max-block-size: 70vh; overflow-y: auto }
   #organize-pages :global(li) { content-visibility: auto; contain-intrinsic-size: 8.5rem 10.5rem; touch-action: pan-y }

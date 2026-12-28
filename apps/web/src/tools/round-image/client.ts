@@ -24,7 +24,7 @@ let previewUrl: string | undefined;
 function refresh() {
   const shape = choice.value as PhotoShape;
   radiusLabel.hidden = shape !== "rounded";
-  crop.hidden = !source || shape === "oval" || shape === "rounded";
+  frame.hidden = crop.hidden = !source || shape === "oval" || shape === "rounded";
   if (!source) return;
   const { file, width, height } = source;
   const box = crop.hidden ? shapeBox(width, height, shape) : square;

@@ -19,7 +19,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
 <ImageDrop multiple accept="application/pdf,.pdf" action="Choose PDFs" />
 <section id="merge-list" aria-label="PDFs" hidden>
   <p id="merge-count"></p>
-  <ol id="merge-files"></ol>
+  <ol id="merge-files" class="file-rows"></ol>
   <small>The PDFs are joined in this order. Use Up and Down to change it.</small>
 </section>
 <p class="merge-go">
@@ -30,9 +30,8 @@ import ImageDrop from "../shared/ImageDrop.astro";
 <section aria-label="Results" id="merge-results" hidden></section>
 <p class="quiet">Pages are copied as they are, so text stays sharp and nothing is printed again. Bookmarks and form fields come from the first PDF.</p>
 <style>
-  #merge-files { padding-inline-start: 1.75rem; max-block-size: 24rem; overflow-y: auto }
+  #merge-files { max-block-size: 24rem; overflow-y: auto }
   #merge-files :global(li) { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; padding-block: .2rem; overflow-wrap: anywhere }
-  #merge-files :global(li > span) { flex: 1 1 12rem }
   #merge-files :global(li[data-state=error] > span) { color: light-dark(#92211b, #ffc3be) }
   #merge-files :global(button) { padding-block: .2rem; font-size: .875rem }
   .merge-go { display: flex; flex-wrap: wrap; gap: .5rem }

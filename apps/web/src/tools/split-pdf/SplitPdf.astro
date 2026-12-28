@@ -29,7 +29,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
 <p class="quiet">Pages are copied as they are, so text stays sharp. Each new PDF holds only what its own pages need.</p>
 <style>
   #split-options { display: grid; gap: .5rem }
-  #split-every { inline-size: 5rem }
+  #split-options #split-every { inline-size: 4.5rem; min-block-size: 44px }
   #split-results :global(ol) { padding-inline-start: 1.25rem; margin: .5rem 0; max-block-size: 24rem; overflow-y: auto }
   #split-results :global(li) { margin-block: .35rem; overflow-wrap: anywhere }
   #split-results :global(li a) { margin-inline-end: .5rem }

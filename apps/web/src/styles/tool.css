@@ -31,7 +31,9 @@
   }
   [type=radio] { border-radius: 50%; &:checked { border-width: 7px; background: var(--paper) } }
   [type=checkbox]:checked::before { content: "✓"; font: 800 16px/1 system-ui }
-  label:has(> :is([type=checkbox], [type=radio])) { display: inline-block; padding-block: 11px; margin-inline-end: 16px }
+  label:not(.either > *):has(> :is([type=checkbox], [type=radio])) { display: inline-block; padding-block: 11px; margin-inline-end: 16px }
+  /* Words that need a second line start under the words, not under the box. */
+  label:not(.either > *):has(> :is([type=checkbox], [type=radio])) { padding-inline-start: 34px !important; & > :is([type=checkbox], [type=radio]) { margin-inline-start: -34px !important } }
   @media (forced-colors: active) { :is([type=checkbox], [type=radio], select) { appearance: auto } }
 
   /* Fields in a row: equal widths on one grid, so labels and boxes line up on every page. */
@@ -44,11 +46,12 @@
   .sizes button { flex: 1 1 auto; padding-inline: 2px; font-size: .9375rem; font-weight: 600; white-space: nowrap }
   .button { display: inline-flex; align-items: center }
   :is(button:where(:not(.text, .icon, .btn)), .button) { min-block-size: 48px; padding: 8px 14px; border: 0; border-radius: 14px; background: var(--soft); cursor: pointer; &:hover { background: var(--hover) } }
-  fieldset :is(button:where(:not(.text, .icon, .btn)), .button), ::file-selector-button { background: var(--paper) }
+  :is(fieldset, .result, .stage) :is(button:where(:not(.text, .icon, .btn)), .button), ::file-selector-button { background: var(--paper) }
   ::file-selector-button { min-block-size: 48px; margin-inline-end: 12px; padding: 8px 14px; border: 1.5px solid var(--edge); border-radius: 14px; color: inherit; font: inherit; cursor: pointer }
   &.tool-page > :is(button, .button, .btn) { justify-self: start }
   :is(.primary.primary, .sizes [aria-pressed=true], .result .download) { background: var(--ink); color: var(--paper); font-weight: 700 }
   button:disabled:disabled { background: var(--soft); color: var(--muted); cursor: default }
+  :is(fieldset, .result, .stage) button:disabled:disabled { background: var(--hover) }
   .drop {
     display: grid; place-items: center; align-content: center; min-block-size: 7rem; padding: 16px; border: 2px dashed var(--edge); border-radius: 20px; background: var(--soft); text-align: center; cursor: pointer;
     & small { display: block }

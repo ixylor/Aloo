@@ -26,8 +26,8 @@ const existing = [
 ];
 
 const editors: Record<string, string> = {
-  "adjust-image": "#adjust-preview", "collage-maker": "#collage-layout-preview, #collage-people", "crop-image": ".crop-preview",
-  "hide-details": "#picture-stage", "joint-photo": ".joint-slots", "meme-maker": "#meme-preview", "join-images": "#join-people", "photo-for-forms": "#photo-crop",
+  "adjust-image": "#adjust-preview", "collage-maker": "#collage-layout-preview, #collage-people", "crop-image": ".crop-preview", "crop-pdf": "#crop-stage",
+  "hide-details": "#picture-stage", "joint-photo": ".joint-slots", "meme-maker": "#meme-preview", "organize-pdf": "#organize-editor", "redact-pdf": ".page-turn, .page-stage", "sign-pdf": ".page-turn, .page-stage", "join-images": "#join-people", "photo-for-forms": "#photo-crop",
   "remove-background": "#bg-editor", "round-image": "#shape-crop .crop-preview", "scan-to-pdf": "#scan-pages",
   "social-size": "#social-crop .crop-preview", "watermark-image": "#watermark-preview",
 };

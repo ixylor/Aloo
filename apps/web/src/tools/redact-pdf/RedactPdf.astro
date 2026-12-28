@@ -22,12 +22,12 @@ import ImageDrop from "../shared/ImageDrop.astro";
 <fieldset id="redact-options" hidden>
   <legend>Boxes</legend>
   <p id="box-help" class="quiet">Drag on the page to draw a box. Drag a box to move it or drag its corner to resize it. With a box selected, use the arrow keys to move it, Shift and the arrow keys to resize it, or Delete to remove it.</p>
-  <div class="redact-row">
+  <div class="page-turn">
     <button id="redact-previous" type="button" disabled>Previous page</button>
     <button id="redact-next" type="button" disabled>Next page</button>
     <span id="redact-page" role="status"></span>
   </div>
-  <div id="redact-stage" class="cover-stage" hidden>
+  <div id="redact-stage" class="cover-stage page-stage" hidden>
     <canvas role="img" aria-label="PDF page"></canvas>
   </div>
   <div class="redact-row">
@@ -47,9 +47,8 @@ import ImageDrop from "../shared/ImageDrop.astro";
   [data-pdf-password] input:not([type=checkbox]) { display: block; max-inline-size: 100%; box-sizing: border-box }
   [data-pdf-password] .redact-row { margin-block-start: .5rem }
   .redact-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem }
-  #redact-stage { margin-block: .75rem }
   #redact-stage canvas {
-    display: block; inline-size: auto; block-size: auto; max-inline-size: 100%; max-block-size: 480px;
+    display: block; inline-size: auto; block-size: auto; max-inline-size: 100%;
     outline: 1px solid var(--line); outline-offset: -1px;
   }
   #redact-all-hint { margin-block-end: 0 }

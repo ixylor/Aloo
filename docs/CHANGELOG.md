@@ -1,5 +1,16 @@
 # Changelog
 
+## A look at every tool, in every setting
+
+- Crop PDF, Hide parts of a PDF, Sign and write on a PDF, and Organize PDF pages show the page large in the main area, not small beside the settings.
+- Address labels with their own size: the number boxes no longer lie over each other, and the label size can be read in full.
+- Buttons on a grey panel look like buttons in Collage maker, Join pictures, Scan to PDF and others, and the main button is dark there again.
+- Empty grey boxes are gone from Collage maker and Favicon maker, and a stray small square from Fit a photo for social media.
+- Long words beside a tick box line up on the second line. Rows of files in Merge PDFs and Images to PDF keep their buttons together.
+- Compare text gives its room to the words, not the line numbers, and the CSV table has space around its cells.
+
+Not done: a picture of the first page in the other PDF tools.
+
 ## A tidier random picker
 
 - From and To were squeezed into tiny boxes at the edge. They now have room, and the cause is fixed for every page with a heading above fields that hide.

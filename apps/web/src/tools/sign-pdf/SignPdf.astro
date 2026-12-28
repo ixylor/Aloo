@@ -22,12 +22,12 @@ import ImageDrop from "../shared/ImageDrop.astro";
     <label>Text colour <select id="sign-colour"><option value="#151515">Black</option><option value="#183b91">Blue</option></select></label>
   </div>
   <p id="box-help" class="quiet">Drag a mark to move it or drag its corner to resize it. Use the arrow keys to move, Shift and the arrow keys to resize, or Delete to remove the selected mark.</p>
-  <div class="sign-row">
+  <div class="page-turn">
     <button id="sign-previous" type="button" disabled>Previous page</button>
     <button id="sign-next" type="button" disabled>Next page</button>
     <span id="sign-page" role="status"></span>
   </div>
-  <div id="sign-stage" class="cover-stage" data-preview hidden>
+  <div id="sign-stage" class="cover-stage page-stage" data-preview hidden>
     <canvas id="sign-page-picture" role="img" aria-label="PDF page"></canvas>
   </div>
   <button id="sign-repeat" type="button" disabled>Put it on every page</button>
@@ -54,9 +54,9 @@ import ImageDrop from "../shared/ImageDrop.astro";
   .sign-row { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem }
   .sign-row label, .sign-row input { max-inline-size: 100%; min-inline-size: 0; box-sizing: border-box }
   #sign-words-options { margin-block-start: .5rem }
-  #sign-stage { cursor: default; margin-block: .75rem; touch-action: auto }
+  #sign-stage { cursor: default; touch-action: auto }
   #sign-page-picture {
-    display: block; inline-size: auto; block-size: auto; max-inline-size: 100%; max-block-size: 480px;
+    display: block; inline-size: auto; block-size: auto; max-inline-size: 100%;
     outline: 1px solid var(--line); outline-offset: -1px;
   }
   #sign-stage :global(.box-control) { top: var(--y); left: var(--x); width: var(--w); height: var(--h); touch-action: none }

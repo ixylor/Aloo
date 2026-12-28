@@ -25,7 +25,8 @@ const selectedSize = () => socialSizes.find(({ id }) => id === size.value) ?? so
 
 function refresh() {
   colourLabel.hidden = space.value !== "own";
-  crop.hidden = !source || space.value !== "crop";
+  // The picture stands outside this part of the settings, so its frame is hidden by itself.
+  frame.hidden = crop.hidden = !source || space.value !== "crop";
   if (!source) return;
   const target = selectedSize();
   if (!crop.hidden) drawCropFrame(frame, cropRect(source.width, source.height, target, position), source);
