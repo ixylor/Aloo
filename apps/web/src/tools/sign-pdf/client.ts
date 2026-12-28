@@ -225,7 +225,8 @@ function place(kind: Kind, photoId = 0) {
   const middle = (start: number, length: number, viewport: number) => {
     const near = Math.max(0, start);
     const far = Math.min(viewport, start + length);
-    return far > near ? ((near + far) / 2 - start) / length : 0.5;
+    // With only an edge of the page on the screen, the middle of the page is the better guess.
+    return far - near > Math.min(length, viewport) / 2 ? ((near + far) / 2 - start) / length : 0.5;
   };
   const symbol = kind === "tick" || kind === "cross";
   const width = Math.max(1, canvas.width * (symbol ? 0.12 : kind === "picture" ? 0.35 : 0.55));
