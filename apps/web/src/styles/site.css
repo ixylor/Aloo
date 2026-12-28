@@ -21,8 +21,9 @@
     --soft: light-dark(#f1f2f8, #262742); --hover: light-dark(#e2e4f0, #343555); --muted: light-dark(#555a6e, #b9bbcf); --edge: light-dark(#7d8199, #8488a8);
     --sun: light-dark(#ffb020, #302f6e); --sun-2: light-dark(#ffc14d, #45438f); --on-sun: light-dark(#1a1b4b, #f4f2ff); --tint: light-dark(#e9eaf2, #2d2e48);
     --good: light-dark(#d6f2e5, #14392d); --good-ink: light-dark(#0b5239, #b9f2dc); --bad: light-dark(#fde4e1, #482427); --bad-ink: light-dark(#8a1f18, #ffcbc6);
-    color-scheme: light dark;
   }
+  /* Light for everyone, whatever the device is set to. Dark is asked for on <html>. */
+  [data-look=dark] .app { color-scheme: dark }
   .app [data-cat=images] { --tint: light-dark(#ffedc4, #4c3a12) }
   .app [data-cat=pdf] { --tint: light-dark(#dfe5ff, #2a3364) }
   .app [data-cat=files] { --tint: light-dark(#e3e5ef, #35374e) }

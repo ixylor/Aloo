@@ -176,11 +176,24 @@ test("paper gets the tool, not the sidebar, footer or related tools", async ({ p
   }
 });
 
+test("the colours are the same on a device set to dark", async ({ page }) => {
+  await page.setViewportSize(wide);
+  const colours = () => page.evaluate(() => [document.body, document.querySelector("main")!, document.querySelector("main h1")!].flatMap((element) => [getComputedStyle(element).color, getComputedStyle(element).backgroundColor]));
+  for (const path of ["/", "/compress-image"]) {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto(path);
+    const light = await colours();
+    await page.emulateMedia({ colorScheme: "dark" });
+    expect(await colours(), path).toEqual(light);
+  }
+});
+
 test("dark mode and reduced motion hold up", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.setViewportSize(wide);
   for (const path of ["/", "/compress-image"]) {
     await page.goto(path);
+    await page.evaluate(() => { document.documentElement.dataset.look = "dark"; });
     const moving = await page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === "running" && Number(animation.effect?.getComputedTiming().duration) > 1).length);
     expect(moving, path).toBe(0);
     const [ink, paper] = await page.locator("main h1").evaluate((heading) => { const sum = (value: string) => value.match(/[\d.]+/g)!.slice(0, 3).reduce((total, part) => total + Number(part), 0); return [sum(getComputedStyle(heading).color), sum(getComputedStyle(document.body).backgroundColor)]; });

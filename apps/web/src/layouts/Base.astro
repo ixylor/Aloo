@@ -39,8 +39,7 @@ for (const script of [usage, structured]) {
     <meta property="og:image" content={new URL("/og.png", Astro.site).href} />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#151529" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" />
     {structured && <script is:inline type="application/ld+json" set:html={structured} />}
   </head>
   <body class="app">

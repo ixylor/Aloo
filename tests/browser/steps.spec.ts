@@ -167,6 +167,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
     for (const route of ["/compress-image", "/photo-for-forms", "/remove-background", "/compress-pdf", "/crop-image"]) {
       await page.goto(route);
+      await page.evaluate((look) => { document.documentElement.dataset.look = look; }, colorScheme);
       expect(await hard(), route).toEqual([]);
       if (route === "/compress-pdf") continue;
       await page.locator("#images").setInputFiles(await photo(page));

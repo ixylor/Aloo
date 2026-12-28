@@ -42,7 +42,7 @@ function draw() {
   if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
   const g = canvas.getContext("2d");
   if (!g || !(duration > 0)) return;
-  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  const dark = getComputedStyle(canvas).colorScheme === "dark";
   g.clearRect(0, 0, w, h);
   const x0 = start / duration * w, x1 = end / duration * w;
   g.fillStyle = "rgba(255, 176, 32, .35)";

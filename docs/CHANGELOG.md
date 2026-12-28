@@ -1,5 +1,11 @@
 # Changelog
 
+## The same colours on every device
+
+- Pages keep their light colours on a computer or phone set to dark mode.
+
+Not done: a switch for people who want dark pages.
+
 ## Crop PDF on a phone
 
 - The page you draw on now comes right after the file, so it is on the screen without scrolling.
