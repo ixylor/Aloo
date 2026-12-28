@@ -226,7 +226,8 @@ export function changeCase(input: string, mode: CaseMode) {
     return lower.replace(/(^|[.!?]+)([^\p{L}\p{N}]*)(\p{L})/gu, (_, end: string, gap: string, letter: string) =>
       end + gap + letter.toUpperCase());
   }
-  const words = lower.match(wordPattern) ?? [];
+  // These become names in code and files, where an apostrophe is not allowed.
+  const words = (lower.match(wordPattern) ?? []).map((word) => word.replace(/['’]/g, ""));
   if (mode === "camel") return words.map((word, index) => index ? capitalize(word) : word).join("");
   return words.join(mode === "snake" ? "_" : "-");
 }

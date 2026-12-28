@@ -1,4 +1,4 @@
-import { convertUnit, formatNumber, unitCategories } from "../../lib/everyday";
+import { convertUnit, formatNumber, unitCategories, oneUnit } from "../../lib/everyday";
 
 const $ = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
 const category = $<HTMLSelectElement>("#unit-category");
@@ -36,7 +36,8 @@ function show() {
   const converted = convertUnit(amount, from.value, to.value);
   const strong = document.createElement("strong");
   strong.textContent = formatNumber(converted);
-  result.replaceChildren(`${formatNumber(amount)} ${labelOf(from.value)} = `, strong, ` ${labelOf(to.value)}`);
+  const named = (number: number, unit: string) => formatNumber(number) === "1" ? oneUnit(labelOf(unit)) : labelOf(unit);
+  result.replaceChildren(`${formatNumber(amount)} ${named(amount, from.value)} = `, strong, ` ${named(converted, to.value)}`);
   result.dataset.state = "done";
 }
 

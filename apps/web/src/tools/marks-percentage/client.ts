@@ -7,6 +7,7 @@ const subjects = find<HTMLElement>("#subject-rows");
 const template = find<HTMLTemplateElement>("#subject-row");
 const add = find<HTMLButtonElement>("#add-subject");
 const mode = select("marks-mode");
+const percent = (value: number) => `${formatNumber(Math.round(value * 100) / 100)}%`;
 const marksHint = "Enter your marks and what each subject is out of.";
 
 function syncSubjects() {
@@ -38,7 +39,7 @@ const update = live(() => {
       : formula === "offset" ? 10 : Number(formula);
     const result = percentFromCgpa(cgpa, { multiply, subtract: formula === "offset" ? 7.5 : 0 });
     const start = formula === "offset" ? `(${formatNumber(cgpa)} − 0.75)` : formatNumber(cgpa);
-    return [`${start} × ${formatNumber(multiply)} = `, element("strong", `${formatNumber(result)}%`)];
+    return [`${start} × ${formatNumber(multiply)} = `, element("strong", percent(result))];
   }
   if (mode.value === "negative") {
     const hint = "Enter the number of right and wrong answers and the marks for each.";
@@ -61,7 +62,7 @@ const update = live(() => {
   const result = percentFromMarks(rows);
   const got = rows.reduce((sum, row) => sum + row.got, 0);
   const of = rows.reduce((sum, row) => sum + row.of, 0);
-  return [`${formatNumber(got)} ÷ ${formatNumber(of)} × 100 = `, element("strong", `${formatNumber(result)}%`)];
+  return [`${formatNumber(got)} ÷ ${formatNumber(of)} × 100 = `, element("strong", percent(result))];
 });
 
 add.addEventListener("click", () => {

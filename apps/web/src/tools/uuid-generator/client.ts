@@ -34,6 +34,7 @@ function makeNew() {
 }
 
 $("#uuid-new").addEventListener("click", makeNew);
+count.addEventListener("input", () => { if (count.value) makeNew(); });
 count.addEventListener("change", makeNew);
 upper.addEventListener("change", render);
 plain.addEventListener("change", render);

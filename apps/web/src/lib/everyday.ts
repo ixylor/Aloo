@@ -119,6 +119,12 @@ export const unitCategories: readonly UnitCategory[] = [
   { id: "time", name: "Time", units: [["h", "Hours"], ["min", "Minutes"], ["ms", "Milliseconds"], ["s", "Seconds"], ["d", "Days"], ["wk", "Weeks"], ["yr", "Years (365.2425 days)"]] },
 ];
 
+/** The name for exactly one: "Miles per hour" becomes "Mile per hour". */
+export function oneUnit(name: string) {
+  return name.replace(/feet/i, (word) => word[0] === "F" ? "Foot" : "foot").replace(/inches/i, (word) => word.slice(0, 4))
+    .replace(/^((?:Square |Cubic |Nautical |Fluid )?[A-Za-z]+?)(?<!u)s\b/, "$1");
+}
+
 export function convertUnit(value: number, from: string, to: string) {
   from = from.trim().toLowerCase();
   to = to.trim().toLowerCase();
