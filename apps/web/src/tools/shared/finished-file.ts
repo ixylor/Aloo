@@ -47,7 +47,7 @@ export function showFinishedFile(work: HTMLElement, link: HTMLAnchorElement, blo
   if (document.activeElement === link) result.scrollIntoView({ block: "nearest" });
   let resize: HTMLAnchorElement | undefined;
   let resizeStatus: HTMLElement | undefined;
-  if (result.dataset.state === "missed" && original?.type.startsWith("image/")) {
+  if (result.dataset.state === "missed" && route !== "/resize-image" && original?.type.startsWith("image/")) {
     resize = element("a", "Resize it first", "btn");
     resize.href = "/resize-image";
     resizeStatus = element("p");

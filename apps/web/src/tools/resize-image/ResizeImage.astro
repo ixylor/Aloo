@@ -25,9 +25,19 @@ import ImageBatchResults from "../shared/ImageBatchResults.astro";
     </div>
   </div>
   <p id="resize-warning" hidden>Making a photo bigger can look blurry</p>
+  <label><input id="resize-smaller" type="checkbox" /> Make the file smaller too</label>
+  <div id="resize-smaller-settings" hidden>
+    <div class="options">
+      <label>Target size <input id="resize-target" value="100 KB" maxlength="32" /></label>
+    </div>
+    <div class="sizes" aria-label="Quick sizes" role="group">
+      {["20 KB", "50 KB", "100 KB", "200 KB", "1 MB"].map((size) => <button type="button" data-size={size} aria-pressed={size === "100 KB" ? "true" : "false"}>{size}</button>)}
+    </div>
+    <p id="resize-png-note" class="quiet" hidden>PNG photos are saved as JPG, which can be made much smaller. See-through parts turn white.</p>
+  </div>
 </fieldset>
 <ImageBatchResults />
-<p class="quiet">Choose JPG, PNG, or WebP. Each image keeps its file type.</p>
+<p class="quiet">Choose JPG, PNG, or WebP. Each image keeps its file type, unless you make a PNG smaller.</p>
 <style>
   .modes { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-block-end: .6rem }
   #resize-dimensions .options { margin-block-end: .5rem }

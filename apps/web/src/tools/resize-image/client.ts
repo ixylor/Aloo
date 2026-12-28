@@ -1,5 +1,6 @@
 import { setAction } from "../shared/file-steps";
 import { runTask } from "../../../../../packages/worker-runtime/src/index";
+import { formatBytes, parseSize } from "../../lib/format";
 import { takeFile } from "../../lib/saved-data";
 import { maxFiles } from "../compress-image/types";
 import { imageWorker, listenForImages } from "../shared/image-client";
@@ -13,6 +14,9 @@ const height = document.querySelector<HTMLInputElement>("#resize-height")!;
 const dpi = document.querySelector<HTMLInputElement>("#resize-dpi")!;
 const percent = document.querySelector<HTMLInputElement>("#resize-percent")!;
 const lock = document.querySelector<HTMLInputElement>("#resize-lock")!;
+const smaller = document.querySelector<HTMLInputElement>("#resize-smaller")!;
+const target = document.querySelector<HTMLInputElement>("#resize-target")!;
+const sizes = settings.querySelectorAll<HTMLButtonElement>("[data-size]");
 const results = document.querySelector<HTMLElement>("#image-results")!;
 const status = document.querySelector<HTMLElement>("#image-status")!;
 const warning = document.querySelector<HTMLElement>("#resize-warning")!;
@@ -103,6 +107,14 @@ function refresh() {
   results.hidden = !files.length;
   warning.hidden = true;
   let invalid: string | false = false;
+  const targetBytes = smaller.checked ? parseSize(target.value) ?? 0 : undefined;
+  const noTarget = targetBytes === 0;
+  const label = targetBytes ? `Resize and compress to ${formatBytes(targetBytes)}` : "Resize";
+  settings.querySelector<HTMLElement>("#resize-smaller-settings")!.hidden = !smaller.checked;
+  settings.querySelector<HTMLElement>("#resize-png-note")!.hidden =
+    !files.some((item) => "source" in item && item.source.extension === "png");
+  target.setAttribute("aria-invalid", String(noTarget));
+  for (const button of sizes) button.setAttribute("aria-pressed", String(targetBytes === parseSize(button.dataset.size!)));
   const jobs = files.flatMap((item) => {
     const result = imageResult(results, item.file.name);
     const { row, message } = result;
@@ -121,15 +133,17 @@ function refresh() {
     }
     const { width, height } = dimensions;
     if (width > item.source.width || height > item.source.height) warning.hidden = false;
-    const name = editedImageName(item.file, `${width}x${height}`, item.source.extension);
+    const extension = targetBytes && item.source.extension === "png" ? "jpg" : item.source.extension;
+    const name = editedImageName(item.file, `${width}x${height}`, extension);
     message.textContent = `${width} × ${height} · ${name}`;
     return [{ result, name, file: item.file, dimensions }];
   });
   const note = lock.checked && mode !== "percent" && files.length > 1
     ? ` Each image keeps its proportions using the same ${axis}.`
     : "";
+  if (noTarget && !invalid) invalid = "Enter a target size, such as 50 KB.";
   status.textContent = inspecting ? "Opening images…" : invalid ? invalid : (selectionNote + note).trim();
-  if (!jobs.length) return;
+  if (!jobs.length || noTarget) return setAction(undefined, label);
 
   setAction(async (stop) => {
     for (const { result, name, dimensions } of jobs) {
@@ -146,9 +160,14 @@ function refresh() {
     resizing = true;
     const { signal } = active;
     await runImageBatch(pending, signal, downloads, ({ file, dimensions }) =>
-      runTask<Blob>(worker.start(), "resize", { file, ...dimensions }, { signal }), "Could not resize this image.");
+      runTask<Blob>(worker.start(), "resize", { file, ...dimensions, targetBytes }, { signal }), "Could not resize this image.",
+      ({ row }, blob) => {
+        if (!targetBytes || blob.size <= targetBytes) return "";
+        row.dataset.state = "missed";
+        return `Could not get under ${formatBytes(targetBytes)} at this width and height. This is the closest. Make the width and height smaller to get there.`;
+      });
     if (!signal.aborted) resizing = false;
-  });
+  }, label);
 }
 
 async function add(selection: FileList | File[]) {
@@ -200,6 +219,11 @@ settings.addEventListener("input", (event) => {
     axis = input === width ? "width" : "height";
     edited.add(input);
   }
+  refresh();
+});
+
+for (const button of sizes) button.addEventListener("click", () => {
+  target.value = button.dataset.size!;
   refresh();
 });
 

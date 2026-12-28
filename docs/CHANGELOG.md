@@ -1,5 +1,12 @@
 # Changelog
 
+## Resize and make the file smaller in one go
+
+- Resize image has a tick box, "Make the file smaller too", with a target size. The photo gets the width and height asked for and a file under that size. When both are not possible, the width and height are kept and the page says so.
+- With the box ticked a PNG is saved as JPG, and the page says so before the button is pressed.
+
+Not done: a target size in the other photo tools, such as Crop and Rotate.
+
 ## Fixes from trying every tool
 
 - Photos up to 64 megapixels and 50 MB open, so the full-size setting on many phones works. Above 32 megapixels they are made smaller first, and the page says so.

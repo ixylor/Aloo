@@ -1,6 +1,10 @@
 export interface Dimensions { width: number; height: number }
 
-export interface ResizeRequest extends Dimensions { file: File }
+export interface ResizeRequest extends Dimensions {
+  file: File;
+  /** Also make the file at most this size, keeping the width and height. */
+  targetBytes?: number;
+}
 
 export interface ResizeSource extends Dimensions { extension: "jpg" | "png" | "webp" }
 
