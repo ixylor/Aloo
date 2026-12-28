@@ -152,6 +152,7 @@ test("PDF tools: the finished PDF goes on, and private tools open empty and say 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`every word can be read before and after the work (${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    if (colorScheme === "dark") await page.addInitScript(() => localStorage.setItem("alloo:look", "1"));
     /** Words in main whose contrast with what is behind them is under 4.5 to 1 (3 to 1 when large). */
     const hard = () => page.locator("main").evaluate((main) => {
       const ctx = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true })!;
@@ -167,7 +168,6 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
     for (const route of ["/compress-image", "/photo-for-forms", "/remove-background", "/compress-pdf", "/crop-image"]) {
       await page.goto(route);
-      await page.evaluate((look) => { document.documentElement.dataset.look = look; }, colorScheme);
       expect(await hard(), route).toEqual([]);
       if (route === "/compress-pdf") continue;
       await page.locator("#images").setInputFiles(await photo(page));

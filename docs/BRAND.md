@@ -21,7 +21,8 @@ accent colour. Every byte must earn its place.
 - **Font:** the device's own (`system-ui, "Segoe UI", Roboto, sans-serif`). No web fonts.
 - **Native HTML first:** `<search>`, `<progress>`, `<details>`, `<dialog>`, `<select>`,
   labels, fieldsets. Tint native controls with `accent-color`.
-- **Modern CSS instead of JS:** `color-scheme: light dark` + `light-dark()` (free dark mode),
+- **Modern CSS instead of JS:** `light-dark()` where a tool needs its own colour. Pages are light
+  for everyone; a switch in the sidebar loads `dark.css`,
   `:has()` for states, native nesting + `@layer`, container queries, `field-sizing: content`,
   `text-wrap: balance/pretty`, `@view-transition { navigation: auto }`.
 - **Budgets:** homepage ≤ 15 KB gzipped total (HTML+CSS+JS), CSS ≤ 4 KB, homepage JS ≤ 4 KB,
@@ -29,12 +30,16 @@ accent colour. Every byte must earn its place.
   `benchmarks/web/compare.mjs` against similar sites.
 
 ## Page frame
-- A 264 px sidebar sits on a tinted background beside a rounded sheet. It holds New task,
+- A 272 px sidebar sits on a tinted background beside a rounded sheet. It holds New task,
   Pinned, Your tools, the tool kinds, and the privacy line. On phones, pins and most-used links
   sit below the top bar, and Menu opens the kinds.
-- The homepage starts with a marigold search panel, four shortcuts, and all tools grouped by kind.
-  Adding a file gives six suggestions and a More tools button for the rest.
-- Every page has the same footer. Lucide line icons are shared as inline SVG symbols.
+- The homepage starts with a marigold panel: one search box and four shortcuts. Below it, every tool
+  is a tile in the colour of its kind. An added file sits inside the box, and the tools found open
+  out of it. The field has no border of its own; the box shows when it is in use.
+- Photos and previews sit on a neutral surface, never on a colour.
+- Every tool has its own Lucide icon, named by the tool's id in `components/tool-icons.svg`. A new
+  tool needs one there.
+- Every page has the same footer.
   Pins and tool counts stay in this browser and are removed by Clear saved data.
 
 ## Later (full brand, deferred)

@@ -6,7 +6,7 @@ import PdfPagePreview from "../shared/PdfPagePreview.astro";
 <p id="pdf-file" hidden></p>
 <fieldset id="number-options" class="number-options">
   <legend>Page numbers</legend>
-  <div class="number-row">
+  <div class="options">
     <label>Numbers
       <select id="number-mode">
         <option value="plain" selected>Page numbers</option>
@@ -31,7 +31,7 @@ import PdfPagePreview from "../shared/PdfPagePreview.astro";
       <input type="number" id="number-start" min="0" step="1" value="1" />
     </label>
   </div>
-  <div class="number-row">
+  <div class="options">
     <label>Place
       <select id="number-spot">
         <option value="top-left">Top left</option>
@@ -49,10 +49,12 @@ import PdfPagePreview from "../shared/PdfPagePreview.astro";
       <input type="number" id="number-margin" min="0" max="50" step="1" value="10" />
     </label>
   </div>
-  <label class="number-check"><input type="checkbox" id="number-skip" /> No number on the first page (a cover)</label>
-  <label>Pages
-    <input id="number-pages" type="text" autocomplete="off" spellcheck="false" placeholder="All pages, or for example 3-" />
-  </label>
+  <label><input type="checkbox" id="number-skip" /> No number on the first page (a cover)</label>
+  <div class="options">
+    <label>Pages
+      <input id="number-pages" type="text" autocomplete="off" spellcheck="false" placeholder="All pages, or for example 3-" />
+    </label>
+  </div>
   <p id="number-example" class="quiet" aria-live="polite"></p>
 </fieldset>
 <p><button type="button" id="number-go" data-testid="action" class="primary" disabled>Add page numbers</button></p>
@@ -62,12 +64,6 @@ import PdfPagePreview from "../shared/PdfPagePreview.astro";
 <p class="quiet">Numbers are added on top of each page in a plain standard font. Text, pictures and quality stay the same, and your original file is not changed.</p>
 <style>
   .number-options { display: grid; gap: .75rem }
-  .number-options label { display: grid; gap: .25rem; justify-items: start }
-  .number-options .number-check { display: flex; gap: .4rem; align-items: center }
-  .number-row { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: end }
-  .number-options label[hidden] { display: none }
-  .number-row input[type="number"] { inline-size: 7rem }
-  #number-pages { inline-size: min(100%, 18rem) }
   .number-options p { margin: 0 }
 </style>
 <script>

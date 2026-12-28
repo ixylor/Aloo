@@ -5,7 +5,7 @@ import "./file-steps.css";
 
 const { id } = Astro.props;
 const { action, editor, next } = workArea(id)!;
-const choices = next.filter((route) => route !== id).map((route) => [getTool(route)!.route, getTool(route)!.name]);
+const choices = next.filter((route) => route !== id).map((route) => [getTool(route)!.route, getTool(route)!.name, getTool(route)!.category]);
 ---
 <div class="file-work" data-editor={editor} data-next={JSON.stringify(id === "redact-pdf" ? [] : choices)}>
   <section class="stage" aria-label="File and preview">

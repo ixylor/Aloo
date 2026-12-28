@@ -1,59 +1,78 @@
 @layer site, tool;
 @layer tool {
-.tool-page {
+.intro { display: grid; gap: 4px }
+.title .ico { width: 48px; height: 48px; border-radius: 15px; & .i { width: 26px; height: 26px } }
+.app .tool-page {
+  --field: 11rem;
   :is(input, select, textarea, progress, canvas, img, table) { max-inline-size: 100% }
-  :is(select, textarea) { font: inherit; color: inherit }
-  :is(p, h2) { margin-block: .55rem }
-  .plain li + li { margin-block-start: .35rem }
-  .title .btn { border-radius: 99px }
+  :is(p, h2) { margin-block: .5rem }
+  .intro p { margin: 0 }
+  .plain:not(.tool-list) li + li { margin-block-start: .35rem }
+
+  /* Fields: one height, one border, one size of words. The browser's own controls, only dressed. */
+  :is(select, textarea, input:where(:not([type=file], [type=checkbox], [type=radio], [type=range]))) {
+    min-block-size: 48px; padding: 8px 14px; border: 1.5px solid var(--edge); border-radius: 14px; background-color: var(--paper); color: inherit; font: inherit; font-size: 1rem;
+    &:hover { border-color: var(--ink) }
+    &:disabled { border-color: transparent; background-color: var(--hover); color: var(--muted) }
+    &[aria-invalid=true] { border: 2px solid var(--bad-ink) }
+  }
+  select {
+    appearance: none; padding-inline-end: 38px; text-overflow: ellipsis; background-repeat: no-repeat; background-size: 7px 7px;
+    background-position: right 21px center, right 15px center;
+    background-image: linear-gradient(45deg, #0000 50%, var(--ink) 50%), linear-gradient(-45deg, #0000 50%, var(--ink) 50%);
+  }
+  [type=color] { inline-size: 64px; padding: 5px }
+  [type=range] { block-size: 48px; margin: 0; accent-color: var(--ink) }
+  :is([type=checkbox], [type=radio]) {
+    appearance: none; flex: none; display: inline-grid; place-items: center; inline-size: 24px; block-size: 24px; min-inline-size: 24px; margin: 0 10px 0 0; vertical-align: middle;
+    border: 2px solid var(--edge); border-radius: 8px; background: var(--paper); color: var(--paper);
+    &:checked { border-color: var(--ink); background: var(--ink) }
+    &:disabled { opacity: .5 }
+  }
+  [type=radio] { border-radius: 50%; &:checked { border-width: 7px; background: var(--paper) } }
+  [type=checkbox]:checked::before { content: "✓"; font: 800 16px/1 system-ui }
+  label:has(> :is([type=checkbox], [type=radio])) { display: inline-block; padding-block: 11px; margin-inline-end: 16px }
+  @media (forced-colors: active) { :is([type=checkbox], [type=radio], select) { appearance: auto } }
+
+  /* Fields in a row: equal widths on one grid, so labels and boxes line up on every page. */
+  .options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--field), 100%), 1fr)); align-items: end; gap: 14px 12px }
+  .options label { display: grid; gap: 6px }
+  .options :is(select, input:where(:not([type=checkbox], [type=radio], [type=color]))) { inline-size: 100% }
+  .options label:has(> :is([type=checkbox], [type=radio])) { display: inline-block; align-self: center }
+  .options > :is(.options, div) { grid-column: 1 / -1 }
+  .sizes { display: flex; gap: 6px; margin-block-start: 14px }
+  .sizes button { flex: 1 1 0; min-inline-size: 0; padding-inline: 2px; font-size: .9375rem; font-weight: 600; white-space: nowrap }
   .button { display: inline-flex; align-items: center }
-  /* Tick boxes and radio buttons sit on the first line of their words; the whole label is the touch area. */
-  :is([type=checkbox], [type=radio]) { inline-size: 1.1rem; block-size: 1.1rem; margin: 0; flex: none; vertical-align: -.18rem }
-  label:has(> :is([type=checkbox], [type=radio])) { display: inline-block; padding-block: .6rem; margin-inline-end: .75rem }
-  button:not(.text, .icon, .btn), .button, input:not([type=file], [type=checkbox], [type=radio]), select {
-    border: 1px solid transparent; border-radius: 12px; background: var(--soft);
-    min-block-size: 44px; padding: .45rem .75rem;
-  }
-  input:not([type=file], [type=checkbox], [type=radio], [type=range], [type=color]), select, textarea { border-color: var(--edge); background: var(--paper) }
-  fieldset button:not(.text, .icon, .btn, .primary) { background: var(--paper) }
+  :is(button:where(:not(.text, .icon, .btn)), .button) { min-block-size: 48px; padding: 8px 14px; border: 0; border-radius: 14px; background: var(--soft); cursor: pointer; &:hover { background: var(--hover) } }
+  fieldset :is(button:where(:not(.text, .icon, .btn)), .button), ::file-selector-button { background: var(--paper) }
+  ::file-selector-button { min-block-size: 48px; margin-inline-end: 12px; padding: 8px 14px; border: 1.5px solid var(--edge); border-radius: 14px; color: inherit; font: inherit; cursor: pointer }
   &.tool-page > :is(button, .button, .btn) { justify-self: start }
-  button, .button { cursor: pointer }
-  button:not(.text, .icon, .btn):hover, .button:hover { background: var(--hover) }
-  button:disabled { cursor: wait; opacity: .7 }
-  .primary { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 650 }
-  .primary:hover { text-decoration: underline; background: var(--ink) }
-  .drop:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px }
+  :is(.primary.primary, .sizes [aria-pressed=true], .result .download) { background: var(--ink); color: var(--paper); font-weight: 700 }
+  button:disabled:disabled { background: var(--soft); color: var(--muted); cursor: default }
   .drop {
-    display: grid; place-items: center; min-block-size: 7rem; padding: 1rem; margin-block: 1rem;
-    border: 2px dashed var(--edge); border-radius: 24px; background: var(--tint); cursor: pointer; text-align: center;
+    display: grid; place-items: center; align-content: center; min-block-size: 7rem; padding: 16px; border: 2px dashed var(--edge); border-radius: 20px; background: var(--soft); text-align: center; cursor: pointer;
     & small { display: block }
-    &:hover, &[data-drag] { background: var(--quiet); border-color: var(--ink) }
+    &:hover, &[data-drag] { background: var(--lead); border-color: var(--ink) }
+    &:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px }
   }
-  fieldset { min-inline-size: 0; border: 0; border-radius: 20px; background: var(--soft); padding: .75rem 1rem 1rem }
-  legend { float: inline-start; inline-size: 100%; padding: 0; margin-block-end: .5rem; font-weight: 650 }
+  :where(#drop-image) strong { display: inline-block; margin-block-end: 10px; padding: 16px 30px; border-radius: 99px; background: var(--ink); color: var(--paper); font-size: 1.25rem }
+  /* A message that has nothing to say takes no room. */
+  > :is(p, ul, ol):empty, .columns > * > :is(p, ul, ol):empty { position: absolute }
+  fieldset { min-inline-size: 0; margin-inline: 0; padding: 16px; border: 0; border-radius: 20px; background: var(--soft) }
+  legend { float: inline-start; inline-size: 100%; padding: 0; margin-block-end: 10px; font-size: 1.1875rem; font-weight: 700 }
   legend + * { clear: both }
-  .options, .sizes { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem }
-  .options label { display: grid; gap: .2rem }
-  .options input { inline-size: 9rem }
-  .sizes { margin-block-start: .65rem }
-  .sizes button { border-radius: 99px; font-size: .875rem }
-  .sizes button[aria-pressed="true"], .result .download {
-    background: var(--ink); border-color: var(--ink); color: var(--paper);
-  }
-  .result { padding: 1rem; border-radius: 20px; margin-block: .75rem; background: var(--quiet) }
+  .result { padding: 18px; border-radius: 20px; margin-block: 12px; background: var(--soft) }
   .result[data-state=done] { background: var(--good); color: var(--good-ink) }
   .result[data-state=error] { background: var(--bad); color: var(--bad-ink) }
-  .download { display: inline-flex; align-items: center; min-block-size: 44px; padding: .35rem .8rem; border: 1px solid; border-radius: 99px }
+  .result small { color: inherit }
+  .download { display: inline-flex; align-items: center; min-block-size: 48px; padding: 6px 16px; border-radius: 99px; text-decoration: none }
+  .tool-list { display: flex; flex-wrap: wrap; gap: 8px }
+  .tool-list a { display: flex; align-items: center; min-block-size: 48px; padding-inline: 18px; border-radius: 99px; background: var(--soft); font-weight: 600; text-decoration: none; &:hover { background: var(--hover) } }
 }
 
 /* Paper gets the tool, not the page around it. */
 @media print {
   .app:has(.tool-page), .app:has(.tool-page) .shell { display: block; min-block-size: 0; container-type: normal; background: none }
   .app:has(.tool-page) :is(.side, .sheet-footer, .note), .tool-page [aria-label="Related tools"] { display: none }
-}
-
-@container (min-width: 760px) {
-  .tool-page .tool-list { columns: 2; column-gap: 1.5rem }
-  .tool-page .tool-list li { break-inside: avoid }
 }
 }

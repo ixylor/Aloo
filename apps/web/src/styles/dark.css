@@ -1,0 +1,12 @@
+/* The dark look. A file of its own, asked for only by people who switched it on. */
+[data-look=dark] .app {
+  --ink: #f2f4fb; --paper: #171d30; --ground: #0e1322; --soft: #222a41; --hover: #303a56; --muted: #b4bccf; --edge: #808aa5;
+  --hero: #f0ae38; --hero-2: #f6bd57; --on-hero: #1a1b4b; --lead: #55430f;
+  --good: #143c30; --good-ink: #b9f2dc; --bad: #4a2529; --bad-ink: #ffcbc6; --accent: #ffb020;
+  [data-cat=images] { --tint: #1d4560 }
+  [data-cat=pdf] { --tint: #5c3037 }
+  [data-cat=files] { --tint: #38415a }
+  [data-cat=security] { --tint: #1d4a39 }
+  [data-cat=text] { --tint: #403a6b }
+  [data-cat=everyday] { --tint: #56304e }
+}

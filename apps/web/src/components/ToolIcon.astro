@@ -1,0 +1,6 @@
+---
+import icons from "./tool-icons.svg?url";
+interface Props { id: string }
+const { id } = Astro.props;
+---
+<svg class="i" aria-hidden="true"><use href={`${icons}#${id}`} /></svg>

@@ -16,6 +16,7 @@ const { pins, say } = state;
 const all = document.querySelector("#all-tools");
 const pinsNav = document.querySelector<HTMLElement>("#pins")!;
 const edit = document.querySelector<HTMLButtonElement>("#edit-pins")!;
+const icons = document.querySelector<HTMLElement>("#usage")!.dataset.icons;
 let editing = false;
 
 function editRow(row: HTMLElement, position: number) {
@@ -26,7 +27,7 @@ function editRow(row: HTMLElement, position: number) {
     button.removeAttribute("data-pin");
     button.dataset.move = direction;
     button.setAttribute("aria-label", `Move ${name} ${direction}`);
-    button.querySelector("use")!.setAttribute("href", "#i-" + direction);
+    button.querySelector("use")!.setAttribute("href", direction === "down" ? "#i-down" : icons + "#i-up");
     button.disabled = disabled;
     button.hidden = false;
     return button;
@@ -127,8 +128,7 @@ export async function openKind(details: HTMLDetailsElement) {
   details.dataset.loading = "true";
   const cat = details.dataset.cat!;
   try {
-    const homeList = all?.querySelector(`#${cat} .list`);
-    const list = homeList?.cloneNode(true) ?? await (await import("./kind-list")).kindList(cat);
+    const list = (await import("./kind-list")).kindList(cat);
     link.replaceWith(list);
     list.dispatchEvent(new Event("alloo:rows", { bubbles: true }));
   } finally {

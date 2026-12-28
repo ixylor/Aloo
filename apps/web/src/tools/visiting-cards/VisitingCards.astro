@@ -1,4 +1,5 @@
 ---
+import "../../styles/fields-more.css";
 import { cardSizes } from "../../lib/visiting-cards";
 import "../../styles/print-only.css";
 import "./visiting-cards.css";
@@ -14,54 +15,60 @@ const fields = [
 ] as const;
 ---
 <form class="visiting-options" autocomplete="off">
-  <fieldset>
-    <legend>Your details</legend>
-    <div class="visiting-fields">
-      {fields.map((field) => <label>{field.label}<input name={field.name} inputmode={"inputmode" in field ? field.inputmode : undefined} /></label>)}
-      <label class="visiting-wide">Address<textarea name="address" rows="2"></textarea></label>
-      <label class="visiting-wide">Logo (optional)<input name="logo" type="file" accept="image/jpeg,image/png,image/webp" /></label>
-      <button type="button" data-remove-logo hidden>Remove logo</button>
-      <p role="status" data-logo-message></p>
+  <div class="columns settings">
+    <div>
+      <fieldset>
+        <legend>Your details</legend>
+        <div class="visiting-fields">
+          {fields.map((field) => <label>{field.label}<input name={field.name} inputmode={"inputmode" in field ? field.inputmode : undefined} /></label>)}
+          <label class="visiting-wide">Address<textarea name="address" rows="2"></textarea></label>
+          <label class="visiting-wide">Logo (optional)<input name="logo" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+          <button type="button" data-remove-logo hidden>Remove logo</button>
+          <p role="status" data-logo-message></p>
+        </div>
+        <label class="visiting-check"><input name="code" type="checkbox" /> Add a code that saves this contact</label>
+        <p class="quiet">The code holds everything except the address and logo. Print one sheet and scan it with your phone before you print more.</p>
+        <p role="status" data-code-message></p>
+      </fieldset>
     </div>
-    <label class="visiting-check"><input name="code" type="checkbox" /> Add a code that saves this contact</label>
-    <p class="quiet">The code holds everything except the address and logo. Print one sheet and scan it with your phone before you print more.</p>
-    <p role="status" data-code-message></p>
-  </fieldset>
-  <fieldset>
-    <legend>Design and paper</legend>
-    <div class="visiting-fields">
-      <label>Design
-        <select name="design">
-          <option value="simple">Simple</option>
-          <option value="side">Side line</option>
-          <option value="centred">Centred</option>
-        </select>
-      </label>
-      <label>Colour
-        <select name="colour">
-          <option value="black">Black</option>
-          <option value="blue">Dark blue</option>
-          <option value="green">Dark green</option>
-          <option value="red">Dark red</option>
-        </select>
-      </label>
-      <label>Card size
-        <select name="size">
-          {cardSizes.map(({ id, name }) => <option value={id}>{name}</option>)}
-        </select>
-      </label>
-      <label>Sheets <input name="sheets" type="number" min="1" max="20" step="1" value="1" required /></label>
+    <div>
+      <fieldset>
+        <legend>Design and paper</legend>
+        <div class="visiting-fields">
+          <label>Design
+            <select name="design">
+              <option value="simple">Simple</option>
+              <option value="side">Side line</option>
+              <option value="centred">Centred</option>
+            </select>
+          </label>
+          <label>Colour
+            <select name="colour">
+              <option value="black">Black</option>
+              <option value="blue">Dark blue</option>
+              <option value="green">Dark green</option>
+              <option value="red">Dark red</option>
+            </select>
+          </label>
+          <label>Card size
+            <select name="size">
+              {cardSizes.map(({ id, name }) => <option value={id}>{name}</option>)}
+            </select>
+          </label>
+          <label>Sheets <input name="sheets" type="number" min="1" max="20" step="1" value="1" required /></label>
+        </div>
+        <label class="visiting-check"><input name="marks" type="checkbox" checked /> Cutting lines</label>
+      </fieldset>
+      <section aria-labelledby="visiting-preview-heading">
+        <h2 id="visiting-preview-heading">Preview</h2>
+        <div class="visiting-preview-frame"><div class="visiting-card" data-card-preview></div></div>
+      </section>
+      <p role="status" data-card-count></p>
+      <p role="status" data-card-message></p>
+      <button type="button" class="primary" data-print-visiting disabled>Print or save as PDF</button>
+      <p class="quiet">Use thick paper or card, choose A4 and Actual size in the print window, and cut along the marks.</p>
     </div>
-    <label class="visiting-check"><input name="marks" type="checkbox" checked /> Cutting lines</label>
-  </fieldset>
-  <section aria-labelledby="visiting-preview-heading">
-    <h2 id="visiting-preview-heading">Preview</h2>
-    <div class="visiting-preview-frame"><div class="visiting-card" data-card-preview></div></div>
-  </section>
-  <p role="status" data-card-count></p>
-  <p role="status" data-card-message></p>
-  <button type="button" class="primary" data-print-visiting disabled>Print or save as PDF</button>
-  <p class="quiet">Use thick paper or card, choose A4 and Actual size in the print window, and cut along the marks.</p>
+  </div>
 </form>
 <div data-print-only data-visiting-pages hidden></div>
 <script>

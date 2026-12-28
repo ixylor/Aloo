@@ -17,7 +17,8 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-for (const link of kinds.querySelectorAll<HTMLAnchorElement>(".kind-link")) {
+// On the homepage these links switch the board, so nothing is listed twice.
+if (!document.querySelector("#all-tools")) for (const link of kinds.querySelectorAll<HTMLAnchorElement>(".kind-link")) {
   const details = document.createElement("details");
   details.dataset.cat = link.dataset.cat;
   details.setAttribute("name", "tool-kinds");
@@ -27,6 +28,23 @@ for (const link of kinds.querySelectorAll<HTMLAnchorElement>(".kind-link")) {
   link.replaceWith(details);
   details.append(summary, link);
 }
+
+const look = document.querySelector<HTMLButtonElement>("#look")!;
+const root = document.documentElement;
+function setLook(dark: boolean) {
+  root.toggleAttribute("data-look", dark);
+  if (dark) root.dataset.look = "dark";
+  document.querySelector<HTMLLinkElement>("#dark")!.disabled = !dark;
+  look.setAttribute("aria-checked", String(dark));
+}
+setLook(root.dataset.look === "dark");
+look.hidden = false;
+look.addEventListener("click", () => {
+  const dark = root.dataset.look !== "dark";
+  setLook(dark);
+  try { if (dark) localStorage.setItem("alloo:look", "1"); else localStorage.removeItem("alloo:look"); } catch { /* Storage is optional. */ }
+});
+document.addEventListener("alloo:cleared", () => setLook(false));
 
 kinds.addEventListener("toggle", (event) => {
   const details = event.target as HTMLDetailsElement;

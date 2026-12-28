@@ -10,7 +10,7 @@ import PictureResult from "../shared/PictureResult.astro";
     <label>Make it at least (KB)
       <input type="number" min="1" max="25000" step="1" value="50" required />
     </label>
-    {[20, 50, 100].map((kb) => <button type="button" value={kb}>{kb}</button>)}
+    <div class="sizes">{[20, 50, 100].map((kb) => <button type="button" value={kb}>{kb}</button>)}</div>
   </div>
 </fieldset>
 <p class="quiet">The file gets bigger, but the photo does not look any sharper. PNG and WebP photos are saved as high-quality JPGs.</p>

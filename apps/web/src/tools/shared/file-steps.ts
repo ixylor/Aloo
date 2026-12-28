@@ -58,9 +58,8 @@ export function setupWorkArea() {
   const carried = stage.querySelector<HTMLElement>("[data-carried]")!;
   const preview = stage.querySelector<HTMLElement>("[data-finished-preview]")!;
   const next = panel.querySelector<HTMLElement>(".file-next")!;
-  const area = action?.parentElement;
-  const output = [...panel.children].find((node) => node.matches('section.result, [aria-label="Results"], [aria-label="Result"]'));
-  if (output && area) output.before(area);
+  // What was made comes first; until there is something, these are hidden and the settings are on top.
+  panel.prepend(...[...panel.children].filter((node) => node.matches('section.result, [aria-label="Results"], [aria-label="Result"], #image-status, #image-zip, .pdf-page-preview')), next);
   if (picker && !picker.closest("form")) stage.append(picker);
   if (editors.length) stage.prepend(...editors);
   if (route === "/redact-pdf") void takeFile(route).catch(() => {});
@@ -115,7 +114,9 @@ export function setupWorkArea() {
         if (focused) {
           const end = panel.querySelector<HTMLElement>("a.download[href]:not([hidden])") ?? action;
           end.focus({ preventScroll: true });
-          end.scrollIntoView({ block: "nearest" });
+          // Show what came of it, a finished file or the reason it did not work, not only the button.
+          const said = [...panel.querySelectorAll<HTMLElement>('.result, [data-state="error"]')].find((node) => node.offsetWidth);
+          (said ?? end).scrollIntoView({ block: "nearest" });
         }
       }
     }

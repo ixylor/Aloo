@@ -4,7 +4,11 @@ import { categories, type ToolMeta } from "../../../../packages/tool-registry/sr
 import ClearData from "../components/ClearData.astro";
 import Icon from "../components/Icon.astro";
 import Pin from "../components/Pin.astro";
-import icons from "../components/icons.svg?raw";
+import ToolIcon from "../components/ToolIcon.astro";
+import ownIcons from "../components/icons.svg?raw";
+import toolIcons from "../components/tool-icons.svg?raw";
+import iconFile from "../components/tool-icons.svg?url";
+import dark from "../styles/dark.css?url&no-inline";
 import usage from "./usage.js?raw";
 import "../styles/site.css";
 
@@ -19,7 +23,12 @@ const data = home
       offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
     };
 const structured = data && JSON.stringify(data).replaceAll("<", "\\u003c");
-for (const script of [usage, structured]) {
+// The homepage takes every shape from the saved file; a tool page carries its own, so its title never waits.
+const shape = tool && new RegExp(`<symbol id="${tool.id}"[\\s\\S]*?</symbol>`).exec(toolIcons)?.[0].replace(tool.id, "own");
+const icons = shape ? ownIcons.replace("</svg>", shape.replace('id="own"', 'id="i-own"') + "</svg>") : ownIcons;
+// Before anything is drawn, so a page never flashes in the other look.
+const look = `try{if(localStorage["alloo:look"]=="1"){document.documentElement.dataset.look="dark";document.getElementById("dark").disabled=false}}catch{}`;
+for (const script of [usage, look, structured]) {
   if (script) Astro.csp.insertScriptHash(`sha256-${createHash("sha256").update(script).digest("base64")}`);
 }
 ---
@@ -39,7 +48,9 @@ for (const script of [usage, structured]) {
     <meta property="og:image" content={new URL("/og.png", Astro.site).href} />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#f0f1f6" />
+    <link rel="stylesheet" id="dark" href={dark} blocking="render" disabled />
+    <script is:inline set:html={look}></script>
     {structured && <script is:inline type="application/ld+json" set:html={structured} />}
   </head>
   <body class="app">
@@ -60,7 +71,7 @@ for (const script of [usage, structured]) {
           <div class="head"><h3>Pinned</h3><button class="text" id="edit-pins" type="button">Edit</button></div>
           <ul class="list"></ul>
         </nav>
-        <nav aria-label="Your tools" id="usage" class="nav" hidden
+        <nav aria-label="Your tools" id="usage" class="nav" hidden data-icons={iconFile}
           data-current={tool?.id} data-name={tool?.name} data-cat={tool?.category}>
           <div class="head"><h3>Your tools</h3></div>
           <ul class="list"></ul>
@@ -70,9 +81,10 @@ for (const script of [usage, structured]) {
           <div class="head"><h3>All tools</h3></div>
           <div>
             {categories.map(({ id, name }) => (
-              <a class="kind-link" href={`/#${id}`} data-cat={id}><span class="ico"><Icon name={id} /></span>{name}<span hidden><Icon name="down" /></span></a>
+              <a class="kind-link" href={`/#${id}`} data-cat={id}><span class="ico"><ToolIcon id={"i-" + id} /></span>{name}{!home && <span hidden><Icon name="down" /></span>}</a>
             ))}
           </div>
+          <button type="button" class="look" id="look" role="switch" aria-checked="false" hidden>Dark look<i></i></button>
         </nav>
         <small class="foot">Your files stay on this device. Nothing is uploaded.</small>
       </aside>

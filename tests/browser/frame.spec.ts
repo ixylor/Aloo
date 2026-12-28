@@ -193,11 +193,14 @@ test("dark mode and reduced motion hold up", async ({ page }) => {
   await page.setViewportSize(wide);
   for (const path of ["/", "/compress-image"]) {
     await page.goto(path);
-    await page.evaluate(() => { document.documentElement.dataset.look = "dark"; });
+    if (path === "/") await page.getByRole("switch", { name: "Dark look" }).click();
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe("rgb(240, 241, 246)");
     const moving = await page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === "running" && Number(animation.effect?.getComputedTiming().duration) > 1).length);
     expect(moving, path).toBe(0);
-    const [ink, paper] = await page.locator("main h1").evaluate((heading) => { const sum = (value: string) => value.match(/[\d.]+/g)!.slice(0, 3).reduce((total, part) => total + Number(part), 0); return [sum(getComputedStyle(heading).color), sum(getComputedStyle(document.body).backgroundColor)]; });
+    const [ink, paper] = await page.locator(path === "/" ? "#all-tools > h2" : "main h1").evaluate((heading) => { const sum = (value: string) => value.match(/[\d.]+/g)!.slice(0, 3).reduce((total, part) => total + Number(part), 0); return [sum(getComputedStyle(heading).color), sum(getComputedStyle(document.body).backgroundColor)]; });
     expect(ink - paper, path).toBeGreaterThan(300);
+    // On the homepage the headline is dark on the marigold panel in both looks.
+    if (path === "/") expect(await page.locator("main h1").evaluate((heading) => { const sum = (value: string) => value.match(/[\d.]+/g)!.slice(0, 3).reduce((total, part) => total + Number(part), 0); return sum(getComputedStyle(heading.closest(".hero")!).backgroundColor) - sum(getComputedStyle(heading).color); })).toBeGreaterThan(300);
   }
 });
 

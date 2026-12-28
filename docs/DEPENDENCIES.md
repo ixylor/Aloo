@@ -3,7 +3,7 @@
 The foundation adds no npm dependencies. Package sizes below are measured installed sizes, excluding their dependencies.
 
 - `astro` 6.4.8 (MIT, 2,789 KiB) builds the static site.
-- Lucide (ISC, 13 SVG symbols) supplies the line icons in the page frame. The shapes are stored with the site and need no package.
+- Lucide (ISC, 115 SVG symbols) supplies the line icons: one for every tool, each kind of tool and the page frame. The shapes are stored with the site and need no package.
 - `@astrojs/sitemap` 3.7.8 (MIT, 34 KiB) builds the site's sitemap.
 - `@playwright/test` 1.66.1 (Apache-2.0, 32 KiB) runs the browser tests.
 - `@types/node` 26.6.12 (MIT, 2,526 KiB) supplies types for Node.js APIs in tests and configuration.

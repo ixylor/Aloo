@@ -63,14 +63,14 @@ import ImageDrop from "../shared/ImageDrop.astro";
   #receive-code { inline-size: 9rem; font-family: ui-monospace, monospace; letter-spacing: .08em }
   #receive-side label { display: block; font-weight: 650 }
   #send-status[data-state=error] { color: light-dark(#92211b, #ffc3be); background: light-dark(#fdecea, #442526); padding: .5rem .85rem; border-radius: .75rem }
-  #send-status[data-state=done] { color: light-dark(#0e6146, #b5eed8); background: light-dark(#eaf6f0, #15352b); padding: .5rem .85rem; border-radius: .75rem }
+  #send-status[data-state=done] { color: var(--good-ink); background: var(--good); padding: .5rem .85rem; border-radius: .75rem }
   #send-route { font-weight: 650 }
   #verify { padding: .75rem 1rem; border: 2px solid var(--line); border-radius: .75rem }
   #verify p { margin-block: .35rem }
   .words { font: 700 clamp(1.4rem, 5vw, 1.9rem)/1.2 ui-monospace, monospace; letter-spacing: .04em }
   #total-progress, #file-list :global(progress) { inline-size: 100% }
   #file-list :global(li) { padding: .6rem .85rem; border-radius: .75rem; background: var(--quiet) }
-  #file-list :global(li[data-state=done]) { background: light-dark(#eaf6f0, #15352b); color: light-dark(#0e6146, #b5eed8) }
+  #file-list :global(li[data-state=done]) { background: var(--good); color: var(--good-ink) }
   #file-list :global(li[data-state=error]) { background: light-dark(#fdecea, #442526); color: light-dark(#92211b, #ffc3be) }
   #file-list :global(.download) { background: #1a1b4b; border-color: #1a1b4b; color: #fff; margin-inline-start: .5rem }
 </style>

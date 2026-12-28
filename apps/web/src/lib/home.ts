@@ -25,20 +25,32 @@ function select(chosen: File) {
 }
 
 query.addEventListener("input", () => use((actions) => actions.searchTools()));
+// The words to search are ready by the time the first letter is typed.
+query.addEventListener("focus", () => use((actions) => actions.getReady(), () => {}));
 picker.addEventListener("change", () => {
   if (picker.files?.[0]) select(picker.files[0]);
   picker.value = "";
 });
+const box = search.querySelector("form")!;
 search.addEventListener("dragover", (event) => {
-  if (event.dataTransfer?.types.includes("Files")) event.preventDefault();
+  if (!event.dataTransfer?.types.includes("Files")) return;
+  event.preventDefault();
+  box.dataset.drag = "";
 });
+search.addEventListener("dragleave", () => { delete box.dataset.drag; });
 search.addEventListener("drop", (event) => {
+  delete box.dataset.drag;
   const chosen = event.dataTransfer?.files[0];
   if (!chosen) return;
   event.preventDefault();
   select(chosen);
 });
-search.querySelector("form")!.addEventListener("submit", (event) => {
+box.addEventListener("reset", () => {
+  query.blur();
+  // The field is emptied just after this event.
+  setTimeout(() => use((actions) => actions.searchTools()));
+});
+box.addEventListener("submit", (event) => {
   event.preventDefault();
   use((actions) => actions.openFirst());
 });

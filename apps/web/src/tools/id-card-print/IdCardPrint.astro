@@ -1,4 +1,5 @@
 ---
+import "../../styles/fields-more.css";
 import CornerDialog from "../shared/CornerDialog.astro";
 import PhotoSlot from "../shared/PhotoSlot.astro";
 import PrintSheets from "../shared/PrintSheets.astro";
@@ -6,109 +7,112 @@ import PrintSizeNote from "../shared/PrintSizeNote.astro";
 ---
 
 <p class="quiet">Choose, drop, or paste a file into each side you want to print.</p>
-<div id="card-list"></div>
-<button id="card-add" type="button">Add another card</button>
-<template id="card-template">
-  <fieldset class="card">
-    <legend></legend>
-    <div class="card-sides">
-      {([["front", "Front of the card"], ["back", "Back of the card (if it has one)"]] as const).map(([side, title]) => (
-        <div data-side={side}>
-          <PhotoSlot {title} accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,application/pdf,.pdf"
-            prompt="Choose a photo or PDF, or drop it here" />
-          <template data-pdf-password>
-            <form data-pdf-password>
-              <label>Password of this PDF
-                <input type="password" autocomplete="off" spellcheck="false" required />
-              </label>
-              <label class="card-check"><input type="checkbox" /> Show password</label>
-              <div class="card-actions">
-                <button type="submit">Open PDF</button>
-                <button type="button" data-cancel>Cancel</button>
+<div class="columns settings">
+  <div>
+    <div id="card-list"></div>
+    <button id="card-add" type="button">Add another card</button>
+    <template id="card-template">
+      <fieldset class="card">
+        <legend></legend>
+        <div class="card-sides">
+          {([["front", "Front of the card"], ["back", "Back of the card (if it has one)"]] as const).map(([side, title]) => (
+            <div data-side={side}>
+              <PhotoSlot {title} accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,application/pdf,.pdf"
+                prompt="Choose a photo or PDF, or drop it here" />
+              <template data-pdf-password>
+                <form data-pdf-password>
+                  <label>Password of this PDF
+                    <input type="password" autocomplete="off" spellcheck="false" required />
+                  </label>
+                  <label><input type="checkbox" /> Show password</label>
+                  <div class="card-actions">
+                    <button type="submit">Open PDF</button>
+                    <button type="button" data-cancel>Cancel</button>
+                  </div>
+                </form>
+              </template>
+              <template data-pdf-page>
+                <form data-pdf-page>
+                  <label>Page of the PDF <select></select></label>
+                  <div class="card-actions">
+                    <button type="submit">Use this page</button>
+                    <button type="button" data-cancel>Cancel</button>
+                  </div>
+                </form>
+              </template>
+              <div class="card-actions" data-edit hidden>
+                <button type="button" data-turn>Turn {side}</button>
+                <button type="button" data-adjust>Adjust {side}</button>
               </div>
-            </form>
-          </template>
-          <template data-pdf-page>
-            <form data-pdf-page>
-              <label>Page of the PDF <select></select></label>
-              <div class="card-actions">
-                <button type="submit">Use this page</button>
-                <button type="button" data-cancel>Cancel</button>
-              </div>
-            </form>
-          </template>
-          <div class="card-actions" data-edit hidden>
-            <button type="button" data-turn>Turn {side}</button>
-            <button type="button" data-adjust>Adjust {side}</button>
-          </div>
-          {side === "front" && <button type="button" data-reuse-page hidden>Use the same page for the back</button>}
+              {side === "front" && <button type="button" data-reuse-page hidden>Use the same page for the back</button>}
+            </div>
+          ))}
         </div>
-      ))}
-    </div>
-    <p data-needs-front class="quiet" role="status" hidden>Add the front of this card to print it.</p>
-    <div class="card-actions options">
-      <label>Copies <input data-copies type="number" min="1" max="50" step="1" value="1" required /></label>
-      <button type="button" data-remove></button>
-    </div>
-  </fieldset>
-</template>
-
-<fieldset id="card-settings">
-  <legend>Sheet settings</legend>
-  <div class="options">
-    <label>Paper
-      <select id="card-paper">
-        <option value="a4">A4</option>
-        <option value="4x6">4 × 6 inches</option>
-        <option value="5x7">5 × 7 inches</option>
-        <option value="own">Own size</option>
-      </select>
-    </label>
-    <div id="card-own-paper" class="options" hidden>
-      <label>Paper width (mm) <input type="number" min="0.1" step="any" value="210" /></label>
-      <label>Paper height (mm) <input type="number" min="0.1" step="any" value="297" /></label>
-    </div>
-    <label>Layout
-      <select id="card-layout" aria-describedby="card-flip-help">
-        <option value="beside">Front and back together</option>
-        <option value="twoSided">Print on both sides</option>
-      </select>
-    </label>
-    <label class="card-check"><input id="card-bw" type="checkbox" /> Black and white</label>
-    <label class="card-check"><input id="card-brighten" type="checkbox" /> Brighten grey scans</label>
-    <label class="card-check"><input id="card-lines" type="checkbox" checked /> Cutting lines</label>
+        <p data-needs-front class="quiet" role="status" hidden>Add the front of this card to print it.</p>
+        <div class="options">
+          <label>Copies <input data-copies type="number" min="1" max="50" step="1" value="1" required /></label>
+          <button type="button" data-remove></button>
+        </div>
+      </fieldset>
+    </template>
   </div>
-  <p id="card-flip-help" class="quiet" hidden>Choose “Flip on the long edge” in the printer window.</p>
-</fieldset>
+  <div>
+    <fieldset id="card-settings">
+      <legend>Sheet settings</legend>
+      <div class="options">
+        <label>Paper
+          <select id="card-paper">
+            <option value="a4">A4</option>
+            <option value="4x6">4 × 6 inches</option>
+            <option value="5x7">5 × 7 inches</option>
+            <option value="own">Own size</option>
+          </select>
+        </label>
+        <div id="card-own-paper" class="options" hidden>
+          <label>Paper width (mm) <input type="number" min="0.1" step="any" value="210" /></label>
+          <label>Paper height (mm) <input type="number" min="0.1" step="any" value="297" /></label>
+        </div>
+        <label>Layout
+          <select id="card-layout" aria-describedby="card-flip-help">
+            <option value="beside">Front and back together</option>
+            <option value="twoSided">Print on both sides</option>
+          </select>
+        </label>
+        <label><input id="card-bw" type="checkbox" /> Black and white</label>
+        <label><input id="card-brighten" type="checkbox" /> Brighten grey scans</label>
+        <label><input id="card-lines" type="checkbox" checked /> Cutting lines</label>
+      </div>
+      <p id="card-flip-help" class="quiet" hidden>Choose “Flip on the long edge” in the printer window.</p>
+    </fieldset>
 
-<CornerDialog subject="card" />
+    <CornerDialog subject="card" />
 
-<section id="card-result" class="result" aria-label="Result" hidden>
-  <p id="card-status" role="status"></p>
-  <progress id="card-progress" max="1" aria-label="Preparing pages" hidden></progress>
-  <img id="card-preview" alt="First page preview" hidden />
-  <div class="card-actions">
-    <button id="card-print" class="primary" type="button" aria-describedby="card-print-help" disabled>Print</button>
-    <button id="card-jpg" class="download" type="button" disabled>Download JPG</button>
-    <button id="card-pdf" class="download" type="button" disabled>Download PDF</button>
+    <section id="card-result" class="result" aria-label="Result" hidden>
+      <p id="card-status" role="status"></p>
+      <progress id="card-progress" max="1" aria-label="Preparing pages" hidden></progress>
+      <img id="card-preview" alt="First page preview" hidden />
+      <div class="card-actions">
+        <button id="card-print" class="primary" type="button" aria-describedby="card-print-help" disabled>Print</button>
+        <button id="card-jpg" class="download" type="button" disabled>Download JPG</button>
+        <button id="card-pdf" class="download" type="button" disabled>Download PDF</button>
+      </div>
+      <PrintSizeNote id="card-print-help" />
+      <p id="card-action-status" role="status" hidden></p>
+    </section>
   </div>
-  <PrintSizeNote id="card-print-help" />
-  <p id="card-action-status" role="status" hidden></p>
-</section>
+</div>
 <PrintSheets />
 
 <p>Only print a card with its owner's permission. This makes a paper copy, not an official card.</p>
 <p>For Aadhaar: UIDAI has said plastic (PVC) cards made by shops are not valid. The holder can order the official PVC card on uidai.gov.in.</p>
 
 <style>
-  .card, #card-settings { margin-block: .75rem }
   .card-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: .5rem }
+  #card-list { display: grid; gap: 12px }
+  .card-sides :global(.photo-slot) { aspect-ratio: 85.6 / 54 }
   .card-sides > div { min-inline-size: 0; overflow-wrap: anywhere }
   .card-actions { display: flex; flex-wrap: wrap; gap: .5rem }
-  .card > .card-actions { margin-block-start: .75rem }
-  .options [data-copies] { inline-size: 5rem }
-  .card-check { display: inline-flex; align-items: center; gap: .4rem; min-block-size: 44px }
-  .card-check input { inline-size: auto; min-block-size: auto }
+  .card > .options { margin-block-start: .75rem }
   [data-pdf-password] input:not([type=checkbox]), [data-pdf-page] select { display: block; max-inline-size: 100%; box-sizing: border-box }
   [data-pdf-page] .card-actions, [data-reuse-page] { margin-block-start: .5rem }
   #card-preview { display: block; max-inline-size: 100%; max-block-size: 420px; margin-block: .75rem }

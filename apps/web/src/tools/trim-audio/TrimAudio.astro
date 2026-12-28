@@ -9,21 +9,21 @@ import ImageDrop from "../shared/ImageDrop.astro";
   <audio id="trim-audio" controls preload="metadata"></audio>
   <fieldset id="trim-range">
     <legend>Part to keep</legend>
-    <div class="row">
+    <div class="options">
       <label>Start (seconds) <input id="trim-start" type="number" min="0" step="0.01" value="0" inputmode="decimal" /></label>
       <label>End (seconds) <input id="trim-end" type="number" min="0" step="0.01" value="0" inputmode="decimal" /></label>
       <button type="button" id="trim-play">Play the kept part</button>
     </div>
     <p class="quiet" id="trim-length"></p>
-    <div class="row">
+    <div class="options">
       <label>Fade in (seconds) <input id="trim-fade-in" type="number" min="0" max="30" step="0.1" value="0" inputmode="decimal" /></label>
       <label>Fade out (seconds) <input id="trim-fade-out" type="number" min="0" max="30" step="0.1" value="0" inputmode="decimal" /></label>
     </div>
   </fieldset>
-  <fieldset>
+  <fieldset class="options">
     <legend>Save as</legend>
     <label>Format <select id="trim-format"></select></label>
-    <p class="quiet" id="trim-format-note"></p>
+    <div><p class="quiet" id="trim-format-note"></p></div>
   </fieldset>
   <p><button type="button" id="trim-go" class="primary" disabled>Trim audio</button></p>
 </section>
@@ -32,9 +32,6 @@ import ImageDrop from "../shared/ImageDrop.astro";
 <style>
   #trim-wave { display: block; inline-size: 100%; block-size: 120px; touch-action: none; cursor: ew-resize; border-radius: .5rem; background: light-dark(#f4f5f8, #20223a) }
   #trim-audio { inline-size: 100%; margin-block: .5rem }
-  #trim-editor .row { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem 1rem }
-  #trim-editor label { display: grid; gap: .25rem }
-  #trim-start, #trim-end, #trim-fade-in, #trim-fade-out { inline-size: 8rem }
   #trim-editor fieldset { margin-block: .75rem }
   #trim-results :global(audio) { display: block; inline-size: 100%; margin-block: .5rem }
 </style>

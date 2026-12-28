@@ -3,7 +3,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
 ---
 <ImageDrop accept="application/pdf,.pdf" action="Choose a PDF" />
 <p id="pdf-file" hidden></p>
-<fieldset id="images-options">
+<fieldset id="images-options" class="options">
   <legend>Pictures</legend>
   <label>Pages
     <input id="images-pages" type="text" autocomplete="off" spellcheck="false" placeholder="all pages, or for example 1-3, 5" />
@@ -37,9 +37,6 @@ import ImageDrop from "../shared/ImageDrop.astro";
 </section>
 <p class="quiet">Each page is drawn as a picture on this device. Text in the pictures can't be selected or edited.</p>
 <style>
-  #images-options { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem 1.25rem }
-  #images-options > label { display: grid; gap: .25rem }
-  #images-pages { inline-size: 14rem }
   #images-results :global(ol) { padding-inline-start: 1.25rem; margin: .5rem 0; max-block-size: 24rem; overflow-y: auto }
   #images-results :global(li) { margin-block: .35rem; overflow-wrap: anywhere }
   #images-results :global(li a) { margin-inline-end: .5rem }

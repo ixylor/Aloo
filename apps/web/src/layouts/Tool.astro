@@ -1,6 +1,7 @@
 ---
 import type { Category, ToolMeta } from "../../../../packages/tool-registry/src/index";
 import Base from "./Base.astro";
+import Icon from "../components/Icon.astro";
 import Pin from "../components/Pin.astro";
 import FileWork from "../tools/shared/FileWork.astro";
 import { workArea } from "../tools/shared/work-area-config";
@@ -10,12 +11,14 @@ interface Props { tool: ToolMeta; category: Category; related: ToolMeta[]; limit
 const { tool, category, related, limits } = Astro.props;
 ---
 <Base title={tool.name + " – Alloo"} description={tool.description} {tool}>
-  <a class="quiet" href={`/#${category.id}`}>{category.name}</a>
+  <div class="intro">
   <div class="title" data-id={tool.id} data-name={tool.name} data-cat={category.id}>
+    <a class="ico" href={`/#${category.id}`}><Icon name="own" /><span class="sr-only">{category.name}</span></a>
     <h1>{tool.name}</h1>
     <Pin title />
   </div>
   <p>{tool.description}</p>
+  </div>
   {workArea(tool.id) ? <FileWork id={tool.id}><slot /></FileWork> : <slot />}
   <section aria-label="Related tools">
     <h2>Related tools</h2>

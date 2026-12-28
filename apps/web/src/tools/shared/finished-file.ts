@@ -1,4 +1,5 @@
 import styles from "./finished-file.css?inline";
+import icons from "../../components/tool-icons.svg?url";
 import { formatBytes } from "../../lib/format";
 import { privateFileRoute, saveFile } from "../../lib/saved-data";
 import { drawPicture, route } from "./file-steps";
@@ -14,6 +15,8 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = "", class
 const sheet = new CSSStyleSheet();
 sheet.replaceSync(styles);
 document.adoptedStyleSheets.push(sheet);
+
+type Choice = [route: string, name: string, kind: string];
 
 export function bringFile(link: HTMLAnchorElement, readFile: () => File, note: HTMLElement) {
   if (privateFileRoute(link.pathname)) return;
@@ -41,7 +44,7 @@ export function showFinishedFile(work: HTMLElement, link: HTMLAnchorElement, blo
   name.hidden = said.includes(link.download);
   result.prepend(name, size, was);
   // These lines push the button down, so keep it in view for someone who just pressed the action.
-  if (document.activeElement === link) link.scrollIntoView({ block: "nearest" });
+  if (document.activeElement === link) result.scrollIntoView({ block: "nearest" });
   let resize: HTMLAnchorElement | undefined;
   let resizeStatus: HTMLElement | undefined;
   if (result.dataset.state === "missed" && original?.type.startsWith("image/")) {
@@ -106,10 +109,10 @@ export function showFinishedFile(work: HTMLElement, link: HTMLAnchorElement, blo
     void drawPicture(after, blob).then(() => { after.hidden = false; }).catch(() => {});
   }
 
-  const configured = JSON.parse(work.dataset.next ?? "[]") as [string, string][];
-  const pdfChoices: [string, string][] = [["/compress-pdf", "Compress PDF"], ["/merge-pdf", "Merge PDFs"], ["/split-pdf", "Split PDF"]];
-  const imageChoices: [string, string][] = [["/compress-image", "Compress image"], ["/resize-image", "Resize image"], ["/images-to-pdf", "Images to PDF"]];
-  const fileChoices: [string, string][] = [["/zip-files", "Zip files"], ["/split-file", "Split file"], ["/checksum", "File checksum"]];
+  const configured = JSON.parse(work.dataset.next ?? "[]") as Choice[];
+  const pdfChoices: Choice[] = [["/compress-pdf", "Compress PDF", "pdf"], ["/merge-pdf", "Merge PDFs", "pdf"], ["/split-pdf", "Split PDF", "pdf"]];
+  const imageChoices: Choice[] = [["/compress-image", "Compress image", "images"], ["/resize-image", "Resize image", "images"], ["/images-to-pdf", "Images to PDF", "pdf"]];
+  const fileChoices: Choice[] = [["/zip-files", "Zip files", "files"], ["/split-file", "Split file", "files"], ["/checksum", "File checksum", "files"]];
   const kind = (file: Blob, name: string) => file.type.startsWith("image/") ? "image"
     : file.type === "application/pdf" || /\.pdf$/i.test(name) ? "pdf" : "file";
   const outputKind = kind(blob, link.download);
@@ -129,12 +132,16 @@ export function showFinishedFile(work: HTMLElement, link: HTMLAnchorElement, blo
     next.append(list);
     function describe() {
       list.replaceChildren();
-      for (const [path, title] of routes(chosen)) {
+      for (const [path, title, cat] of routes(chosen)) {
         const go = element("a", title);
         const detail = element("small");
         go.href = path;
+        const icon = element("span", "", "ico");
+        icon.dataset.cat = cat;
+        icon.innerHTML = '<svg class="i" aria-hidden="true"><use></use></svg>';
+        icon.querySelector("use")!.setAttribute("href", icons + "#" + path.slice(1));
+        go.prepend(icon);
         go.append(detail);
-
         bringFile(go, () => chosen, note);
         detail.textContent = privateFileRoute(path)
           ? "Opens without the file. It is never stored." : `Takes ${chosen.name}, ${formatBytes(chosen.size)}`;

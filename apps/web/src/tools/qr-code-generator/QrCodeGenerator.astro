@@ -1,76 +1,84 @@
 ---
+import "../../styles/fields-more.css";
 import "../../styles/print-only.css";
 
 const modes = [["text", "Text or link"], ["wifi", "Wi-Fi"], ["phone", "Phone"], ["email", "Email"], ["upi", "UPI payment"], ["contact", "Contact"]];
 ---
 <form id="qr-form" autocomplete="off" spellcheck="false" novalidate>
-  <fieldset class="modes">
-    <legend>What goes in the code</legend>
-    {modes.map(([value, label], index) => (
-      <label><input type="radio" name="qr-mode" value={value} checked={index === 0} /> {label}</label>
-    ))}
-  </fieldset>
-  <div id="qr-fields">
-    <div class="panel" data-mode="text">
-      <label for="qr-text">Text or link</label>
-      <textarea id="qr-text" rows="4" placeholder="https://example.com"></textarea>
-    </div>
-    <div class="panel options" data-mode="wifi" hidden>
-      <label>Network name<input id="qr-ssid" type="text" /></label>
-      <label class="wifi-password">Wi-Fi password<input id="qr-wifi-password" type="text" /></label>
-      <label>Security<select id="qr-security">
-        <option value="WPA">WPA, WPA2 or WPA3</option>
-        <option value="WEP">WEP (old)</option>
-        <option value="nopass">None (open network)</option>
-      </select></label>
-      <label class="check"><input id="qr-hidden" type="checkbox" /> Hidden network</label>
-    </div>
-    <div class="panel options" data-mode="phone" hidden>
-      <label>Phone number<input id="qr-phone" type="tel" placeholder="+91 98765 43210" /></label>
-    </div>
-    <div class="panel options" data-mode="email" hidden>
-      <label>Email address<input id="qr-email" type="email" /></label>
-      <label>Subject<input id="qr-subject" type="text" /></label>
-      <label class="wide">Message<textarea id="qr-body" rows="3"></textarea></label>
-    </div>
-    <div class="panel options" data-mode="upi" hidden>
-      <label>UPI ID<input id="qr-upi-id" type="text" autocapitalize="none" required /></label>
-      <label>Name of the person or shop<input id="qr-upi-name" type="text" required /></label>
-      <div>
-        <label>Amount (₹)<input id="qr-upi-amount" type="text" inputmode="decimal" aria-describedby="qr-amount-hint" /></label>
-        <small id="qr-amount-hint">Leave empty to let the payer type it</small>
+  <div class="columns settings">
+    <div>
+      <fieldset>
+        <legend>What goes in the code</legend>
+        {modes.map(([value, label], index) => (
+          <label><input type="radio" name="qr-mode" value={value} checked={index === 0} /> {label}</label>
+        ))}
+      </fieldset>
+      <div id="qr-fields">
+        <div class="panel options" data-mode="text">
+          <label for="qr-text" class="qr-wide">Text or link
+            <textarea id="qr-text" rows="4" placeholder="https://example.com"></textarea>
+          </label>
+        </div>
+        <div class="panel options" data-mode="wifi" hidden>
+          <label>Network name<input id="qr-ssid" type="text" /></label>
+          <label class="wifi-password">Wi-Fi password<input id="qr-wifi-password" type="text" /></label>
+          <label>Security<select id="qr-security">
+            <option value="WPA">WPA, WPA2 or WPA3</option>
+            <option value="WEP">WEP (old)</option>
+            <option value="nopass">None (open network)</option>
+          </select></label>
+          <label><input id="qr-hidden" type="checkbox" /> Hidden network</label>
+        </div>
+        <div class="panel options" data-mode="phone" hidden>
+          <label>Phone number<input id="qr-phone" type="tel" placeholder="+91 98765 43210" /></label>
+        </div>
+        <div class="panel options" data-mode="email" hidden>
+          <label>Email address<input id="qr-email" type="email" /></label>
+          <label>Subject<input id="qr-subject" type="text" /></label>
+          <label class="qr-wide">Message<textarea id="qr-body" rows="3"></textarea></label>
+        </div>
+        <div class="panel options" data-mode="upi" hidden>
+          <label>UPI ID<input id="qr-upi-id" type="text" autocapitalize="none" required /></label>
+          <label>Name of the person or shop<input id="qr-upi-name" type="text" required /></label>
+          <div>
+            <label>Amount (₹)<input id="qr-upi-amount" type="text" inputmode="decimal" aria-describedby="qr-amount-hint" /></label>
+            <small id="qr-amount-hint">Leave empty to let the payer type it</small>
+          </div>
+          <label>Note (optional)<input id="qr-upi-note" type="text" /></label>
+        </div>
+        <div class="panel options" data-mode="contact" hidden>
+          <label>Full name<input id="qr-contact-name" type="text" required /></label>
+          <label>Phone number<input id="qr-contact-phone" type="tel" /></label>
+          <label>Email<input id="qr-contact-email" type="email" /></label>
+          <label>Shop or company<input id="qr-contact-company" type="text" /></label>
+          <label class="qr-wide">Address<textarea id="qr-contact-address" rows="2"></textarea></label>
+        </div>
       </div>
-      <label>Note (optional)<input id="qr-upi-note" type="text" /></label>
     </div>
-    <div class="panel options" data-mode="contact" hidden>
-      <label>Full name<input id="qr-contact-name" type="text" required /></label>
-      <label>Phone number<input id="qr-contact-phone" type="tel" /></label>
-      <label>Email<input id="qr-contact-email" type="email" /></label>
-      <label>Shop or company<input id="qr-contact-company" type="text" /></label>
-      <label class="wide">Address<textarea id="qr-contact-address" rows="2"></textarea></label>
-    </div>
-  </div>
-  <div class="options ecc">
-    <label>Error correction<select id="qr-ecc">
-      <option value="low">Low (smallest code)</option>
-      <option value="medium" selected>Medium</option>
-      <option value="quartile">Quartile</option>
-      <option value="high">High (still scans if a bit is covered)</option>
-    </select></label>
-  </div>
-  <p id="qr-status" role="status">Type something to make a QR code.</p>
-  <div id="qr-result" hidden>
-    <svg id="qr-svg" role="img" aria-label="QR code" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" shape-rendering="crispEdges">
-      <rect width="100%" height="100%" fill="#fff" /><path fill="#000" d="" />
-    </svg>
-    <p id="qr-payment-tip" hidden>Scan it with your own phone first and check the name before you use it.</p>
-    <p class="actions">
-      <button type="button" id="qr-download-svg" class="download">Download SVG</button>
-      <button type="button" id="qr-download-png" class="download">Download PNG</button>
-    </p>
-    <div class="options">
-      <label id="qr-title-field"><span>Card title <small>(optional)</small></span><input id="qr-card-title" type="text" placeholder="Shop Wi-Fi" /></label>
-      <button type="button" id="qr-print">Print a card</button>
+    <div>
+      <div class="options">
+        <label>Error correction<select id="qr-ecc">
+          <option value="low">Low (smallest code)</option>
+          <option value="medium" selected>Medium</option>
+          <option value="quartile">Quartile</option>
+          <option value="high">High (still scans if a bit is covered)</option>
+        </select></label>
+      </div>
+      <p id="qr-status" role="status">Type something to make a QR code.</p>
+      <div id="qr-result" hidden>
+        <svg id="qr-svg" role="img" aria-label="QR code" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" shape-rendering="crispEdges">
+          <rect width="100%" height="100%" fill="#fff" /><path fill="#000" d="" />
+        </svg>
+        <p id="qr-payment-tip" hidden>Scan it with your own phone first and check the name before you use it.</p>
+        <p class="actions">
+          <button type="button" id="qr-download-svg" class="download">Download SVG</button>
+          <button type="button" id="qr-download-png" class="download">Download PNG</button>
+        </p>
+        <div class="options">
+          <label id="qr-title-field"><span>Card title <small>(optional)</small></span><input id="qr-card-title" type="text" placeholder="Shop Wi-Fi" /></label>
+          <button type="button" id="qr-print">Print a card</button>
+        </div>
+      </div>
     </div>
   </div>
 </form>
@@ -89,16 +97,9 @@ const modes = [["text", "Text or link"], ["wifi", "Wi-Fi"], ["phone", "Phone"], 
   </div>
 </div>
 <style>
-  #qr-form { margin-block: 1rem; display: grid; gap: .75rem }
-  .modes { display: flex; flex-wrap: wrap; gap: 0 1rem }
-  .modes label { display: inline-flex; align-items: center; min-block-size: 44px; gap: .3rem }
-  .modes input { min-block-size: 0; margin: 0; padding: 0 }
   #qr-fields, .options > * { min-inline-size: 0; max-inline-size: 100% }
-  .panel label { font-weight: 650 }
-  textarea { display: block; inline-size: 100%; margin-block-start: .25rem; font: inherit; color: inherit; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--paper); resize: vertical }
-  .options input[type=text], .options input[type=tel], .options input[type=email] { inline-size: 15rem }
-  .options .check { display: flex; align-items: center; gap: .35rem; font-weight: 400 }
-  .options .wide { flex-basis: 100% }
+  textarea { display: block; inline-size: 100%; resize: vertical }
+  .qr-wide { grid-column: 1 / -1 }
   .panel[data-mode=wifi]:has(#qr-security [value=nopass]:checked) .wifi-password { display: none }
   #qr-status { margin: 0 }
   #qr-status[data-state=error] { color: light-dark(#92211b, #ffc3be); background: light-dark(#fdecea, #442526); padding: .5rem .85rem; border-radius: .75rem }

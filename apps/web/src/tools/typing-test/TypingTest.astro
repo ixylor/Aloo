@@ -70,8 +70,11 @@ const symbols: Record<string, string> = {
       <div><dt>Mistakes</dt><dd data-score="mistakes" data-testid="mistakes"></dd></div>
       <div><dt>Characters typed</dt><dd data-score="characters"></dd></div>
     </dl>
-    <label for="typing-limit">Mistakes you may make (%)</label>
-    <input id="typing-limit" type="number" min="0" max="20" step="any" value="5" />
+    <div class="options">
+      <label for="typing-limit">Mistakes you may make (%)
+        <input id="typing-limit" type="number" min="0" max="20" step="any" value="5" />
+      </label>
+    </div>
     <p id="typing-limit-result" role="status"></p>
     <h3 id="typing-review-title" hidden>Words to review</h3>
     <ul id="typing-mistake-list" aria-labelledby="typing-review-title" hidden></ul>
@@ -115,7 +118,6 @@ const symbols: Record<string, string> = {
   [role=timer] { margin-inline-end: auto; font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums }
   .typing-scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .65rem }
   .typing-scores dd { margin: 0; font-weight: 650 }
-  #typing-limit { inline-size: 5rem }
 </style>
 
 <script>

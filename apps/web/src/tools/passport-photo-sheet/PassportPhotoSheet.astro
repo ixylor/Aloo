@@ -1,4 +1,5 @@
 ---
+import "../../styles/fields-more.css";
 import ImageDrop from "../shared/ImageDrop.astro";
 import FaceCropDialog from "../shared/FaceCropDialog.astro";
 import PrintSheets from "../shared/PrintSheets.astro";
@@ -8,67 +9,70 @@ import SheetPhotoList from "../shared/SheetPhotoList.astro";
 import PhotoPersonFinder from "../shared/PhotoPersonFinder.astro";
 ---
 
-<ImageDrop multiple action="Choose photos" />
-<p id="sheet-opening" role="status"></p>
-<p id="sheet-file-errors" class="result" data-state="error" role="alert" hidden></p>
+<div class="columns settings">
+  <div>
+    <ImageDrop multiple action="Choose photos" />
+    <p id="sheet-opening" role="status"></p>
+    <p id="sheet-file-errors" class="result" data-state="error" role="alert" hidden></p>
 
-<fieldset id="sheet-settings">
-  <legend>Sheet settings</legend>
-  <div class="options">
-    <label>Photo size
-      <select id="sheet-photo-size">
-        <option value="passport">Passport (35 × 45 mm)</option>
-        <option value="2x2">2 × 2 inches</option>
-        <option value="stamp">Stamp (20 × 25 mm)</option>
-        <option value="own">Own size</option>
-      </select>
-    </label>
-    <div id="sheet-own-photo" class="options" hidden>
-      <label>Photo width (mm) <input type="number" min="0.1" step="any" value="35" /></label>
-      <label>Photo height (mm) <input type="number" min="0.1" step="any" value="45" /></label>
-    </div>
-    <SheetPaper prefix="sheet" initial="4x6" />
-    <label>Space between photos (mm) <input id="sheet-gap" type="number" min="0" step="any" value="2" /></label>
-    <label>Background
-      <select id="sheet-background" aria-describedby="sheet-background-help">
-        <option value="keep">Keep</option>
-        <option value="white">White</option>
-        <option value="blue">Light blue</option>
-      </select>
-    </label>
-    <label class="sheet-check"><input id="sheet-lines" type="checkbox" checked /> Cutting lines</label>
+    <p id="sheet-copies-help" class="quiet" hidden>Leave all counts blank to share one sheet. Once you enter a count, each blank count means one copy.</p>
+    <SheetPhotoList prefix="sheet" maxCopies={200} copiesHelp="sheet-copies-help">
+      <label>Name on photo <input data-name type="text" /></label>
+      <label>Date on photo <input data-date type="text" /></label>
+      <button slot="actions" type="button" data-adjust>Adjust</button>
+    </SheetPhotoList>
   </div>
-  <p id="sheet-background-help" class="quiet">Choose White or Light blue, then use Find the person if a photo has a busy background.</p>
-  <PhotoPersonFinder />
-</fieldset>
+  <div>
+    <fieldset id="sheet-settings">
+      <legend>Sheet settings</legend>
+      <div class="options">
+        <label>Photo size
+          <select id="sheet-photo-size">
+            <option value="passport">Passport (35 × 45 mm)</option>
+            <option value="2x2">2 × 2 inches</option>
+            <option value="stamp">Stamp (20 × 25 mm)</option>
+            <option value="own">Own size</option>
+          </select>
+        </label>
+        <div id="sheet-own-photo" class="options" hidden>
+          <label>Photo width (mm) <input type="number" min="0.1" step="any" value="35" /></label>
+          <label>Photo height (mm) <input type="number" min="0.1" step="any" value="45" /></label>
+        </div>
+        <SheetPaper prefix="sheet" initial="4x6" />
+        <label>Space between photos (mm) <input id="sheet-gap" type="number" min="0" step="any" value="2" /></label>
+        <label>Background
+          <select id="sheet-background" aria-describedby="sheet-background-help">
+            <option value="keep">Keep</option>
+            <option value="white">White</option>
+            <option value="blue">Light blue</option>
+          </select>
+        </label>
+        <label><input id="sheet-lines" type="checkbox" checked /> Cutting lines</label>
+      </div>
+      <p id="sheet-background-help" class="quiet">Choose White or Light blue, then use Find the person if a photo has a busy background.</p>
+      <PhotoPersonFinder />
+    </fieldset>
 
-<p id="sheet-copies-help" class="quiet" hidden>Leave all counts blank to share one sheet. Once you enter a count, each blank count means one copy.</p>
-<SheetPhotoList prefix="sheet" maxCopies={200} copiesHelp="sheet-copies-help">
-  <label>Name on photo <input data-name type="text" /></label>
-  <label>Date on photo <input data-date type="text" /></label>
-  <button slot="actions" type="button" data-adjust>Adjust</button>
-</SheetPhotoList>
+    <FaceCropDialog id="sheet-crop" />
 
-<FaceCropDialog id="sheet-crop" />
-
-<section id="sheet-result" aria-label="Result" class="result" hidden>
-  <p id="sheet-status" role="status"></p>
-  <p id="sheet-warning" role="status" hidden></p>
-  <progress id="sheet-progress" max="1" aria-label="Preparing sheets" hidden></progress>
-  <img id="sheet-preview" alt="First sheet preview" hidden />
-  <div class="sheet-actions">
-    <button id="sheet-print-button" class="primary" type="button" aria-describedby="sheet-print-help" disabled>Print</button>
-    <button id="sheet-jpg" class="download" type="button" disabled>Download JPG</button>
-    <button id="sheet-pdf" class="download" type="button" disabled>Download PDF</button>
+    <section id="sheet-result" aria-label="Result" class="result" hidden>
+      <p id="sheet-status" role="status"></p>
+      <p id="sheet-warning" role="status" hidden></p>
+      <progress id="sheet-progress" max="1" aria-label="Preparing sheets" hidden></progress>
+      <img id="sheet-preview" alt="First sheet preview" hidden />
+      <div class="sheet-actions">
+        <button id="sheet-print-button" class="primary" type="button" aria-describedby="sheet-print-help" disabled>Print</button>
+        <button id="sheet-jpg" class="download" type="button" disabled>Download JPG</button>
+        <button id="sheet-pdf" class="download" type="button" disabled>Download PDF</button>
+      </div>
+      <PrintSizeNote id="sheet-print-help" />
+      <p id="sheet-action-status" role="status" hidden></p>
+    </section>
   </div>
-  <PrintSizeNote id="sheet-print-help" />
-  <p id="sheet-action-status" role="status" hidden></p>
-</section>
+</div>
 <PrintSheets id="sheet-print" />
 
 <style>
-  .options label.sheet-check { display: inline-flex; align-items: center; gap: .4rem; min-block-size: 44px }
-  .sheet-check input { inline-size: auto; min-block-size: auto }
   .sheet-actions { display: flex; flex-wrap: wrap; gap: .5rem }
   #sheet-preview { display: block; max-inline-size: 100%; max-block-size: 420px; margin-block: .75rem }
   #sheet-file-errors { white-space: pre-line }

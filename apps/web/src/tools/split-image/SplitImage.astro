@@ -15,7 +15,7 @@ import PictureResult from "../shared/PictureResult.astro";
     <label>Across <input id="split-across" type="number" min="1" max="10" value="3" required /></label>
     <label>Down <input id="split-down" type="number" min="1" max="10" value="1" required /></label>
   </div>
-  <label class="square"><input id="split-square" type="checkbox" /> Square parts</label>
+  <label><input id="split-square" type="checkbox" /> Square parts</label>
 </fieldset>
 <PictureResult alt="Picture with numbered cut lines">
   <p id="image-zip" hidden><button class="download" type="button">Download all (ZIP)</button></p>
@@ -23,9 +23,6 @@ import PictureResult from "../shared/PictureResult.astro";
 </PictureResult>
 <style>
   .options { margin-block: .6rem }
-  .options input { inline-size: 6rem }
-  .square { display: inline-flex; align-items: center; gap: .4rem; min-block-size: 44px }
-  .square input { min-block-size: 0; margin: 0 }
 </style>
 <script>
   import "./client";

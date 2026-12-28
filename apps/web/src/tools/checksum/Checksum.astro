@@ -24,7 +24,7 @@ const defaults = new Set(["crc32", "sha256"]);
   #expected { display: block; inline-size: 100%; margin-block-start: .25rem; font-family: ui-monospace, monospace }
   .verdict { font-weight: 700; padding-inline: .85rem; border-radius: .75rem }
   .verdict:empty { display: none }
-  .verdict[data-state=match] { background: light-dark(#eaf6f0, #15352b); color: light-dark(#0e6146, #b5eed8); padding-block: .5rem }
+  .verdict[data-state=match] { background: var(--good); color: var(--good-ink); padding-block: .5rem }
   .verdict[data-state=different] { background: light-dark(#fdecea, #442526); color: light-dark(#92211b, #ffc3be); padding-block: .5rem }
   #hash-results :global(dl) { display: grid; grid-template-columns: auto 1fr; gap: .35rem .75rem; align-items: center; margin: .5rem 0 0 }
   #hash-results :global(dt) { font-weight: 650 }

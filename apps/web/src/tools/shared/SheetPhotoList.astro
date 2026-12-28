@@ -9,7 +9,7 @@ const { prefix, maxCopies, initialCopies, copiesHelp } = Astro.props;
 <template id={prefix + "-person"}>
   <li class="sheet-person">
     <img alt="" width="64" height="64" />
-    <div class="sheet-person-fields">
+    <div class="sheet-person-fields options">
       {maxCopies === undefined ? <span data-filename></span> :
         <label><span data-copies></span><input data-count type="number" min={initialCopies ?? 0} max={maxCopies}
           step="1" inputmode="numeric" value={initialCopies} aria-describedby={copiesHelp} /></label>}
@@ -25,11 +25,8 @@ const { prefix, maxCopies, initialCopies, copiesHelp } = Astro.props;
 <style>
   .sheet-person { display: flex; align-items: start; gap: .75rem; margin-block: .75rem; padding-block: .5rem; border-bottom: 1px solid var(--line) }
   .sheet-person img { object-fit: contain; max-inline-size: 18%; height: auto }
-  .sheet-person-fields { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; min-inline-size: 0 }
-  .sheet-person-fields :global(label) { display: grid; gap: .2rem; min-inline-size: 0; max-inline-size: 100% }
-  .sheet-person-fields :global(input) { inline-size: 10rem; min-inline-size: 0 }
-  .sheet-person-fields [data-count] { inline-size: 6rem }
-  .sheet-person-fields [data-copies] { overflow-wrap: anywhere }
-  [data-filename] { flex-basis: 100%; overflow-wrap: anywhere }
+  .sheet-person-fields { flex: 1; min-inline-size: 0 }
+  [data-filename] { grid-column: 1 / -1 }
+  :is([data-copies], [data-filename]) { overflow-wrap: anywhere }
   .sheet-actions { display: flex; flex-wrap: wrap; gap: .5rem }
 </style>

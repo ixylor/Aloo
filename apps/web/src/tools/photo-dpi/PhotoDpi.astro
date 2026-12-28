@@ -11,7 +11,7 @@ import PictureResult from "../shared/PictureResult.astro";
     <label>New DPI
       <input type="number" min="1" max="2400" step="1" value="300" required />
     </label>
-    {[200, 300, 600].map((dpi) => <button type="button" value={dpi}>{dpi}</button>)}
+    <div class="sizes">{[200, 300, 600].map((dpi) => <button type="button" value={dpi}>{dpi}</button>)}</div>
   </div>
 </fieldset>
 <p id="dpi-print-size" role="status"></p>

@@ -1,41 +1,33 @@
 /* The order is named here too: whichever file comes first in a page decides it. */
 @layer site, tool;
 @layer tool {
-  .file-work .stage:has(> :is([data-selected], [data-finished-preview]):not([hidden])) .drop { padding: .35rem 1rem; min-block-size: 44px; & small { display: none } }
-  .file-work .stage .drop { margin: 0 }
-  .file-work .stage :is(.crop-preview, .cover-stage) { margin-inline: auto }
-  .file-work .stage:has(> #meme-preview:not([hidden])) [data-selected] canvas { display: none }
-  .file-work .download, .file-work .file-next a { text-decoration: none }
-  .file-work .file-panel > * + * { margin-block-start: .75rem }
-  .file-work { display: grid; align-items: start; gap: 1rem; min-inline-size: 0; overflow-wrap: anywhere }
-  .file-work > * { min-inline-size: 0 }
-  .file-work .stage {
-    display: grid; gap: .75rem; padding: clamp(.75rem, 3vw, 2rem);
-    background: var(--tint); border-radius: 24px;
+  .tool-page .file-work { display: grid; align-items: start; gap: 16px; min-inline-size: 0; overflow-wrap: anywhere; & > * { min-inline-size: 0 } }
+  /* Nothing added yet: the whole stage is the place to add a file. */
+  .tool-page .file-work .stage { display: grid; gap: 12px; & .drop { min-block-size: clamp(170px, 34cqi, 420px) } }
+  .tool-page .file-work .stage:has(> :is([data-selected], [data-finished-preview]):not([hidden])) {
+    padding: clamp(10px, 2.4cqi, 28px); border-radius: 24px; background: var(--soft);
+    & .drop { padding: .4rem 1rem; min-block-size: 48px; border-width: 1px; background: none; & strong { margin: 0; padding: 0; background: none; color: inherit; font-size: 1rem } & small { display: none } }
   }
-  .file-work .drop { margin: 0; min-block-size: 44px }
-  .file-work .stage :is(img, [data-selected] canvas, [data-finished-preview] > canvas) { display: block; margin-inline: auto; max-block-size: 450px; object-fit: contain }
-  .file-work .stage [data-selected] { text-align: center }
-  .file-work .stage .file-label {
-    display: inline-block; margin: .5rem .15rem 0; padding: .35rem .75rem;
-    background: var(--paper); border-radius: 2rem;
+  .tool-page .file-work .stage :is(.crop-preview, .cover-stage) { margin-inline: auto }
+  .tool-page .file-work .stage:has(> #meme-preview:not([hidden])) [data-selected] canvas { display: none }
+  .tool-page .file-work .file-panel { display: grid; gap: 12px; & > * { min-inline-size: 0; margin-block: 0 } & > :empty { position: absolute } }
+  .tool-page .file-work .stage :is(img, [data-selected] canvas, [data-finished-preview] > canvas) { display: block; margin-inline: auto; max-block-size: min(460px, 52vh); object-fit: contain; border-radius: 14px }
+  .tool-page .file-work fieldset :is(select, input:where(:not([type=checkbox], [type=radio], [type=color], [type=range]))) { inline-size: 100% }
+  .tool-page .file-work [aria-label=Results] { display: grid; gap: 12px; & .result { margin: 0 } }
+  .tool-page .file-work .stage :is([data-selected], [data-carried]) { margin: 0; text-align: center }
+  .tool-page .file-work .stage .file-label { display: inline-block; margin-block-start: 10px; font-size: 1.0625rem }
+  .tool-page .file-work .stage .file-label::before { content: "●"; color: var(--accent); margin-inline-end: .5rem }
+  .tool-page .file-work .file-action p { color: var(--muted); font-size: .9375rem }
+  .tool-page .file-work .file-panel [data-testid=action], .file-work .download.main { inline-size: 100%; justify-content: center; min-height: 60px }
+  /* Finished: the result is on top, and the button for doing it again steps back. */
+  .tool-page .file-work:is(.has-output, :has(.file-panel [data-state=error])) .file-panel [data-testid=action] { min-height: 48px; background: var(--soft); color: var(--ink); font-size: 1rem; &:hover { background: var(--hover) } }
+  .tool-page .file-work .file-loader {
+    display: inline-block; width: 1.1em; height: 1.1em; border-radius: 50%; vertical-align: -.15em;
+    border: 4px solid var(--accent); margin-inline-end: .4rem; animation: file-loader 800ms ease-in-out infinite alternate;
   }
-  .file-work .stage .file-label::before { content: "●"; color: var(--accent); margin-inline-end: .5rem }
-  .file-work .file-action { padding: .85rem; background: var(--paper); border-radius: 20px; box-shadow: var(--lift) }
-  .file-work.has-output [data-testid=action][data-testid=action] { background: var(--soft); color: var(--ink); border-color: transparent; &:hover { background: var(--hover) } }
-  .file-work .file-action p { color: var(--muted); font-size: .875rem }
-  .file-work [data-testid=action], .file-work .download.main { width: 100%; justify-content: center; min-height: 54px; font-weight: 700 }
-  .file-work [data-testid=action]:disabled { opacity: 1; cursor: default; color: var(--muted); background: var(--soft); border-color: transparent }
-  .file-work .file-loader {
-    display: inline-block; width: .9em; height: .9em; border-radius: 50%;
-    border: 3px solid var(--accent); margin-inline-end: .4rem;
-    animation: file-loader 800ms ease-in-out infinite alternate;
-  }
-  .file-work .stage :is(.crop-preview, .cover-stage):not(:has(img[src])) { display: none }
-  .file-work .stage :is(ul, ol):empty { display: none }
+  .tool-page .file-work .stage :is(.crop-preview, .cover-stage):not(:has(img[src])), .file-work .stage :is(ul, ol):empty { display: none }
   @keyframes file-loader { from { background: var(--accent) } to { background: transparent } }
   @media (prefers-reduced-motion: reduce) { .file-work .file-loader { animation: none } }
-  @container (min-width: 1100px) {
-    .file-work { grid-template-columns: minmax(0, 1fr) clamp(340px, 30%, 480px); gap: clamp(1rem, 2vw, 1.75rem) }
-  }
+  @container (width < 1000px) { .tool-page .file-work.has-output .stage [data-carried] { display: none } }
+  @container (min-width: 1000px) { .tool-page .file-work { grid-template-columns: minmax(0, 1fr) clamp(340px, 32%, 480px); gap: 24px } }
 }

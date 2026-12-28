@@ -23,7 +23,7 @@ import TextTool from "../shared/TextTool.astro";
   .diff :global(.row) { display: grid; grid-template-columns: 3.2rem 3.2rem 1fr; padding: 0 }
   .diff :global(:is(del, ins)) { display: block; text-decoration: none; min-block-size: 1.5em }
   .diff :global(del) { background: light-dark(#fdecea, #442526); color: light-dark(#92211b, #ffc3be); text-decoration: line-through; text-decoration-thickness: 1px }
-  .diff :global(ins) { background: light-dark(#eaf6f0, #15352b); color: light-dark(#0e6146, #b5eed8) }
+  .diff :global(ins) { background: var(--good); color: var(--good-ink) }
   .diff :global(td + td.num), .diff :global(.row > .num + .num) { border-inline-start: 1px solid var(--line) }
 </style>
 <script>

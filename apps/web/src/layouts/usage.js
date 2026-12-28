@@ -1,7 +1,7 @@
 (() => {
   const get = (id) => document.getElementById(id);
   const pinsNav = get("pins"), usageNav = get("usage"), hint = get("pin-hint");
-  const { current, name, cat } = usageNav.dataset;
+  const { current, name, cat, icons } = usageNav.dataset;
   const pinsKey = "alloo:pins", usageKey = "alloo:usage";
   const read = (key) => {
     try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
@@ -51,7 +51,7 @@
       icon.className = "ico";
       icon.dataset.cat = cat;
       const svg = item.querySelector("svg").cloneNode(true);
-      svg.querySelector("use").setAttribute("href", "#i-" + cat);
+      svg.querySelector("use").setAttribute("href", icons + "#" + id);
       icon.append(svg);
       link.append(icon);
     }
@@ -65,7 +65,7 @@
     });
   }
   function render(editRow) {
-    hint.hidden = !showHint || pins.length > 0;
+    hint.hidden = !showHint || pins.length > 0 || Object.keys(usage).length > 4;
     pinsNav.hidden = !pins.length;
     pinsNav.querySelector("ul").replaceChildren(...pins.map((pin, i) => editRow ? editRow(row(pin), i) : row(pin)));
     const mostUsed = Object.entries(usage)
@@ -95,7 +95,7 @@
   // The homepage lists every tool, so its pins are added here instead of in the page.
   document.querySelectorAll("#all-tools .tool").forEach((item) => {
     const link = item.firstElementChild;
-    Object.assign(item.dataset, { id: link.pathname.slice(1), name: link.textContent, cat: item.closest("[data-cat]").dataset.cat });
+    Object.assign(item.dataset, { id: link.pathname.slice(1), name: link.textContent.trim(), cat: item.closest("[data-cat]").dataset.cat });
     item.append(line.lastElementChild.cloneNode(true));
   });
   document.addEventListener("click", (event) => {

@@ -11,25 +11,25 @@ import ImageDrop from "../shared/ImageDrop.astro";
     <input id="split-every" type="number" min="1" max="10000" step="1" value="2" inputmode="numeric" aria-label="Pages in each PDF" /> pages</label>
   <label><input type="radio" name="split-mode" value="keep" /> Keep pages (one PDF)</label>
   <label><input type="radio" name="split-mode" value="remove" /> Remove pages (one PDF)</label>
-  <label id="split-ranges-label">Pages
-    <input id="split-ranges" type="text" autocomplete="off" spellcheck="false" placeholder="for example 1-3, 5, 8-" />
-  </label>
-  <label id="split-zip-label">Save as
-    <select id="split-zip">
-      <option value="zip" selected>One ZIP file</option>
-      <option value="files">Separate PDFs</option>
-    </select>
-  </label>
+  <div class="options">
+    <label id="split-ranges-label">Pages
+      <input id="split-ranges" type="text" autocomplete="off" spellcheck="false" placeholder="for example 1-3, 5, 8-" />
+    </label>
+    <label id="split-zip-label">Save as
+      <select id="split-zip">
+        <option value="zip" selected>One ZIP file</option>
+        <option value="files">Separate PDFs</option>
+      </select>
+    </label>
+  </div>
 </fieldset>
 <p><button type="button" id="split-go" data-testid="action" class="primary" disabled>Split PDF</button></p>
 <p id="split-status" role="status"></p>
 <section aria-label="Results" id="split-results" hidden></section>
 <p class="quiet">Pages are copied as they are, so text stays sharp. Each new PDF holds only what its own pages need.</p>
 <style>
-  #split-options { display: grid; gap: .5rem; justify-items: start }
+  #split-options { display: grid; gap: .5rem }
   #split-every { inline-size: 5rem }
-  #split-ranges-label, #split-zip-label { display: grid; gap: .25rem }
-  #split-ranges { inline-size: 14rem }
   #split-results :global(ol) { padding-inline-start: 1.25rem; margin: .5rem 0; max-block-size: 24rem; overflow-y: auto }
   #split-results :global(li) { margin-block: .35rem; overflow-wrap: anywhere }
   #split-results :global(li a) { margin-inline-end: .5rem }

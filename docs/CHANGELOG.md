@@ -1,10 +1,21 @@
 # Changelog
 
+## Clearer pages: bigger buttons, an icon for every tool, and a new search box
+
+- Calmer colours. Photos sit on a neutral background, and each kind of tool has a colour of its own.
+- Every tool has its own icon, on the homepage, in search, in the sidebar and beside its title. The homepage shows the tools as coloured tiles in place of a long list.
+- Search is one box. An added photo or PDF sits inside it, typing narrows what can be done with it, and the tools found open out of the same box.
+- When a file is done, the result and Download come first and the settings follow. On a phone, the reason a file could not be opened is on the screen.
+- Input fields, dropdowns, radio buttons and tick boxes share one look and line up on every page.
+- A switch for a dark look, kept in this browser.
+- The signature pad in Sign and write on a PDF loads when it is first opened.
+
+Not done: the error picture, and two columns on the pages that print a sheet of labels, prices, a resume or a biodata.
+
 ## The same colours on every device
 
 - Pages keep their light colours on a computer or phone set to dark mode.
 
-Not done: a switch for people who want dark pages.
 
 ## Crop PDF on a phone
 

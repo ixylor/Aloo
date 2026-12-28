@@ -4,10 +4,12 @@ import ImageDrop from "../shared/ImageDrop.astro";
 <ImageDrop accept="application/pdf,.pdf" action="Choose a PDF" />
 <p id="pdf-file" hidden></p>
 <form id="protect-form">
-  <p><label for="protect-password">Password</label><br />
-  <input id="protect-password" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" /></p>
-  <p><label for="protect-confirm">Type it again</label><br />
-  <input id="protect-confirm" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" /></p>
+  <div class="options">
+  <label for="protect-password">Password
+  <input id="protect-password" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" /></label>
+  <label for="protect-confirm">Type it again
+  <input id="protect-confirm" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" /></label>
+  </div>
   <p><label><input id="protect-show" type="checkbox" /> Show password</label></p>
   <fieldset>
     <legend>People who open it may</legend>

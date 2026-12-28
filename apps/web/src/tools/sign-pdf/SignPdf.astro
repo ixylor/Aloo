@@ -16,7 +16,7 @@ import ImageDrop from "../shared/ImageDrop.astro";
     <button id="sign-tick" type="button" data-add>Add a tick</button>
     <button id="sign-cross" type="button" data-add>Add a cross</button>
   </div>
-  <div id="sign-words-options" class="sign-row" hidden>
+  <div id="sign-words-options" class="options" hidden>
     <label>Words <input id="sign-words" type="text" maxlength="100" autocomplete="off" spellcheck="false" /></label>
     <label>Text size <input id="sign-size" type="number" value="18" min="6" max="200" /></label>
     <label>Text colour <select id="sign-colour"><option value="#151515">Black</option><option value="#183b91">Blue</option></select></label>
@@ -54,7 +54,6 @@ import ImageDrop from "../shared/ImageDrop.astro";
   .sign-row { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem }
   .sign-row label, .sign-row input { max-inline-size: 100%; min-inline-size: 0; box-sizing: border-box }
   #sign-words-options { margin-block-start: .5rem }
-  #sign-size { inline-size: 5rem }
   #sign-stage { cursor: default; margin-block: .75rem; touch-action: auto }
   #sign-page-picture {
     display: block; inline-size: auto; block-size: auto; max-inline-size: 100%; max-block-size: 480px;

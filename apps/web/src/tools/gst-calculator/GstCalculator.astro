@@ -1,4 +1,5 @@
 ---
+import "../../styles/fields-more.css";
 import Calculator from "../shared/Calculator.astro";
 ---
 <Calculator id="gst" legend="Price and GST" hint="Enter an amount to work out GST.">
@@ -17,9 +18,9 @@ import Calculator from "../shared/Calculator.astro";
       </select></span>
       <label id="gst-own-field" hidden>Own rate (%)<input id="gst-own" type="text" inputmode="decimal" /></label>
     </div>
-    <div class="stack">
-      <label class="choice"><input type="radio" name="gst-way" value="add" checked /> Add GST to the price</label>
-      <label class="choice"><input type="radio" name="gst-way" value="remove" /> Price already includes GST</label>
+    <div class="either">
+      <label><input type="radio" name="gst-way" value="add" checked /> Add GST to the price</label>
+      <label><input type="radio" name="gst-way" value="remove" /> Price already includes GST</label>
     </div>
     <span class="field"><label for="gst-states">Sale</label><select id="gst-states">
       <option value="same">Within the same state</option>
