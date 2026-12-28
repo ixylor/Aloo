@@ -1,40 +1,49 @@
-<form id="picker" novalidate>
-  <fieldset>
-    <legend>What to pick</legend>
-    <label><input type="radio" name="mode" value="list" checked /> Pick from a list</label>
-    <label><input type="radio" name="mode" value="teams" /> Make teams</label>
-    <label><input type="radio" name="mode" value="number" /> Pick a number</label>
-  </fieldset>
-  <fieldset>
-    <legend>Entries</legend>
-    <div id="list-input">
-      <label for="entries">Names or items</label>
-      <p id="entries-help">One per line. Repeated entries each get a chance.</p>
-      <textarea id="entries" rows="5" aria-describedby="entries-help"></textarea>
-      <p id="entry-count">0 entries</p>
-    </div>
-    <div class="options">
+---
+import "../../styles/fields-more.css";
+---
+<div class="columns">
+  <form id="picker" novalidate>
+    <fieldset>
+      <legend>What to pick</legend>
+      <div class="either">
+        <label><input type="radio" name="mode" value="list" checked /> Pick from a list</label>
+        <label><input type="radio" name="mode" value="teams" /> Make teams</label>
+        <label><input type="radio" name="mode" value="number" /> Pick a number</label>
+      </div>
+      <div id="list-input">
+        <label for="entries">Names or items</label>
+        <textarea id="entries" rows="7" aria-describedby="entries-help"></textarea>
+        <p id="entries-help" class="quiet">One per line. Repeated entries each get a chance. <span id="entry-count">0 entries</span></p>
+      </div>
       <label id="count-field">How many<input id="pick-count" type="number" min="1" value="1" /></label>
       <label id="teams-field" hidden>Number of teams<input id="team-count" type="number" min="2" value="2" /></label>
-      <div class="options" id="number-fields" hidden>
+      <div id="number-fields" hidden>
         <label>From<input id="from" type="number" min="-1000000000" max="1000000000" value="1" /></label>
         <label>To<input id="to" type="number" min="-1000000000" max="1000000000" value="100" /></label>
       </div>
-    </div>
-    <button id="pick" type="submit">Pick</button>
-  </fieldset>
-</form>
-<section class="result" aria-label="Result" aria-live="polite" aria-atomic="true">
-  <div id="picks">Your picks will appear here.</div>
-</section>
-<p class="quiet">Every pick is random and fair. Nothing is recorded as proof.</p>
+      <button id="pick" class="primary" type="submit">Pick</button>
+    </fieldset>
+  </form>
+  <div>
+    <section class="result" aria-label="Result" aria-live="polite" aria-atomic="true">
+      <div id="picks">Your picks will appear here.</div>
+    </section>
+    <p class="quiet">Every pick is random and fair. Nothing is recorded as proof.</p>
+  </div>
+</div>
 <style>
-  fieldset + fieldset { margin-block-start: .75rem }
-  fieldset:first-child label { display: inline-block; margin-inline-end: .65rem }
-  textarea { display: block; inline-size: 100%; resize: vertical }
-  #entries-help, #entry-count { margin-block: .25rem .5rem }
-  #pick { margin-block-start: .75rem }
-  #picks { overflow-wrap: anywhere }
+  .either label { display: grid; place-items: center }
+  #list-input, #count-field, #teams-field, #number-fields { margin-block-start: 16px }
+  :is(#list-input, #count-field, #teams-field, #number-fields label):not([hidden]) { display: grid; gap: 6px }
+  #number-fields:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+  #picker input[type=number], textarea { inline-size: 100% }
+  textarea { resize: vertical }
+  #entries-help { margin: 0 }
+  #entry-count { white-space: nowrap }
+  #pick { inline-size: 100%; margin-block-start: 16px }
+  .result { display: grid; align-items: center; min-block-size: 11rem; margin-block: 0 }
+  #picks { min-inline-size: 0; overflow-wrap: anywhere }
+  #picks[data-number] { font-size: clamp(3rem, 14vw, 5rem); font-weight: 800; line-height: 1.1; text-align: center }
 </style>
 <script>
   import "./client";

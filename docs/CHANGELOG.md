@@ -1,5 +1,12 @@
 # Changelog
 
+## A tidier random picker
+
+- From and To were squeezed into tiny boxes at the edge. They now have room, and the cause is fixed for every page with a heading above fields that hide.
+- One switch chooses between a list, teams and a number. The result stands beside the fields on a computer, and a picked number is large.
+
+Not done: picking several numbers at once.
+
 ## Resize and make the file smaller in one go
 
 - Resize image has a tick box, "Make the file smaller too", with a target size. The photo gets the width and height asked for and a file under that size. When both are not possible, the width and height are kept and the page says so.

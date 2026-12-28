@@ -60,7 +60,7 @@
   > :is(p, ul, ol):empty, .columns > * > :is(p, ul, ol):empty { position: absolute }
   fieldset { min-inline-size: 0; margin-inline: 0; padding: 16px; border: 0; border-radius: 20px; background: var(--soft) }
   legend { float: inline-start; inline-size: 100%; padding: 0; margin-block-end: 10px; font-size: 1.1875rem; font-weight: 700 }
-  legend + * { clear: both }
+  legend ~ * { clear: both }
   .result { padding: 18px; border-radius: 20px; margin-block: 12px; background: var(--soft) }
   .result[data-state=done] { background: var(--good); color: var(--good-ink) }
   .result[data-state=error] { background: var(--bad); color: var(--bad-ink) }

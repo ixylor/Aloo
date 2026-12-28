@@ -37,14 +37,17 @@ form.addEventListener("input", (event) => {
   showFields();
   picks.textContent = "Your picks will appear here.";
   delete result.dataset.state;
+  delete picks.dataset.number;
 });
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   const selected = mode();
+  delete picks.dataset.number;
   try {
     if (selected === "number") {
       picks.textContent = String(randomNumber(number("from"), number("to")));
+      picks.dataset.number = "";
     } else if (selected === "teams") {
       const teams = splitTeams(names(), number("team-count"));
       picks.replaceChildren();
@@ -62,4 +65,6 @@ form.addEventListener("submit", (event) => {
     picks.textContent = (error as Error).message;
     result.dataset.state = "error";
   }
+  // On a phone the answer comes below the fields.
+  result.scrollIntoView({ block: "nearest" });
 });
