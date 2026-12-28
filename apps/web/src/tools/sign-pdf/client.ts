@@ -5,7 +5,6 @@ import { capHeight, isPlainText, textWidth } from "../../lib/pdf-stamp";
 import { takeFile } from "../../lib/saved-data";
 import type { LockReply, MarkedReply, PageSizesReply } from "../../workers/pdfedit";
 import type { SignPictureRequest, SignRequest } from "../../workers/pdf-sign";
-import type { Stroke } from "../signature-maker/strokes";
 import { editCoverBoxes } from "../shared/cover-boxes";
 import { listenForImages } from "../shared/image-client";
 import { element, isPdf, messageOf, pdfWorker, resultRow, stopPdfWorker } from "../shared/pdf-client";
@@ -332,75 +331,14 @@ async function make() {
 }
 
 const dialog = $<HTMLDialogElement>("sign-dialog");
-const pad = $<HTMLCanvasElement>("sign-pad");
-const ink = $<HTMLSelectElement>("sign-ink");
-const undo = $<HTMLButtonElement>("sign-undo");
-const clear = $<HTMLButtonElement>("sign-clear");
-const put = $<HTMLButtonElement>("sign-put");
-const context = pad.getContext("2d");
-const strokes: Stroke[] = [];
-let active: { id: number; stroke: Stroke } | undefined;
-let pen: typeof import("../signature-maker/strokes") | undefined;
-
-function updatePad() {
-  put.disabled = !strokes.length || Boolean(active) || addingPicture;
-  undo.disabled = clear.disabled = !strokes.length || Boolean(active);
-}
-
-function redrawPad() {
-  context?.clearRect(0, 0, pad.width, pad.height);
-  if (context) pen?.drawStrokes(context, strokes);
-  updatePad();
-}
-
-function trace(event: PointerEvent) {
-  if (!context || active?.id !== event.pointerId) return;
-  const rect = pad.getBoundingClientRect();
-  const { stroke } = active;
-  const points = event.getCoalescedEvents?.();
-  for (const point of points?.length ? points : [event]) {
-    const x = Math.max(0, Math.min(pad.width, (point.clientX - rect.left) / rect.width * pad.width));
-    const y = Math.max(0, Math.min(pad.height, (point.clientY - rect.top) / rect.height * pad.height));
-    if (stroke.points.at(-1)?.x === x && stroke.points.at(-1)?.y === y) continue;
-    const width = event.pointerType === "pen" && point.pressure ? 6 * (0.35 + 1.3 * point.pressure) : 6;
-    stroke.points.push({ x, y, width });
-    pen?.drawStrokePart(context, stroke, stroke.points.length - 1);
-  }
-}
-
-function finishStroke(event: PointerEvent) {
-  if (!context || active?.id !== event.pointerId) return;
-  if (event.type === "pointerup") trace(event);
-  const { stroke } = active;
-  if (stroke.points.length > 1) pen?.drawStrokePart(context, stroke, stroke.points.length - 1, true);
-  strokes.push(stroke);
-  active = undefined;
-  updatePad();
-}
-
 draw.addEventListener("click", async () => {
   try {
-    if (!context) throw new Error("No drawing");
-    pen ??= await import("../signature-maker/strokes");
-    if (!dialog.open && !draw.disabled) dialog.showModal();
+    const { openPad } = await import("./pad");
+    if (!draw.disabled) openPad(dialog, () => addingPicture, (strokes) => void addPicture({ strokes }));
   } catch {
     setError("The drawing pad could not open. Check your connection and try again.");
   }
 });
-dialog.addEventListener("close", () => { active = undefined; strokes.length = 0; redrawPad(); });
-pad.addEventListener("pointerdown", (event) => {
-  if (!context || active || event.button !== 0 || addingPicture) return;
-  event.preventDefault();
-  pad.setPointerCapture(event.pointerId);
-  active = { id: event.pointerId, stroke: { colour: ink.value, points: [] } };
-  trace(event);
-  updatePad();
-});
-pad.addEventListener("pointermove", trace);
-for (const event of ["pointerup", "pointercancel", "lostpointercapture"] as const) pad.addEventListener(event, finishStroke);
-undo.addEventListener("click", () => { strokes.pop(); redrawPad(); });
-clear.addEventListener("click", () => { strokes.length = 0; redrawPad(); });
-put.addEventListener("click", () => { void addPicture({ strokes }); put.disabled = true; });
 picture.addEventListener("change", () => {
   const file = picture.files?.[0];
   if (file) void addPicture({ file });
